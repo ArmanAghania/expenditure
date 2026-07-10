@@ -1,0 +1,195 @@
+# Roadmap: Expenditure — Bilingual Personal Finance Tracker
+
+## Overview
+
+Expenditure is built as a disciplined foundation-first, domain-by-domain build: get the boring, hard-to-retrofit parts right immediately (Docker Compose, multi-tenant auth, Decimal money, Jalali/Gregorian dates, RTL/bilingual UI), then layer the daily-use ledger (accounts → transactions/income → notifications → cheques/recurring → attachments), then isolate the highest-risk subsystem (live Iranian/global asset pricing) into its own dedicated phases so scraping fragility never blocks the rest of the app, then deliver the product's core payoff (unified net worth + export), and finally close with goals/prediction and — deliberately last — gamification. Every phase produces an observable, user-verifiable capability; nothing is scoped as an internal-only technical layer.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Infrastructure & Multi-Tenant Foundation** - Full Docker Compose stack runs cold-start clean; users can sign up, log in/out, reset password, with complete data isolation
+- [ ] **Phase 2: Locale, Calendar & RTL Foundation** - Bilingual Persian/English UI with correct RTL/LTR rendering and Jalali/Gregorian calendar toggle, before feature UI is built
+- [ ] **Phase 3: Accounts & Categories** - Users set up accounts (with currency) and the category structure everything else attaches to
+- [ ] **Phase 4: Transactions, Transfers, Income & Reporting** - Users record expenses/income/transfers/income sources and see spend-by-category reporting
+- [ ] **Phase 5: Notification Dispatcher Skeleton** - One reusable in-app/email/Telegram notification pipeline that every later reminder feature plugs into
+- [ ] **Phase 6: Cheques & Recurring Bills/Installments** - Users track issued/received cheques and recurring bills/installments with due-date reminders
+- [ ] **Phase 7: Document Attachments & Receipt Storage** - Users attach receipt/document images to transactions and cheques, stored in self-hosted object storage
+- [ ] **Phase 8: Asset Foundation — Manual Valuation & Currency Holdings** - Users track manually-valued assets and currency holdings, with a stale-price indicator mechanism in place
+- [ ] **Phase 9: Live Market Pricing — Gold, Crypto & TSE** - Users track gold, crypto, and Iran stock market holdings with periodically-refreshed, gracefully-degrading pricing
+- [ ] **Phase 10: Net Worth, Valuation & Data Export** - Users see unified net worth across all accounts/assets in their default currency, with history and CSV export
+- [ ] **Phase 11: Goals & Spend Prediction** - Users set balance-linked savings goals and see next-month spend predictions per category
+- [ ] **Phase 12: Gamification** - Users get non-punitive, dismissible feedback on logging streaks and financial-discipline milestones
+
+## Phase Details
+
+### Phase 1: Infrastructure & Multi-Tenant Foundation
+**Goal**: The full stack runs reproducibly via Docker Compose, and users can securely sign up, authenticate, and have their data completely isolated from other users.
+**Depends on**: Nothing (first phase)
+**Requirements**: INFRA-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05
+**Success Criteria** (what must be TRUE):
+  1. Running `docker compose up` starts Django, React, PostgreSQL, Valkey, Celery (worker + beat), and object storage, all reporting healthy from a cold start.
+  2. User can sign up with email and password.
+  3. User can log in and stay logged in across sessions, and log out.
+  4. User can reset a forgotten password via an emailed link.
+  5. Two different user accounts never see each other's data (isolation verified by an automated two-user test).
+**Plans**: TBD
+
+### Phase 2: Locale, Calendar & RTL Foundation
+**Goal**: Users experience the entire app natively in Persian (RTL, Jalali) or English (LTR, Gregorian) before any feature UI is built on top of it.
+**Depends on**: Phase 1
+**Requirements**: LOCALE-01, LOCALE-02, LOCALE-03, LOCALE-04
+**Success Criteria** (what must be TRUE):
+  1. User can switch the UI language between Persian and English.
+  2. UI renders correctly right-to-left in Persian and left-to-right in English.
+  3. Dates display in Jalali calendar by default in Persian locale and Gregorian in English locale, with a manual toggle between the two.
+  4. User can set a default currency in settings, used later for aggregate calculations.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 3: Accounts & Categories
+**Goal**: Users can set up the accounts and category structure that every later feature (transactions, cheques, assets) attaches to.
+**Depends on**: Phase 1, Phase 2
+**Requirements**: ACCT-01, ACCT-02, ACCT-03, TXN-04
+**Success Criteria** (what must be TRUE):
+  1. User can create multiple accounts (bank, cash, etc.), each with its own currency.
+  2. User can view the current balance of each account.
+  3. User can edit or archive an account.
+  4. User can create and manage categories for transactions.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 4: Transactions, Transfers, Income & Reporting
+**Goal**: Users can record their day-to-day financial activity — expenses, income (including named income sources), and transfers — and see it summarized.
+**Depends on**: Phase 3
+**Requirements**: TXN-01, TXN-02, TXN-03, TXN-05, TXN-06, INCOME-01, INCOME-02
+**Success Criteria** (what must be TRUE):
+  1. User can manually record an expense transaction against an account and category.
+  2. User can define an income source and log income received from it, linked to an account.
+  3. User can transfer money between two of their own accounts without it being counted as income or expense.
+  4. User can view spend-by-category reports, per account and overall.
+  5. User can search/filter transactions by date range, account, category, and amount.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 5: Notification Dispatcher Skeleton
+**Goal**: A single, reusable notification pipeline exists so every future reminder-producing feature only ever has to create an event.
+**Depends on**: Phase 1
+**Requirements**: NOTIF-01, NOTIF-02, NOTIF-03, NOTIF-04
+**Success Criteria** (what must be TRUE):
+  1. User receives an in-app notification for a test/upcoming due-date event.
+  2. User receives an email notification for the same event.
+  3. User receives a Telegram bot notification for the same event.
+  4. User can configure notification preferences (which channels, how much lead time), and preferences take effect on the next generated event.
+**Plans**: TBD
+
+### Phase 6: Cheques & Recurring Bills/Installments
+**Goal**: Users can track Iranian post-dated cheques and recurring bills/installments end-to-end, with reminders flowing through the shared notification pipeline.
+**Depends on**: Phase 3, Phase 5
+**Requirements**: RECUR-01, RECUR-02, CHEQ-01, CHEQ-02, CHEQ-03, CHEQ-04
+**Success Criteria** (what must be TRUE):
+  1. User can define a recurring monthly expense or loan installment with amount, cadence, and due date.
+  2. System tracks each recurring item's status each period (paid/unpaid/overdue).
+  3. User can record a cheque they've issued (payee, amount, due date, linked account) and one they've received (payer, amount, due date).
+  4. User can track and update a cheque's status (pending, cashed, bounced, cancelled).
+  5. User is reminded of upcoming cheque and installment due dates via the shared notification system.
+**Plans**: TBD
+
+### Phase 7: Document Attachments & Receipt Storage
+**Goal**: Users can attach visual proof (receipts/documents) to their financial records, backed by self-hosted object storage.
+**Depends on**: Phase 4, Phase 6
+**Requirements**: DOCS-01, DOCS-02
+**Success Criteria** (what must be TRUE):
+  1. User can upload a receipt/document image and attach it to a transaction.
+  2. User can upload a receipt/document image and attach it to a cheque.
+  3. Uploaded images are stored via the self-hosted S3-compatible object store (not MinIO) running in Docker Compose.
+**Plans**: TBD
+
+### Phase 8: Asset Foundation — Manual Valuation & Currency Holdings
+**Goal**: Users can track assets that don't require live market-data scraping — manually-valued assets and currency holdings — on a foundation (shared catalog, stale-price mechanism) that live price integrations will plug into next.
+**Depends on**: Phase 2, Phase 3
+**Requirements**: ASSET-02, ASSET-05, ASSET-06
+**Success Criteria** (what must be TRUE):
+  1. User can track foreign currency holdings with periodically-refreshed exchange rates.
+  2. User can track manually-valued assets (real estate, vehicles) with user-updated valuations.
+  3. System shows a visible "stale" indicator when a price source is unavailable, instead of failing silently or breaking.
+**Plans**: TBD
+
+### Phase 9: Live Market Pricing — Gold, Crypto & TSE
+**Goal**: Users can track the highest-risk, live-priced assets (gold, crypto, Iran stock market/بورس) with independent periodic refresh and graceful per-source degradation.
+**Depends on**: Phase 8
+**Requirements**: ASSET-01, ASSET-03, ASSET-04
+**Success Criteria** (what must be TRUE):
+  1. User can track gold holdings with periodically-refreshed reference pricing.
+  2. User can track crypto holdings with periodically-refreshed pricing.
+  3. User can track Iran stock market (بورس) holdings with periodically-refreshed pricing.
+  4. If one price source fails, only its own assets show the stale indicator from Phase 8 — the rest of the app is unaffected.
+**Plans**: TBD
+
+### Phase 10: Net Worth, Valuation & Data Export
+**Goal**: Users get the unified, trustworthy net-worth picture that is the product's core value, and can take their data with them.
+**Depends on**: Phase 4, Phase 6, Phase 9
+**Requirements**: NETW-01, NETW-02, EXPORT-01
+**Success Criteria** (what must be TRUE):
+  1. User can view total net worth across all accounts and assets, converted to their default currency.
+  2. User can view a historical net worth trend over time.
+  3. User can export their accounts/transactions/cheques/assets data to CSV.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 11: Goals & Spend Prediction
+**Goal**: Users can set concrete savings goals tied to real balances and see a forward-looking view of next month's spending.
+**Depends on**: Phase 4, Phase 10
+**Requirements**: GOAL-01, GOAL-02, GOAL-03, PRED-01, PRED-02
+**Success Criteria** (what must be TRUE):
+  1. User can create a savings goal with a target amount and deadline.
+  2. User can link a goal to one or more specific accounts/assets.
+  3. User can view progress toward a goal, derived automatically from linked account/asset balances.
+  4. System predicts next month's spending per category, based on recent transaction history and known recurring items.
+  5. User can view predicted vs. actual spend per category.
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 12: Gamification
+**Goal**: Users get light, non-punitive positive feedback on consistent app usage, without pressure or shame mechanics.
+**Depends on**: Phase 4, Phase 11
+**Requirements**: GAME-01, GAME-02, GAME-03, GAME-04
+**Success Criteria** (what must be TRUE):
+  1. User sees a streak counter for consecutive days with at least one logged transaction.
+  2. User earns badges/points for staying under category budgets.
+  3. User earns badges for general engagement (goal milestones, reconciling accounts, etc.).
+  4. Gamification mechanics are non-punitive (streaks pause rather than harshly reset) and fully dismissible/optional.
+**Plans**: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Infrastructure & Multi-Tenant Foundation | 0/TBD | Not started | - |
+| 2. Locale, Calendar & RTL Foundation | 0/TBD | Not started | - |
+| 3. Accounts & Categories | 0/TBD | Not started | - |
+| 4. Transactions, Transfers, Income & Reporting | 0/TBD | Not started | - |
+| 5. Notification Dispatcher Skeleton | 0/TBD | Not started | - |
+| 6. Cheques & Recurring Bills/Installments | 0/TBD | Not started | - |
+| 7. Document Attachments & Receipt Storage | 0/TBD | Not started | - |
+| 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
+| 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |
+| 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |
+| 11. Goals & Spend Prediction | 0/TBD | Not started | - |
+| 12. Gamification | 0/TBD | Not started | - |
+
+## Coverage Notes
+
+- REQUIREMENTS.md v1 section contains **51 distinct requirement IDs** across 16 categories (the file's own footer previously said "42 total" — that count was stale/incorrect and has been corrected as part of this roadmap's traceability update).
+- All 51 v1 requirements are mapped to exactly one phase below. See REQUIREMENTS.md Traceability table for the full mapping.
+- Research flags carried forward from research/SUMMARY.md for planning time:
+  - **Phase 9 (Live Market Pricing)**: highest-priority research flag — verify CCXT/Nobitex coverage, `pytse-client` vs `finpy-tse` maintenance status, and tgju.org/TSETMC scraping ToS/legal standing before implementation.
+  - **Phase 6 (Cheques)**: validate the cheque status enum (pending/presented/cleared/bounced/cancelled + SAYAD ID) against real Iranian personal-finance app UIs.
+  - **Phase 12 (Gamification)**: product-tone review against a "no shame/loss-framing" checklist, not a technical research question.

@@ -138,17 +138,67 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ## Traceability
 
-Populated during roadmap creation.
+Populated during roadmap creation. See .planning/ROADMAP.md for full phase details (goals, success criteria, dependencies).
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| _(pending roadmap)_ | | |
+| INFRA-01 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
+| AUTH-01 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
+| AUTH-02 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
+| AUTH-03 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
+| AUTH-04 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
+| AUTH-05 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
+| LOCALE-01 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
+| LOCALE-02 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
+| LOCALE-03 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
+| LOCALE-04 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
+| ACCT-01 | Phase 3: Accounts & Categories | Pending |
+| ACCT-02 | Phase 3: Accounts & Categories | Pending |
+| ACCT-03 | Phase 3: Accounts & Categories | Pending |
+| TXN-04 | Phase 3: Accounts & Categories | Pending |
+| TXN-01 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
+| TXN-02 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
+| TXN-03 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
+| TXN-05 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
+| TXN-06 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
+| INCOME-01 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
+| INCOME-02 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
+| NOTIF-01 | Phase 5: Notification Dispatcher Skeleton | Pending |
+| NOTIF-02 | Phase 5: Notification Dispatcher Skeleton | Pending |
+| NOTIF-03 | Phase 5: Notification Dispatcher Skeleton | Pending |
+| NOTIF-04 | Phase 5: Notification Dispatcher Skeleton | Pending |
+| RECUR-01 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
+| RECUR-02 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
+| CHEQ-01 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
+| CHEQ-02 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
+| CHEQ-03 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
+| CHEQ-04 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
+| DOCS-01 | Phase 7: Document Attachments & Receipt Storage | Pending |
+| DOCS-02 | Phase 7: Document Attachments & Receipt Storage | Pending |
+| ASSET-02 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Pending |
+| ASSET-05 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Pending |
+| ASSET-06 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Pending |
+| ASSET-01 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Pending |
+| ASSET-03 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Pending |
+| ASSET-04 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Pending |
+| NETW-01 | Phase 10: Net Worth, Valuation & Data Export | Pending |
+| NETW-02 | Phase 10: Net Worth, Valuation & Data Export | Pending |
+| EXPORT-01 | Phase 10: Net Worth, Valuation & Data Export | Pending |
+| GOAL-01 | Phase 11: Goals & Spend Prediction | Pending |
+| GOAL-02 | Phase 11: Goals & Spend Prediction | Pending |
+| GOAL-03 | Phase 11: Goals & Spend Prediction | Pending |
+| PRED-01 | Phase 11: Goals & Spend Prediction | Pending |
+| PRED-02 | Phase 11: Goals & Spend Prediction | Pending |
+| GAME-01 | Phase 12: Gamification | Pending |
+| GAME-02 | Phase 12: Gamification | Pending |
+| GAME-03 | Phase 12: Gamification | Pending |
+| GAME-04 | Phase 12: Gamification | Pending |
 
 **Coverage:**
-- v1 requirements: 42 total
-- Mapped to phases: 0
-- Unmapped: 42 ⚠️ (pending roadmap creation)
+- v1 requirements: 51 total (corrected from a stale "42" recorded at initial definition — recount during roadmap creation found 51 distinct REQ-IDs across 16 categories)
+- Mapped to phases: 51
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-07-10*
-*Last updated: 2026-07-10 after initial definition*
+*Last updated: 2026-07-10 after roadmap creation (traceability populated, coverage corrected to 51/51)*

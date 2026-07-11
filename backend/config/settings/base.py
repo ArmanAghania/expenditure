@@ -18,10 +18,14 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.sites",
-    # third-party apps added by Plan 01-04 (rest_framework, django_filter) and
-    # Plan 01-07 (allauth, allauth.account, allauth.headless, rest_framework_simplejwt,
-    # rest_framework_simplejwt.token_blacklist, corsheaders) — this plan leaves the
-    # INSTALLED_APPS list intentionally minimal, not empty, so later diffs are additive.
+    "rest_framework",
+    "django_filters",  # importable module name is plural even though the PyPI
+    # package is "django-filter" (singular) — verified against the installed
+    # package's actual module path inside the pinned Docker image.
+    # remaining third-party apps added by Plan 01-07 (allauth, allauth.account,
+    # allauth.headless, rest_framework_simplejwt, rest_framework_simplejwt.token_blacklist,
+    # corsheaders) — this plan leaves the rest intentionally deferred so later diffs
+    # are additive.
     "apps.core",
     "apps.users",
 ]
@@ -91,6 +95,16 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# NOTE: DEFAULT_AUTHENTICATION_CLASSES is intentionally NOT set yet. Plan 01-07 sets it
+# to JWT-only once djangorestframework-simplejwt is wired; until then DRF falls back to
+# its own default (SessionAuthentication + BasicAuthentication), which is an accepted,
+# documented gap — this endpoint isn't reachable without the auth Plan 01-07 delivers
+# anyway (no signup/login flow exists yet in Phase 1 prior to that plan).
+REST_FRAMEWORK = {
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 50,
+}
 
 CELERY_BROKER_URL = env("VALKEY_URL", default="redis://valkey:6379/0")
 CELERY_RESULT_BACKEND = env("VALKEY_URL", default="redis://valkey:6379/0")

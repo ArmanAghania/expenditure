@@ -1,6 +1,8 @@
 from rest_framework import permissions, viewsets
 
+from .models import ExampleOwnedRecord
 from .permissions import IsOwner
+from .serializers import ExampleOwnedRecordSerializer
 
 
 class OwnedModelViewSet(viewsets.ModelViewSet):
@@ -15,3 +17,11 @@ class OwnedModelViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+
+class ExampleOwnedRecordViewSet(OwnedModelViewSet):
+    """Temporary Phase-1 fixture viewset proving OwnedModelViewSet works end-to-end
+    via a real, routed DRF endpoint. See ExampleOwnedRecord's docstring."""
+
+    queryset = ExampleOwnedRecord.objects.all()
+    serializer_class = ExampleOwnedRecordSerializer

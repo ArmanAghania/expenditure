@@ -10,27 +10,27 @@ See: .planning/PROJECT.md (updated 2026-07-10)
 ## Current Position
 
 Phase: 1 of 12 (Infrastructure & Multi-Tenant Foundation)
-Plan: 2 of 8 in current phase
+Plan: 3 of 8 in current phase
 Status: Executing
-Last activity: 2026-07-11 — Plan 01-02 (Backend/Frontend Dockerfiles + placeholder scaffold) complete: backend/Dockerfile (python:3.13-slim, non-root, shared by backend/celery-worker/celery-beat/migrate), frontend/Dockerfile + minimal Vite/React 19/TypeScript 5 placeholder scaffold — both images live-built; frontend container run and confirmed serving HTTP 200 on 0.0.0.0:5173; backend build confirmed failing at the expected/documented point (missing backend/requirements/*.txt, supplied by Plan 01-03).
+Last activity: 2026-07-11 — Plan 01-03 (Django project skeleton + custom User model) complete: backend/requirements/{base,dev,prod}.txt pinned (including the redis==5.2.1 fix), config/ package (settings split base/dev/prod, celery.py, urls.py stub with only /healthz/), custom User/UserManager/UserSettings models in apps/users, apps/core registered empty — both plan-checker blockers (custom UserManager, redis pin) live-verified end-to-end inside the built backend Docker image (migrate + create_user/create_superuser both succeeded), not just grepped. backend/celery-worker/celery-beat/migrate Compose services all now build successfully.
 
-Progress: [██░░░░░░░░] 20%
+Progress: [███░░░░░░░] 30%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: ~22.5 min
-- Total execution time: ~0.75 hours
+- Total plans completed: 3
+- Average duration: ~26.7 min
+- Total execution time: ~1.33 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| Phase 1 | 2 | ~45min | ~22.5min |
+| Phase 1 | 3 | ~80min | ~26.7min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (~25min), 01-02 (~20min)
+- Last 5 plans: 01-01 (~25min), 01-02 (~20min), 01-03 (~35min)
 - Trend: Stable
 
 *Updated after each plan completion*
@@ -46,6 +46,7 @@ Recent decisions affecting current work:
 - [Roadmap]: Corrected a stale requirement count in REQUIREMENTS.md — the v1 section actually contains 51 distinct requirement IDs, not the previously recorded 42; traceability and coverage counts updated accordingly.
 - [Plan 01-01]: Pinned `chrislusf/seaweedfs:4.39` and `axllent/mailpit:v1.30.4` as current exact image tags after live-pulling and functionally testing both (SeaweedFS s3.json identity config confirmed working via boto3 create_bucket/list_buckets; Mailpit's `/mailpit readyz` healthcheck confirmed exit 0) — RESEARCH.md's placeholder `:latest` tags replaced with verified pins, no schema changes needed.
 - [Plan 01-02]: `backend/Dockerfile` installs zero OS build toolchain (no gcc/libpq-dev) since `psycopg[binary]` ships prebuilt wheels — confirmed via hadolint (clean). `frontend` pins the minimal dependency set only (react@^19, react-dom@^19, vite@^6, typescript@^5, @vitejs/plugin-react) per interfaces block; MUI/TanStack Query/i18next deliberately deferred to Phase 2+. Live-verified (not just written): `docker build ./frontend` + `docker run` served real HTTP 200 placeholder content on port 5173; `docker build ./backend` confirmed failing at the exact expected point (missing `backend/requirements/*.txt`), matching the plan's own documented expectation for Plan 01-03.
+- [Plan 01-03]: `AUTH_USER_MODEL = "users.User"` set before any migration exists anywhere in the project, per RESEARCH.md Open Question 3. Custom `UserManager(BaseUserManager)` (email-based `create_user`/`create_superuser`) required and implemented exactly per the plan-checker-revised `<interfaces>` block, since `AbstractUser`'s inherited manager expects a `username` positional arg that no longer exists once `username = None`. `redis==5.2.1` pinned in `requirements/base.txt` for the Valkey-backed `CACHES`/Celery broker. Both fixes live-verified inside the built backend Docker image (Django 5.2.16): `manage.py migrate` applied `0001_initial` against a throwaway sqlite DB, then `User.objects.create_user(email=..., password=...)` and `create_superuser(email=..., password=...)` both succeeded in a Django shell — not just confirmed via grep. `docker compose build migrate backend celery-worker celery-beat` all succeed now that `backend/requirements/*.txt` exists, closing the gap Plan 01-02 documented as expected.
 
 ### Pending Todos
 
@@ -55,7 +56,8 @@ None yet.
 
 - SeaweedFS Docker image tag, Mailpit image tag, and the SeaweedFS S3 identity-config (`docker/seaweedfs/s3.json`) schema were flagged in 01-RESEARCH.md as needing live verification at implementation time (LOW/MEDIUM confidence) — **resolved in Plan 01-01**: both tags pinned and confirmed working (`chrislusf/seaweedfs:4.39`, `axllent/mailpit:v1.30.4`), s3.json schema verified against a live container with no changes needed. See 01-01-SUMMARY.md.
 - allauth headless's exact response envelope for the "email verification pending" state is MEDIUM confidence — Plan 01-07 instructs enabling `HEADLESS_SERVE_SPECIFICATION` to verify against the live OpenAPI spec during implementation.
-- INFRA-01 is NOT yet marked complete in REQUIREMENTS.md: Plan 01-01 proved the 4 stateful services (db/valkey/seaweedfs/mailpit) reach real cold-start health, and Plan 01-02 now supplies working backend/frontend Dockerfiles + a live-verified frontend container, but the full `docker compose up` (including Django itself, which Plan 01-03 supplies) is only provable once Plan 01-03 exists and Plan 01-08 runs `scripts/verify_cold_start.sh` end-to-end — that is the actual phase-gate proof point.
+- INFRA-01 is NOT yet marked complete in REQUIREMENTS.md: Plan 01-01 proved the 4 stateful services (db/valkey/seaweedfs/mailpit) reach real cold-start health, Plan 01-02 supplies working backend/frontend Dockerfiles + a live-verified frontend container, and Plan 01-03 now supplies the Django app itself (backend/celery-worker/celery-beat/migrate all build and the custom User model's migrations apply cleanly) — but the full `docker compose up` end-to-end (all 8 services reaching Healthy from a true cold start) is only provable once Plan 01-08 runs `scripts/verify_cold_start.sh` — that remains the actual phase-gate proof point.
+- AUTH-05 (custom User model, email-based auth) has its foundational model/manager/migration in place as of Plan 01-03; full AUTH-01 through AUTH-04 (signup/login/logout/password-reset flows) still depend on Plan 01-07's allauth-headless + SimpleJWT bridge.
 
 ### Blockers/Concerns
 
@@ -74,5 +76,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-07-11
-Stopped at: Completed Plan 01-02 (Backend/Frontend Dockerfiles + placeholder scaffold)
-Resume file: .planning/phases/01-infrastructure-multi-tenant-foundation/01-03-PLAN.md
+Stopped at: Completed Plan 01-03 (Django project skeleton + custom User model)
+Resume file: .planning/phases/01-infrastructure-multi-tenant-foundation/01-04-PLAN.md

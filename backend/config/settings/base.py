@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "allauth",
     "allauth.account",
     "allauth.headless",
+    "django_celery_beat",
     "apps.core",
     "apps.users",
 ]

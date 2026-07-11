@@ -87,5 +87,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-07-12
-Stopped at: Phase 2 context gathered (locale switching/persistence, Persian numerals, curated currency list, strict-account calendar toggle)
-Resume file: .planning/phases/02-locale-calendar-rtl-foundation/02-CONTEXT.md
+Stopped at: Phase 2 UI-SPEC approved (MUI-based design contract: RTL/LTR mirroring rules, Persian-numeral display rules, AppBar/Settings-page/auth-shell screen inventory)
+Resume file: .planning/phases/02-locale-calendar-rtl-foundation/02-UI-SPEC.md

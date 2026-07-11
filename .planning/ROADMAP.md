@@ -59,7 +59,15 @@ Plans:
   2. UI renders correctly right-to-left in Persian and left-to-right in English.
   3. Dates display in Jalali calendar by default in Persian locale and Gregorian in English locale, with a manual toggle between the two.
   4. User can set a default currency in settings, used later for aggregate calculations.
-**Plans**: TBD
+**Plans**: 7 plans (4 waves)
+Plans:
+- [ ] 02-01-PLAN.md — Backend: Jalali/Gregorian date-conversion utility + JalaliDateField (leap-year/Nowruz round-trip tests)
+- [ ] 02-02-PLAN.md — Backend: UserSettings API (choices constraints, auto-creation signal, RetrieveUpdateAPIView, tests)
+- [ ] 02-03-PLAN.md — Frontend: package install + Vitest test infra + i18next setup (en/fa locale content)
+- [ ] 02-04-PLAN.md — Frontend: MUI theme/RTL switching (LocaleProvider) + Persian-digit utility + calendar-config hook
+- [ ] 02-05-PLAN.md — Frontend: auth state machine (silent-refresh route guard) + API client + UserSettings query hooks
+- [ ] 02-06-PLAN.md — Frontend: Settings/Login/Signup screens
+- [ ] 02-07-PLAN.md — Frontend: AppBar + Router + App composition + D-03 post-login locale sync
 **UI hint**: yes
 
 ### Phase 3: Accounts & Categories

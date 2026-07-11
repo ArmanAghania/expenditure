@@ -9,10 +9,10 @@ See: .planning/PROJECT.md (updated 2026-07-10)
 
 ## Current Position
 
-Phase: 2 of 12 (Locale, Calendar & RTL Foundation) — not yet started
-Plan: 0 of TBD in current phase
-Status: Phase 1 complete and closed out; ready to discuss/plan Phase 2
-Last activity: 2026-07-11 — Phase 1 fully closed: code review found 1 critical + 5 warning + 2 info issues (biggest: prod Compose overlay never activated `config.settings.prod`, so "prod" silently booted with debug settings) — all 8 fixed and live-verified (see 01-REVIEW.md/01-REVIEW-FIX.md). Independent phase verifier then re-ran everything from scratch (not trusting SUMMARY.md claims): cold start, full pytest suite, isolation determinism, and each individual review fix — 5/5 ROADMAP success criteria and 6/6 requirements (INFRA-01, AUTH-01 through AUTH-05) confirmed genuinely true (see 01-VERIFICATION.md, status: passed). One new non-blocking issue surfaced by the verifier during prod-overlay testing (SECURE_SSL_REDIRECT breaks the plain-HTTP healthcheck under the still-unused prod overlay) — logged to deferred-items.md, does not affect any ROADMAP criterion since prod deployment is explicitly deferred (CONTEXT.md D-03). ROADMAP.md phase checkbox and progress table marked complete (2026-07-11).
+Phase: 2 of 12 (Locale, Calendar & RTL Foundation) — executing
+Plan: 0 of 7 in current phase
+Status: Executing (7 plans, 4 waves) — sequential mode, no gsd-sdk worktree automation available
+Last activity: 2026-07-12 — Phase 2 planned and verified: discuss-phase → UI-phase (approved) → phase research → pattern map → planner (7 plans, 4 waves) → plan-checker caught 2 real bugs across 2 revision rounds (non-functional Login/Signup forms with no submit handler; then a CSRF 403 bug in the post-login JWT-bridge call that both test suites would have missed) — both fixed and re-verified clean. Execution starting now.
 
 Progress: [██████████] 100% of Phase 1 (8/8 plans complete) — Phase 1 CLOSED
 Progress: [░░░░░░░░░░] 0% of Phase 2 (not started)

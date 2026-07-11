@@ -9,10 +9,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Authentication & Multi-Tenancy
 
-- [ ] **AUTH-01**: User can sign up with email and password
-- [ ] **AUTH-02**: User can log in and stay logged in across sessions
-- [ ] **AUTH-03**: User can log out
-- [ ] **AUTH-04**: User can reset password via email
+- [x] **AUTH-01**: User can sign up with email and password
+- [x] **AUTH-02**: User can log in and stay logged in across sessions
+- [x] **AUTH-03**: User can log out
+- [x] **AUTH-04**: User can reset password via email
 - [x] **AUTH-05**: System fully isolates each user's data (multi-tenant capable), even though only one real user exists today
 
 ### Locale & Currency
@@ -143,10 +143,10 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | INFRA-01 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
-| AUTH-01 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
-| AUTH-02 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
-| AUTH-03 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
-| AUTH-04 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
+| AUTH-01 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-07) |
+| AUTH-02 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-07) |
+| AUTH-03 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-07) |
+| AUTH-04 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-07) |
 | AUTH-05 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-04) |
 | LOCALE-01 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
 | LOCALE-02 | Phase 2: Locale, Calendar & RTL Foundation | Pending |

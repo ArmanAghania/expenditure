@@ -12,7 +12,7 @@ Expenditure is built as a disciplined foundation-first, domain-by-domain build: 
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Infrastructure & Multi-Tenant Foundation** - Full Docker Compose stack runs cold-start clean; users can sign up, log in/out, reset password, with complete data isolation
+- [x] **Phase 1: Infrastructure & Multi-Tenant Foundation** - Full Docker Compose stack runs cold-start clean; users can sign up, log in/out, reset password, with complete data isolation — completed 2026-07-11
 - [ ] **Phase 2: Locale, Calendar & RTL Foundation** - Bilingual Persian/English UI with correct RTL/LTR rendering and Jalali/Gregorian calendar toggle, before feature UI is built
 - [ ] **Phase 3: Accounts & Categories** - Users set up accounts (with currency) and the category structure everything else attaches to
 - [ ] **Phase 4: Transactions, Transfers, Income & Reporting** - Users record expenses/income/transfers/income sources and see spend-by-category reporting
@@ -37,16 +37,18 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. User can log in and stay logged in across sessions, and log out.
   4. User can reset a forgotten password via an emailed link.
   5. Two different user accounts never see each other's data (isolation verified by an automated two-user test).
-**Plans**: 8 plans (5 waves)
+**Plans**: 8 plans (5 waves) — all complete
 Plans:
-- [ ] 01-01-PLAN.md — Docker Compose foundation (base+override+prod, healthchecks, cold-start script)
-- [ ] 01-02-PLAN.md — Backend/frontend Dockerfiles + minimal Vite/React placeholder scaffold
-- [ ] 01-03-PLAN.md — Django project skeleton, custom User model, settings split
-- [ ] 01-04-PLAN.md — Core multi-tenancy pattern (OwnedModel/OwnedQuerySet/OwnedModelViewSet + example fixture)
-- [ ] 01-05-PLAN.md — Admin scoping (superuser-only, non-default path) + SeaweedFS storage bootstrap
-- [ ] 01-06-PLAN.md — Test infrastructure (pytest-django, conftest, factories, Wave 0 test scaffolds)
-- [ ] 01-07-PLAN.md — Auth backend (allauth headless + SimpleJWT bridge, Mailpit/SMTP email)
-- [ ] 01-08-PLAN.md — Cross-user isolation verification + final cold-start proof (phase gate)
+- [x] 01-01-PLAN.md — Docker Compose foundation (base+override+prod, healthchecks, cold-start script)
+- [x] 01-02-PLAN.md — Backend/frontend Dockerfiles + minimal Vite/React placeholder scaffold
+- [x] 01-03-PLAN.md — Django project skeleton, custom User model, settings split
+- [x] 01-04-PLAN.md — Core multi-tenancy pattern (OwnedModel/OwnedQuerySet/OwnedModelViewSet + example fixture)
+- [x] 01-05-PLAN.md — Admin scoping (superuser-only, non-default path) + SeaweedFS storage bootstrap
+- [x] 01-06-PLAN.md — Test infrastructure (pytest-django, conftest, factories, Wave 0 test scaffolds)
+- [x] 01-07-PLAN.md — Auth backend (allauth headless + SimpleJWT bridge, Mailpit/SMTP email)
+- [x] 01-08-PLAN.md — Cross-user isolation verification + final cold-start proof (phase gate)
+
+**Verification**: Passed 5/5 must-haves — see `01-VERIFICATION.md`. Code review found 1 critical + 5 warning + 2 info issues, all fixed and live-verified — see `01-REVIEW.md`/`01-REVIEW-FIX.md`. One non-blocking item deferred (prod-overlay healthcheck vs. `SECURE_SSL_REDIRECT`) — see `deferred-items.md`.
 
 ### Phase 2: Locale, Calendar & RTL Foundation
 **Goal**: Users experience the entire app natively in Persian (RTL, Jalali) or English (LTR, Gregorian) before any feature UI is built on top of it.
@@ -181,7 +183,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Infrastructure & Multi-Tenant Foundation | 0/8 | Planned | - |
+| 1. Infrastructure & Multi-Tenant Foundation | 8/8 | Complete | 2026-07-11 |
 | 2. Locale, Calendar & RTL Foundation | 0/TBD | Not started | - |
 | 3. Accounts & Categories | 0/TBD | Not started | - |
 | 4. Transactions, Transfers, Income & Reporting | 0/TBD | Not started | - |

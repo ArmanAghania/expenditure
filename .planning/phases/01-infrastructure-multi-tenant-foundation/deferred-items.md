@@ -3,6 +3,21 @@
 Items observed during execution that are out of scope for the current plan and
 intentionally not fixed inline.
 
+## From Phase Verification (01-VERIFICATION.md)
+
+- **Prod Compose overlay's `backend` service cannot reach Docker `healthy` status**:
+  `prod.py`'s `SECURE_SSL_REDIRECT = True` (added by the code-review fix for WR-01) makes
+  Django 301-redirect the plain-HTTP Compose healthcheck (`http://localhost:8000/healthz/`)
+  to HTTPS, which then fails a TLS handshake against gunicorn's plain-HTTP listener and
+  times out — so `docker-compose.prod.yml`'s `backend` container is marked `unhealthy`
+  indefinitely under `docker compose -f docker-compose.yml -f docker-compose.prod.yml up`.
+  Not fixed inline because CONTEXT.md D-03 explicitly defers real prod deployment (local-only
+  for now) and this doesn't affect any ROADMAP success criterion (scoped to the default dev
+  `docker compose up` path, which passes cleanly). Recommendation: when prod deployment is
+  actually pursued, add `SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]` to `prod.py` (or point the
+  Compose healthcheck at an HTTPS-aware check once real TLS termination exists via a reverse
+  proxy) before relying on this overlay.
+
 ## From Plan 01-04
 
 - **`UnorderedObjectListWarning` on paginated list endpoints**: `OwnedModel` (and therefore

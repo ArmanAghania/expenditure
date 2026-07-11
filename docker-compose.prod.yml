@@ -5,13 +5,24 @@
 services:
   backend:
     restart: unless-stopped
-    environment: { DEBUG: "False", AUTH_COOKIE_SECURE: "True" }
+    # DEBUG/AUTH_COOKIE_SECURE are hardcoded Python literals per settings module (see
+    # prod.py) — DJANGO_SETTINGS_MODULE is what actually switches the running config
+    # from dev.py to prod.py; it is never set anywhere else, so without this the
+    # "prod" overlay silently ran dev settings (DEBUG=True, ALLOWED_HOSTS=["*"], etc).
+    environment: { DJANGO_SETTINGS_MODULE: config.settings.prod }
 
   celery-worker:
     restart: unless-stopped
+    environment: { DJANGO_SETTINGS_MODULE: config.settings.prod }
 
   celery-beat:
     restart: unless-stopped
+    environment: { DJANGO_SETTINGS_MODULE: config.settings.prod }
+
+  migrate:
+    # migrate has no way to run against prod settings otherwise — it must also switch
+    # when the prod overlay is active (it runs migrations/bootstrap before backend).
+    environment: { DJANGO_SETTINGS_MODULE: config.settings.prod }
 
   db:
     restart: unless-stopped

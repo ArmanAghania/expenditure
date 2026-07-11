@@ -14,7 +14,9 @@ services:
         BUILD_ENV: dev
     command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
     volumes: ["./backend:/app"]
-    environment: { DEBUG: "True", AUTH_COOKIE_SECURE: "False" }
+    # DEBUG/AUTH_COOKIE_SECURE are hardcoded Python literals in dev.py, not read from
+    # the environment — setting DJANGO_SETTINGS_MODULE is what actually selects them.
+    environment: { DJANGO_SETTINGS_MODULE: config.settings.dev }
     ports: ["8000:8000"]
 
   celery-worker:

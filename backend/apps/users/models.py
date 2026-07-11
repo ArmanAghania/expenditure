@@ -43,11 +43,31 @@ class User(AbstractUser):
 # populates/exposes the locale-specific fields via API — this plan only creates the table,
 # per RESEARCH.md Open Question 2's guidance to avoid scope-creeping Phase 2's behavior into
 # Phase 1, while still avoiding a disruptive schema change later.
+
+# Phase 2 (Plan 02-02): choices= constraints added to close a genuine gap -- these fields
+# were previously unconstrained free-text CharFields, so any string could be persisted and
+# would then be silently ignored/mishandled by the frontend. `XAU` (real ISO 4217
+# precious-metals code) is the deliberate gold-equivalent choice per CONTEXT.md D-05, so
+# Phase 8/9's asset-pricing work can reuse the same identifier.
+LOCALE_CHOICES = [("fa", "Persian"), ("en", "English")]
+CALENDAR_CHOICES = [("jalali", "Jalali"), ("gregorian", "Gregorian")]
+CURRENCY_CHOICES = [
+    ("IRR", "Iranian Rial"),
+    ("USD", "US Dollar"),
+    ("EUR", "Euro"),
+    ("XAU", "Gold (troy ounce equivalent)"),
+]
+
+
 class UserSettings(models.Model):
     user = models.OneToOneField(
         "users.User", on_delete=models.CASCADE, related_name="settings"
     )
-    default_currency = models.CharField(max_length=10, default="IRR")
-    locale = models.CharField(max_length=10, default="fa")
-    calendar_pref = models.CharField(max_length=10, default="jalali")
+    default_currency = models.CharField(
+        max_length=10, default="IRR", choices=CURRENCY_CHOICES
+    )
+    locale = models.CharField(max_length=10, default="fa", choices=LOCALE_CHOICES)
+    calendar_pref = models.CharField(
+        max_length=10, default="jalali", choices=CALENDAR_CHOICES
+    )
     telegram_chat_id = models.CharField(max_length=64, blank=True, null=True)

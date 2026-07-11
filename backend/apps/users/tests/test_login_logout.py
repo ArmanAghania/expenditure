@@ -4,16 +4,28 @@ Plan 01-07's allauth headless login endpoint + the SimpleJWT bridge views
 Pattern 2) at /api/auth/token/, /api/auth/token/refresh/, and the logout bridge view.
 """
 import pytest
-from allauth.account.models import EmailAddress
+
+# NOTE: `allauth.account.models.EmailAddress` is imported lazily (inside the helpers
+# below, not at module scope) because `allauth.account` isn't in INSTALLED_APPS until
+# Plan 01-07 wires it up. A module-level import would make Django raise at collection
+# time ("doesn't declare an explicit app_label and isn't in an application in
+# INSTALLED_APPS"), which aborts collection for every test in this file — a broken RED,
+# not a useful one. Deferring the import means only the tests that actually need
+# allauth's EmailAddress model fail (at test-run time, with a clear cause), while
+# collection itself always succeeds.
 
 
 def _make_verified_user(django_user_model, email, password):
+    from allauth.account.models import EmailAddress
+
     user = django_user_model.objects.create_user(email=email, password=password, is_active=True)
     EmailAddress.objects.create(user=user, email=email, verified=True, primary=True)
     return user
 
 
 def _make_unverified_user(django_user_model, email, password):
+    from allauth.account.models import EmailAddress
+
     user = django_user_model.objects.create_user(email=email, password=password, is_active=True)
     EmailAddress.objects.create(user=user, email=email, verified=False, primary=True)
     return user

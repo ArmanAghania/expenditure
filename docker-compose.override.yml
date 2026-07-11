@@ -1,0 +1,28 @@
+services:
+  backend:
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    volumes: ["./backend:/app"]
+    environment: { DEBUG: "True", AUTH_COOKIE_SECURE: "False" }
+    ports: ["8000:8000"]
+
+  celery-worker:
+    volumes: ["./backend:/app"]
+
+  celery-beat:
+    volumes: ["./backend:/app"]
+
+  db:
+    ports: ["5432:5432"]
+
+  mailpit:
+    ports: ["8025:8025", "1025:1025"]
+
+  frontend:
+    build: { context: ./frontend }
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+    volumes: ["./frontend:/app", "/app/node_modules"]
+    ports: ["5173:5173"]
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5173/"]
+      interval: 5s
+      retries: 10

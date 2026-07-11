@@ -1,0 +1,27 @@
+# Prod overlay — unused today per D-03 (local-only deployment), but present now per
+# D-04 so no restructure is needed later. Invoke explicitly:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up
+# Never auto-loaded (unlike docker-compose.override.yml).
+services:
+  backend:
+    restart: unless-stopped
+    environment: { DEBUG: "False", AUTH_COOKIE_SECURE: "True" }
+
+  celery-worker:
+    restart: unless-stopped
+
+  celery-beat:
+    restart: unless-stopped
+
+  db:
+    restart: unless-stopped
+
+  valkey:
+    restart: unless-stopped
+
+  seaweedfs:
+    restart: unless-stopped
+
+  # The dev-only email-catcher service is intentionally NOT included here — prod
+  # uses real env-var-driven SMTP instead (wired in Plan 01-07); that dev-only
+  # catcher must never run in a prod deployment.

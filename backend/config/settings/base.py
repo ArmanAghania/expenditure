@@ -110,6 +110,24 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 50,
 }
 
+# SeaweedFS object storage (S3-compatible). Uses django-storages 1.14.x's current
+# storages.backends.s3.S3Storage class name — the older, deprecated alias is never used.
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "access_key": env("AWS_ACCESS_KEY_ID", default="devkey"),
+            "secret_key": env("AWS_SECRET_ACCESS_KEY", default="devsecret-change-me"),
+            "bucket_name": env("AWS_STORAGE_BUCKET_NAME", default="expenditure-dev"),
+            "endpoint_url": env("AWS_S3_ENDPOINT_URL", default="http://seaweedfs:8333"),
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+            "querystring_auth": True,
+        },
+    },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
 CELERY_BROKER_URL = env("VALKEY_URL", default="redis://valkey:6379/0")
 CELERY_RESULT_BACKEND = env("VALKEY_URL", default="redis://valkey:6379/0")
 CELERY_TASK_ROUTES = {

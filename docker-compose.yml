@@ -57,14 +57,15 @@ services:
 
   migrate:
     build: { context: ./backend }
-    # NOTE: insertion point — Plan 01-05 will extend this to also run
-    # `python manage.py bootstrap_storage` (idempotent SeaweedFS bucket creation),
-    # e.g. command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py bootstrap_storage"]
-    command: ["python", "manage.py", "migrate", "--noinput"]
+    # Runs Django migrations, then idempotently bootstraps the SeaweedFS bucket (Plan
+    # 01-05) — bucket creation happens automatically on every cold start, no manual
+    # one-time README step (PITFALLS.md Pitfall 9).
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py bootstrap_storage"]
     env_file: .env
     depends_on:
       db: { condition: service_healthy }
       valkey: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
     restart: "no"
 
   backend:

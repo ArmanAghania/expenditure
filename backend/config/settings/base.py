@@ -1,4 +1,5 @@
 import environ
+from datetime import timedelta
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -26,24 +27,31 @@ INSTALLED_APPS = [
     "django_filters",  # importable module name is plural even though the PyPI
     # package is "django-filter" (singular) — verified against the installed
     # package's actual module path inside the pinned Docker image.
-    # remaining third-party apps added by Plan 01-07 (allauth, allauth.account,
-    # allauth.headless, rest_framework_simplejwt, rest_framework_simplejwt.token_blacklist,
-    # corsheaders) — this plan leaves the rest intentionally deferred so later diffs
-    # are additive.
+    "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",
+    "corsheaders",
+    "allauth",
+    "allauth.account",
+    "allauth.headless",
     "apps.core",
     "apps.users",
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    # corsheaders.middleware.CorsMiddleware and allauth.account.middleware.AccountMiddleware
-    # are inserted by Plan 01-07 at the correct positions (Cors first, Account after Auth).
+]
+
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -68,6 +76,50 @@ TEMPLATES = [
 
 AUTH_USER_MODEL = "users.User"
 SITE_ID = 1
+
+# --- django-allauth account config (65.x setting names) ---
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"  # D-02: required before first login
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 3  # Claude's discretion per CONTEXT.md
+ACCOUNT_RATE_LIMITS = {}  # keep allauth's secure-by-default rate limits; don't disable
+
+# --- allauth headless config ---
+HEADLESS_ONLY = False  # keep classic allauth views too (useful during dev/admin)
+HEADLESS_CLIENTS = ("browser",)  # session+CSRF client only — matches allauth's own react-spa example
+# NOTE: allauth headless's own token-strategy setting (the one that would enable its
+# native JWT support) is intentionally never set here. That native JWT support returns
+# both access and refresh tokens in the JSON response body with no httpOnly-cookie
+# support, which would violate the locked "refresh token must be httpOnly, never
+# localStorage" decision (RESEARCH.md's named anti-pattern). Instead, allauth's default
+# session-based strategy (session+CSRF) is used for the browser client, and
+# apps/users/auth_views.py's IssueJWTFromSessionView bridges that authenticated session
+# into a real SimpleJWT pair immediately afterward.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+HEADLESS_FRONTEND_URLS = {
+    "account_confirm_email": f"{FRONTEND_URL}/verify-email/{{key}}",
+    "account_reset_password": f"{FRONTEND_URL}/password/reset",
+    "account_reset_password_from_key": f"{FRONTEND_URL}/password/reset/{{key}}",
+    "account_signup": f"{FRONTEND_URL}/signup",
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=14),  # Claude's discretion per CONTEXT.md
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+}
+AUTH_COOKIE_REFRESH = "refresh_token"
+AUTH_COOKIE_SECURE = env.bool("AUTH_COOKIE_SECURE", default=False)  # True in prod.py
+AUTH_COOKIE_SAMESITE = "Lax"
+
+# CORS — required the moment frontend/backend are separate Compose services
+CORS_ALLOWED_ORIGINS = [FRONTEND_URL]
+CORS_ALLOW_CREDENTIALS = True
+
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3  # 3 days, Claude's discretion per CONTEXT.md
 
 DATABASES = {
     "default": env.db("DATABASE_URL", default="postgres://expenditure:devpassword-change-me@db:5432/expenditure"),
@@ -100,14 +152,18 @@ USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# NOTE: DEFAULT_AUTHENTICATION_CLASSES is intentionally NOT set yet. Plan 01-07 sets it
-# to JWT-only once djangorestframework-simplejwt is wired; until then DRF falls back to
-# its own default (SessionAuthentication + BasicAuthentication), which is an accepted,
-# documented gap — this endpoint isn't reachable without the auth Plan 01-07 delivers
-# anyway (no signup/login flow exists yet in Phase 1 prior to that plan).
+# DEFAULT_AUTHENTICATION_CLASSES is JWT-only for /api/*. DRF's session-cookie-based
+# auth class is deliberately never added to this list — allauth's own headless views
+# handle their session/CSRF auth internally at /_allauth/*; mixing that auth class into
+# DRF's list here would reintroduce CSRF on endpoints meant to be pure bearer-token
+# calls (RESEARCH.md's named Anti-Pattern).
 REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 50,
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
 }
 
 # SeaweedFS object storage (S3-compatible). Uses django-storages 1.14.x's current
@@ -137,3 +193,16 @@ CELERY_TASK_ROUTES = {
     "apps.notifications.tasks.*": {"queue": "notifications"},
     "apps.assets.tasks.*": {"queue": "pricing"},
 }
+
+# --- Email (D-07: Mailpit in dev, D-08: env-var-driven real SMTP in prod) ---
+# Fully env-var-driven so Mailpit (dev) and a real SMTP provider (prod, provider
+# choice itself deferred until actual deployment) are both just configuration,
+# never a code change.
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = env("EMAIL_HOST", default="mailpit")  # Compose service name in dev
+EMAIL_PORT = env.int("EMAIL_PORT", default=1025)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@expenditure.local")

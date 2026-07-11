@@ -10,6 +10,11 @@ services:
     # from dev.py to prod.py; it is never set anywhere else, so without this the
     # "prod" overlay silently ran dev settings (DEBUG=True, ALLOWED_HOSTS=["*"], etc).
     environment: { DJANGO_SETTINGS_MODULE: config.settings.prod }
+    # Explicit worker/timeout tuning — the base command's gunicorn defaults (implicit
+    # single sync worker, no explicit timeout) are fine for dev but leave prod with no
+    # real concurrency headroom now that this overlay actually activates prod settings.
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000",
+              "--workers", "4", "--timeout", "60"]
 
   celery-worker:
     restart: unless-stopped

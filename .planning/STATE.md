@@ -10,12 +10,12 @@ See: .planning/PROJECT.md (updated 2026-07-10)
 ## Current Position
 
 Phase: 2 of 12 (Locale, Calendar & RTL Foundation) — executing
-Plan: 1 of 7 in current phase
+Plan: 2 of 7 in current phase
 Status: Executing (7 plans, 4 waves) — sequential mode, no gsd-sdk worktree automation available
-Last activity: 2026-07-12 — Plan 02-01 (backend Jalali/Gregorian conversion utility) executed and live-verified: jdatetime==5.3.0 added and baked into the backend image, apps/core/dates.py + serializer_fields.py implemented per RESEARCH.md Pattern 2, leap-year/Nowruz-boundary test dates live-confirmed inside the real backend container (not trusted from RESEARCH.md's own flagged-as-illustrative dates) before writing test_dates.py. 6/6 new tests + full 18/18 backend suite green.
+Last activity: 2026-07-12 — Plan 02-02 (UserSettings API endpoint) executed and live-verified: choices=-constrained locale/calendar_pref/default_currency fields (migration 0002), post_save signal auto-creating UserSettings for every new User, UserSettingsView (RetrieveUpdateAPIView resolving request.user.settings directly — IDOR-by-construction, no ID URL param exists at all) live at /api/users/me/settings/. 7/7 new tests + full 25/25 backend suite green; both the signal-fires-on-real-user-creation property and the no-ID-param IDOR guarantee independently live-verified via a real Django shell session, not just trusted from the test suite.
 
 Progress: [██████████] 100% of Phase 1 (8/8 plans complete) — Phase 1 CLOSED
-Progress: [█░░░░░░░░░] 14% of Phase 2 (1/7 plans complete)
+Progress: [███░░░░░░░] 29% of Phase 2 (2/7 plans complete)
 
 ## Performance Metrics
 
@@ -29,11 +29,11 @@ Progress: [█░░░░░░░░░] 14% of Phase 2 (1/7 plans complete)
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | Phase 1 | 8 | ~300min | ~37min |
-| Phase 2 | 1 | ~20min | ~20min |
+| Phase 2 | 2 | ~45min | ~22.5min |
 
 **Recent Trend:**
-- Last 5 plans: 01-05 (~40min), 01-06 (~50min), 01-07 (~70min), 01-08 (~25min), 02-01 (~20min)
-- Trend: Phase 2 opened with a narrow, backend-only plan (02-01) — no genuinely novel architecture, just a small reusable utility (jdatetime conversion + DRF field) proven correct via live-confirmed round-trip tests; the heavier frontend-architecture plans (MUI/i18n/routing scaffolding) are still ahead in Waves 1-4.
+- Last 5 plans: 01-06 (~50min), 01-07 (~70min), 01-08 (~25min), 02-01 (~20min), 02-02 (~25min)
+- Trend: Phase 2's Wave 1 (both backend-only plans, 02-01 and 02-02) is complete — small, well-scoped API/utility work reusing Phase 1's established DRF/auth conventions, proven correct via live-verified tests rather than assumed; the heavier frontend-architecture plans (MUI/i18n/routing scaffolding) are still ahead in Waves 2-4.
 
 *Updated after each plan completion*
 
@@ -58,6 +58,7 @@ Recent decisions affecting current work:
 - [Phase Verification — Phase 1]: Independent `gsd-verifier` pass re-ran every claim from scratch against a live stack rather than trusting SUMMARY.md/REVIEW-FIX.md: cold start (fresh `down -v`), full pytest suite, isolation-suite determinism, and live settings inspection for each of CR-01/WR-02/IN-01's fail-closed behaviors. Status: **passed**, 5/5 ROADMAP success criteria, 6/6 requirements. One new non-blocking finding: under the prod overlay specifically, `SECURE_SSL_REDIRECT=True` (from the WR-01 fix) 301-redirects the plain-HTTP Compose healthcheck to HTTPS, causing gunicorn to report `Invalid HTTP method` and Docker to mark `backend` unhealthy — doesn't affect any ROADMAP criterion (prod deployment explicitly deferred per CONTEXT.md D-03; default dev cold-start path passes cleanly). Logged to deferred-items.md with a concrete fix recommendation (`SECURE_REDIRECT_EXEMPT`) for whenever prod deployment is actually pursued. See 01-VERIFICATION.md.
 - **ROADMAP.md updated**: Phase 1 checkbox marked `[x]` with completion date 2026-07-11; all 8 plan checkboxes marked complete; Progress table row updated to `8/8 | Complete | 2026-07-11`.
 - [Plan 02-01]: `apps/core/dates.py`/`apps/core/serializer_fields.py` implemented verbatim per RESEARCH.md Pattern 2 — `jdatetime==5.3.0` added to `requirements/base.txt` and baked into the backend/migrate/celery-worker/celery-beat images via `docker compose build`. Per RESEARCH.md's resolved Open Question 1 (Assumptions Log A1 explicitly flagged its own illustrative test dates as unverified), the exact leap-year/Nowruz-boundary Gregorian dates were live-confirmed inside the real backend container before writing any test: `jdatetime.date(1403, 12, 30).togregorian().isoformat()` → `2025-03-20`, `jdatetime.date(1404, 1, 1)` → `2025-03-21`, `jdatetime.date(1404, 12, 30)` → raises `ValueError` (Esfand 30 doesn't exist in the non-leap year 1404) — these live-confirmed values (which matched RESEARCH.md's illustrative dates exactly, independently re-derived rather than trusted) are what `test_dates.py` hardcodes. 6/6 new tests pass; full backend suite re-run for regressions, 18/18 green. LOCALE-03's backend half (Jalali/Gregorian conversion correctness) is closed — this utility is the one every later date-bearing phase (Phase 3+ transactions, Phase 6 cheques/installments) will reuse, per ARCHITECTURE.md's mandate. One operational (non-repo) deviation matching Plan 01-08's precedent: a pre-existing unrelated host container pair (`qc-app-db-1`/`qc-app-web-1` on ports 5432/8000) was temporarily stopped to free those ports for this project's Compose stack, then restarted immediately after verification.
+- [Plan 02-02]: `UserSettings.locale`/`calendar_pref`/`default_currency` now `choices=`-constrained (`LOCALE_CHOICES`/`CALENDAR_CHOICES`/`CURRENCY_CHOICES`, migration `0002_usersettings_choices`) — `XAU` is the deliberate real ISO 4217 gold-equivalent code per CONTEXT.md D-05. A `post_save` signal on `User` (registered via `apps.py`'s `ready()`) closes the confirmed gap that no mechanism previously created a `UserSettings` row for a real signup user. `UserSettingsView` (`generics.RetrieveUpdateAPIView`) live at `/api/users/me/settings/`, `get_object()` returning `self.request.user.settings` directly — IDOR-by-construction since no ID URL param exists at all, structurally stronger than the `IsOwner`-permission pattern used elsewhere. 7/7 new integration tests + full 25/25 backend suite green. Both the signal-fires-on-real-user-creation property and the no-ID-param IDOR guarantee were independently live-verified via a real Django shell session (not just trusted from the pytest suite): a genuinely new `User.objects.create_user()` call showed `UserSettings` row count 1 with correct defaults, and `GET /api/users/me/settings/<bob.id>/` 404'd at the URL-resolver layer (no such route exists, not merely a permission-denied). One Rule 1 auto-fix: `UserSettingsFactory` changed from a plain `.create()` to `update_or_create()`, since the new signal now auto-creates a `UserSettings` row alongside its `SubFactory`'d `User`, which would otherwise violate the `OneToOneField`'s unique constraint the first time this factory is actually used. `LOCALE-01`/`LOCALE-03`/`LOCALE-04` left **Pending** in REQUIREMENTS.md (this plan only closes their backend half; frontend plans 02-04/02-06/02-07 still needed).
 
 ### Pending Todos
 
@@ -89,5 +90,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-07-12
-Stopped at: Completed Plan 02-01 (backend Jalali/Gregorian conversion utility) — Wave 1 of 4. Ready for the next plan in Phase 2's execution sequence.
-Resume file: .planning/phases/02-locale-calendar-rtl-foundation/02-01-SUMMARY.md
+Stopped at: Completed Plan 02-02 (UserSettings API endpoint) — Wave 1 of 4 now fully complete (02-01 + 02-02). Ready for the next plan in Phase 2's execution sequence (Wave 2: frontend RTL/theme/i18n scaffolding).
+Resume file: .planning/phases/02-locale-calendar-rtl-foundation/02-02-SUMMARY.md

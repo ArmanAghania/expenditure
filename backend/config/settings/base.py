@@ -10,6 +10,10 @@ DEBUG = False  # overridden in dev.py
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "backend"])
 
+# Non-default admin URL path (D-05): the Django admin is never mounted at /admin/ — see
+# config/urls.py and apps/core/admin.py's SuperuserAdminSite.
+ADMIN_URL = env("ADMIN_URL", default="internal-admin-x7q2/")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

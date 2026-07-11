@@ -13,7 +13,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **AUTH-02**: User can log in and stay logged in across sessions
 - [ ] **AUTH-03**: User can log out
 - [ ] **AUTH-04**: User can reset password via email
-- [ ] **AUTH-05**: System fully isolates each user's data (multi-tenant capable), even though only one real user exists today
+- [x] **AUTH-05**: System fully isolates each user's data (multi-tenant capable), even though only one real user exists today
 
 ### Locale & Currency
 
@@ -147,7 +147,7 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | AUTH-02 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
 | AUTH-03 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
 | AUTH-04 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
-| AUTH-05 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
+| AUTH-05 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-04) |
 | LOCALE-01 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
 | LOCALE-02 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
 | LOCALE-03 | Phase 2: Locale, Calendar & RTL Foundation | Pending |

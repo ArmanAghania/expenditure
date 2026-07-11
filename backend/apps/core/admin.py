@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.core.exceptions import ValidationError
 
 
 class SuperuserAdminSite(admin.AdminSite):
@@ -42,3 +43,16 @@ class OwnedModelAdmin(admin.ModelAdmin):
             if obj is not None:
                 formfield.queryset = formfield.queryset.filter(owner=obj.owner)
         return formfield
+
+    def save_model(self, request, obj, form, change):
+        # formfield_for_foreignkey above can only scope FK dropdowns on the edit view
+        # (it needs an existing object_id to know the target owner) — on the "add" view
+        # there is no object yet, so the dropdown is unfiltered. This is the second,
+        # unconditional layer of defense: reject the save outright — on both add and
+        # edit — if any owner_scoped_fk_fields relation belongs to a different owner
+        # than the object itself, so a cross-owner-inconsistent row can never persist.
+        for field_name in self.owner_scoped_fk_fields:
+            related = getattr(obj, field_name, None)
+            if related is not None and related.owner_id != obj.owner_id:
+                raise ValidationError(f"{field_name} must belong to the same owner.")
+        super().save_model(request, obj, form, change)

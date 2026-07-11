@@ -13,6 +13,13 @@ AUTH_COOKIE_SECURE = True
 if SECRET_KEY == "dev-insecure-secret-key-change-me":
     raise ImproperlyConfigured("SECRET_KEY must be set via env var in production.")
 
+# base.py has no ADMIN_URL default at all (IN-01) specifically so this obscurity path
+# can never silently fall back to a value anyone with repo access already knows. Fail
+# closed rather than let config/urls.py's `path(settings.ADMIN_URL, ...)` blow up with
+# a confusing TypeError deep in Django's own URL resolution.
+if ADMIN_URL is None:  # noqa: F405
+    raise ImproperlyConfigured("ADMIN_URL must be explicitly set via env var in production.")
+
 # Django's own session/CSRF cookies (sessionid/csrftoken) — used by allauth's headless
 # browser client and IssueJWTFromSessionView's SessionAuthentication — are left at
 # Django's insecure defaults unless explicitly hardened here; AUTH_COOKIE_SECURE above

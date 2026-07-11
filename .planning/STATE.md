@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2026-07-10)
 ## Current Position
 
 Phase: 1 of 12 (Infrastructure & Multi-Tenant Foundation)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-07-10 — Roadmap created (12 phases, 51 v1 requirements mapped, 100% coverage)
+Plan: 0 of 8 in current phase
+Status: Planned, ready to execute
+Last activity: 2026-07-11 — Phase 1 planned (8 plans across 5 waves: Docker Compose foundation, Dockerfiles/frontend scaffold, Django skeleton + custom User, core multi-tenancy pattern, admin scoping + storage bootstrap, test infrastructure, auth backend, cross-user isolation + cold-start phase gate)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -48,6 +48,11 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 None yet.
+
+### Phase 1 Planning Notes
+
+- SeaweedFS Docker image tag, Mailpit image tag, and the SeaweedFS S3 identity-config (`docker/seaweedfs/s3.json`) schema are flagged in 01-RESEARCH.md as needing live verification at implementation time (LOW/MEDIUM confidence) — Plan 01-01 instructs the executor to verify rather than blindly trust a pinned tag/schema.
+- allauth headless's exact response envelope for the "email verification pending" state is MEDIUM confidence — Plan 01-07 instructs enabling `HEADLESS_SERVE_SPECIFICATION` to verify against the live OpenAPI spec during implementation.
 
 ### Blockers/Concerns
 

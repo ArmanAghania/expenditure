@@ -1,7 +1,17 @@
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *  # noqa: F401,F403
 
 DEBUG = False
 AUTH_COOKIE_SECURE = True
+
+# Fail closed if the publicly-committed dev default ever reaches a real deployment —
+# base.py's SECRET_KEY = env("SECRET_KEY", default="dev-insecure-secret-key-change-me")
+# silently falls back to this well-known value if the env var is unset. This is also
+# SimpleJWT's default SIGNING_KEY, so a real deployment running with this key would
+# sign/verify every session and JWT with a secret anyone with repo access already has.
+if SECRET_KEY == "dev-insecure-secret-key-change-me":
+    raise ImproperlyConfigured("SECRET_KEY must be set via env var in production.")
 
 # Django's own session/CSRF cookies (sessionid/csrftoken) — used by allauth's headless
 # browser client and IssueJWTFromSessionView's SessionAuthentication — are left at

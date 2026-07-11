@@ -1,0 +1,8 @@
+-r base.txt
+
+pytest-django
+factory_boy
+httpx
+ruff
+django-stubs
+mypy

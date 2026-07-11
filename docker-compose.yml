@@ -1,0 +1,110 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-expenditure}
+      POSTGRES_USER: ${POSTGRES_USER:-expenditure}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-expenditure} -d ${POSTGRES_DB:-expenditure}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  valkey:
+    image: valkey/valkey:8.1-alpine
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.39
+    command: >
+      server -s3 -dir=/data -ip.bind=0.0.0.0
+      -master.volumeSizeLimitMB=1024
+      -s3.config=/etc/seaweedfs/s3.json
+    volumes:
+      - seaweedfs_data:/data
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      # /cluster/status is the master's documented health/status endpoint
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9333/cluster/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 10s
+
+  mailpit:
+    image: axllent/mailpit:v1.30.4
+    volumes:
+      - mailpit_data:/data
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    healthcheck:
+      # mailpit ships a built-in readiness subcommand — use it directly
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  migrate:
+    build: { context: ./backend }
+    # NOTE: insertion point — Plan 01-05 will extend this to also run
+    # `python manage.py bootstrap_storage` (idempotent SeaweedFS bucket creation),
+    # e.g. command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py bootstrap_storage"]
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    env_file: .env
+    depends_on:
+      db: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    restart: "no"
+
+  backend:
+    build: { context: ./backend }
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+    env_file: .env
+    depends_on:
+      db: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy }
+      mailpit: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  celery-worker:
+    build: { context: ./backend }
+    command: ["celery", "-A", "config", "worker", "-l", "info"]
+    env_file: .env
+    depends_on:
+      db: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  celery-beat:
+    build: { context: ./backend }
+    command: ["celery", "-A", "config", "beat", "-l", "info",
+              "--scheduler", "django_celery_beat.schedulers:DatabaseScheduler"]
+    env_file: .env
+    depends_on:
+      db: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  postgres_data:
+  valkey_data:
+  seaweedfs_data:
+  mailpit_data:

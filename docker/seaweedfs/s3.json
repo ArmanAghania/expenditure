@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "expenditure-dev",
+      "credentials": [{"accessKey": "devkey", "secretKey": "devsecret-change-me"}],
+      "actions": ["Admin", "Read", "Write"]
+    }
+  ]
+}

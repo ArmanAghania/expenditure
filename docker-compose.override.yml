@@ -1,5 +1,17 @@
 services:
   backend:
+    build:
+      context: ./backend
+      args:
+        # BUILD_ENV=dev pulls in requirements/dev.txt (pytest-django, factory_boy,
+        # httpx, ruff, etc.) on top of base.txt — the base docker-compose.yml's
+        # `build:` block has no `args:`, so it defaults to Dockerfile's
+        # `ARG BUILD_ENV=prod`. Without this override, `docker compose exec backend
+        # pytest` (Plan 01-06's own documented verify command) would fail with
+        # "pytest: command not found" even though pyproject.toml/conftest.py are
+        # fully configured — dev tooling must actually be installed in the image
+        # the dev override runs, not just declared in requirements/dev.txt.
+        BUILD_ENV: dev
     command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
     volumes: ["./backend:/app"]
     environment: { DEBUG: "True", AUTH_COOKIE_SECURE: "False" }

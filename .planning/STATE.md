@@ -86,6 +86,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-07-11
-Stopped at: Phase 1 fully closed (code review fixed + independently re-verified, ROADMAP/REQUIREMENTS/STATE updated). Ready to begin Phase 2.
-Resume file: None — start Phase 2 fresh with `/gsd-discuss-phase 2` (recommended, no CONTEXT.md exists yet) or `/gsd-plan-phase 2` (skip discussion).
+Last session: 2026-07-12
+Stopped at: Phase 2 context gathered (locale switching/persistence, Persian numerals, curated currency list, strict-account calendar toggle)
+Resume file: .planning/phases/02-locale-calendar-rtl-foundation/02-CONTEXT.md

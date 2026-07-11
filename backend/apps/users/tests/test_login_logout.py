@@ -100,6 +100,10 @@ def test_logout_blacklists_refresh_token_and_clears_cookie(api_client, django_us
     old_refresh_value = refresh_cookie.value
     api_client.cookies["refresh_token"] = old_refresh_value
 
+    # LogoutView, like every other /api/* endpoint, is JWT-bearer-only (never session)
+    # per REST_FRAMEWORK's global DEFAULT_AUTHENTICATION_CLASSES — the access token
+    # from /api/auth/token/ must be presented explicitly.
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {token_resp.json()['access']}")
     logout_resp = api_client.post("/api/auth/logout/")
     assert logout_resp.status_code == 204
     cleared_cookie = logout_resp.cookies.get("refresh_token")

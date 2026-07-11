@@ -84,10 +84,24 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"  # D-02: required before first login
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 3  # Claude's discretion per CONTEXT.md
 ACCOUNT_RATE_LIMITS = {}  # keep allauth's secure-by-default rate limits; don't disable
+# users.User (Plan 01-03) has no `username` field at all (`username = None`,
+# USERNAME_FIELD="email") — without this, allauth's forms crash with
+# FieldDoesNotExist("User has no field named 'username'") trying to introspect a
+# username field that was never removed from allauth's own defaults.
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+# Without this (default False), allauth headless's password-reset-with-key endpoint
+# changes the password successfully but does NOT establish a session afterward — the
+# response reports is_authenticated=False (401) even on a fully successful reset,
+# confirmed live via /_allauth/browser/v1/auth/password/reset. Setting this to True
+# logs the user in immediately after a successful reset, matching this project's UX
+# goal of a smooth reset -> logged-in round trip (the SPA can then immediately call
+# /api/auth/token/ to mint the JWT pair, same as a normal login).
+ACCOUNT_LOGIN_ON_PASSWORD_RESET = True
 
 # --- allauth headless config ---
 HEADLESS_ONLY = False  # keep classic allauth views too (useful during dev/admin)
 HEADLESS_CLIENTS = ("browser",)  # session+CSRF client only — matches allauth's own react-spa example
+HEADLESS_ADAPTER = "apps.users.adapters.HeadlessAdapter"
 # NOTE: allauth headless's own token-strategy setting (the one that would enable its
 # native JWT support) is intentionally never set here. That native JWT support returns
 # both access and refresh tokens in the JSON response body with no httpOnly-cookie

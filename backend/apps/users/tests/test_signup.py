@@ -17,9 +17,12 @@ def test_signup_creates_inactive_until_verified_user_and_sends_email(api_client)
     resp = api_client.post(
         "/_allauth/browser/v1/auth/signup",
         {
+            # allauth headless's SignupInput always takes a single "password" field
+            # (never "password1"/"password2" double-entry) regardless of
+            # ACCOUNT_SIGNUP_FIELDS — confirmed live via /_allauth/openapi.json's
+            # generated `Signup` schema (RESEARCH.md Open Question 1).
             "email": "newsignup@example.com",
-            "password1": "s3cure-signup-pw-1",
-            "password2": "s3cure-signup-pw-1",
+            "password": "s3cure-signup-pw-1",
         },
         format="json",
     )

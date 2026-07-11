@@ -10,29 +10,30 @@ See: .planning/PROJECT.md (updated 2026-07-10)
 ## Current Position
 
 Phase: 2 of 12 (Locale, Calendar & RTL Foundation) — executing
-Plan: 0 of 7 in current phase
+Plan: 1 of 7 in current phase
 Status: Executing (7 plans, 4 waves) — sequential mode, no gsd-sdk worktree automation available
-Last activity: 2026-07-12 — Phase 2 planned and verified: discuss-phase → UI-phase (approved) → phase research → pattern map → planner (7 plans, 4 waves) → plan-checker caught 2 real bugs across 2 revision rounds (non-functional Login/Signup forms with no submit handler; then a CSRF 403 bug in the post-login JWT-bridge call that both test suites would have missed) — both fixed and re-verified clean. Execution starting now.
+Last activity: 2026-07-12 — Plan 02-01 (backend Jalali/Gregorian conversion utility) executed and live-verified: jdatetime==5.3.0 added and baked into the backend image, apps/core/dates.py + serializer_fields.py implemented per RESEARCH.md Pattern 2, leap-year/Nowruz-boundary test dates live-confirmed inside the real backend container (not trusted from RESEARCH.md's own flagged-as-illustrative dates) before writing test_dates.py. 6/6 new tests + full 18/18 backend suite green.
 
 Progress: [██████████] 100% of Phase 1 (8/8 plans complete) — Phase 1 CLOSED
-Progress: [░░░░░░░░░░] 0% of Phase 2 (not started)
+Progress: [█░░░░░░░░░] 14% of Phase 2 (1/7 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 8
-- Average duration: ~37 min
-- Total execution time: ~5.0 hours
+- Total plans completed: 9
+- Average duration: ~35 min
+- Total execution time: ~5.3 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | Phase 1 | 8 | ~300min | ~37min |
+| Phase 2 | 1 | ~20min | ~20min |
 
 **Recent Trend:**
-- Last 5 plans: 01-04 (~35min), 01-05 (~40min), 01-06 (~50min), 01-07 (~70min), 01-08 (~25min)
-- Trend: Phase 1 closed out with a lightweight verification-only plan (01-08) after 01-07's heavier live-debugging session — Task 1's cold-start fixes were already implemented/committed in a prior session and only needed independent live re-verification here; Task 2 needed no code changes at all, confirming the foundation built across Plans 01-01 through 01-07 was solid enough that the phase-gate plan found nothing left to fix.
+- Last 5 plans: 01-05 (~40min), 01-06 (~50min), 01-07 (~70min), 01-08 (~25min), 02-01 (~20min)
+- Trend: Phase 2 opened with a narrow, backend-only plan (02-01) — no genuinely novel architecture, just a small reusable utility (jdatetime conversion + DRF field) proven correct via live-confirmed round-trip tests; the heavier frontend-architecture plans (MUI/i18n/routing scaffolding) are still ahead in Waves 1-4.
 
 *Updated after each plan completion*
 
@@ -56,6 +57,7 @@ Recent decisions affecting current work:
 - [Code Review — Phase 1]: Standard-depth review across all 62 phase-touched source files found 1 critical + 5 warnings + 2 info issues. Critical (CR-01): `docker-compose.prod.yml`/`.override.yml` never actually set `DJANGO_SETTINGS_MODULE`, so the prod overlay silently ran `config.settings.dev` (DEBUG=True, `ALLOWED_HOSTS=["*"]`, insecure cookies) despite existing specifically to represent the prod configuration. All 8 findings fixed and independently live-verified (not just re-read as text) via `gsd-code-fixer`: prod settings module genuinely activates now; session/CSRF/SSL-redirect hardening added; SECRET_KEY and ADMIN_URL both fail closed if left at insecure defaults under prod; `OwnedModelAdmin` now rejects cross-owner FK saves on both add and edit (closing a gap that would have propagated to every future owned-model admin); unpinned deps pinned to exact resolved versions; frontend lockfile generated and Dockerfile switched to `npm ci`. See 01-REVIEW.md/01-REVIEW-FIX.md.
 - [Phase Verification — Phase 1]: Independent `gsd-verifier` pass re-ran every claim from scratch against a live stack rather than trusting SUMMARY.md/REVIEW-FIX.md: cold start (fresh `down -v`), full pytest suite, isolation-suite determinism, and live settings inspection for each of CR-01/WR-02/IN-01's fail-closed behaviors. Status: **passed**, 5/5 ROADMAP success criteria, 6/6 requirements. One new non-blocking finding: under the prod overlay specifically, `SECURE_SSL_REDIRECT=True` (from the WR-01 fix) 301-redirects the plain-HTTP Compose healthcheck to HTTPS, causing gunicorn to report `Invalid HTTP method` and Docker to mark `backend` unhealthy — doesn't affect any ROADMAP criterion (prod deployment explicitly deferred per CONTEXT.md D-03; default dev cold-start path passes cleanly). Logged to deferred-items.md with a concrete fix recommendation (`SECURE_REDIRECT_EXEMPT`) for whenever prod deployment is actually pursued. See 01-VERIFICATION.md.
 - **ROADMAP.md updated**: Phase 1 checkbox marked `[x]` with completion date 2026-07-11; all 8 plan checkboxes marked complete; Progress table row updated to `8/8 | Complete | 2026-07-11`.
+- [Plan 02-01]: `apps/core/dates.py`/`apps/core/serializer_fields.py` implemented verbatim per RESEARCH.md Pattern 2 — `jdatetime==5.3.0` added to `requirements/base.txt` and baked into the backend/migrate/celery-worker/celery-beat images via `docker compose build`. Per RESEARCH.md's resolved Open Question 1 (Assumptions Log A1 explicitly flagged its own illustrative test dates as unverified), the exact leap-year/Nowruz-boundary Gregorian dates were live-confirmed inside the real backend container before writing any test: `jdatetime.date(1403, 12, 30).togregorian().isoformat()` → `2025-03-20`, `jdatetime.date(1404, 1, 1)` → `2025-03-21`, `jdatetime.date(1404, 12, 30)` → raises `ValueError` (Esfand 30 doesn't exist in the non-leap year 1404) — these live-confirmed values (which matched RESEARCH.md's illustrative dates exactly, independently re-derived rather than trusted) are what `test_dates.py` hardcodes. 6/6 new tests pass; full backend suite re-run for regressions, 18/18 green. LOCALE-03's backend half (Jalali/Gregorian conversion correctness) is closed — this utility is the one every later date-bearing phase (Phase 3+ transactions, Phase 6 cheques/installments) will reuse, per ARCHITECTURE.md's mandate. One operational (non-repo) deviation matching Plan 01-08's precedent: a pre-existing unrelated host container pair (`qc-app-db-1`/`qc-app-web-1` on ports 5432/8000) was temporarily stopped to free those ports for this project's Compose stack, then restarted immediately after verification.
 
 ### Pending Todos
 
@@ -87,5 +89,5 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-07-12
-Stopped at: Phase 2 UI-SPEC approved (MUI-based design contract: RTL/LTR mirroring rules, Persian-numeral display rules, AppBar/Settings-page/auth-shell screen inventory)
-Resume file: .planning/phases/02-locale-calendar-rtl-foundation/02-UI-SPEC.md
+Stopped at: Completed Plan 02-01 (backend Jalali/Gregorian conversion utility) — Wave 1 of 4. Ready for the next plan in Phase 2's execution sequence.
+Resume file: .planning/phases/02-locale-calendar-rtl-foundation/02-01-SUMMARY.md

@@ -104,7 +104,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Infrastructure
 
-- [ ] **INFRA-01**: The entire stack (Django, React, PostgreSQL, Redis/Valkey, Celery, object storage) runs via a single `docker compose up` for local/self-hosted deployment
+- [x] **INFRA-01**: The entire stack (Django, React, PostgreSQL, Redis/Valkey, Celery, object storage) runs via a single `docker compose up` for local/self-hosted deployment
 
 ## v2 Requirements
 
@@ -142,7 +142,7 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INFRA-01 | Phase 1: Infrastructure & Multi-Tenant Foundation | Pending |
+| INFRA-01 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-08) |
 | AUTH-01 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-07) |
 | AUTH-02 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-07) |
 | AUTH-03 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-07) |

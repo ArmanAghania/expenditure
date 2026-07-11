@@ -717,17 +717,19 @@ export function AppRouter() {
 | A2 | No dedicated Persian-digit-conversion npm package was searched for; the hand-written `toPersianDigits()` utility is recommended purely on the reasoning that the problem is trivial (a 10-character lookup table) | Code Examples — Persian digit conversion | Low risk — even if a maintained package exists, the hand-written version is correct and has zero dependency-maintenance surface; the only downside of being wrong here is "could have saved a few lines by importing something," not a functional gap |
 | A3 | `react-router` v8's declarative-mode API surface (`<Routes>`, `<Route>`, `useNavigate`, `<Navigate>`) is unchanged from v7 aside from the import-source split — based on the official upgrade-guide fetch performed this session, not exhaustive testing of every v8 API | Standard Stack / Code Examples — React Router setup | If v8 introduces an undocumented breaking change beyond the package split, the fallback (documented in Alternatives Considered) is dropping to `react-router@7.x` + `react-router-dom@7.18.1`, which has an identical declarative-mode API and satisfies the already-resolved `react@19.2.7` peer requirement (v7's peer dep is only `>=18`) |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Exact Jalali leap-year test dates**
+1. **Exact Jalali leap-year test dates** (RESOLVED — see Plan 02-01 Task 2)
    - What we know: `jdatetime` correctly implements Jalali leap-year rules (5.3.0, current, actively maintained per PyPI).
    - What's unclear: The exact literal date-string pairs to hardcode in the test suite (see A1).
    - Recommendation: During implementation, run `jdatetime.date(1403, 12, 30)`/`jdatetime.date(1404, 12, 30)` in a real Python shell inside the backend container first, confirm which raises/which doesn't, and use those live-confirmed results as the test's literal values rather than trusting this document's illustrative dates.
+   - **Resolution:** Plan 02-01 Task 2 ("Live-confirm leap-year/Nowruz dates and write round-trip tests") implements exactly this recommendation — it live-confirms the exact Jalali/Gregorian date pairs inside the backend container via a real `jdatetime` call before writing any test's literal date strings, rather than trusting this document's illustrative (unverified) dates.
 
-2. **`react-router` v8 vs v7 final choice**
+2. **`react-router` v8 vs v7 final choice** (RESOLVED — see Plan 02-03 Task 1)
    - What we know: v8 is installable today and satisfies the project's already-resolved React version; v7 is more battle-tested.
    - What's unclear: Whether v8 has any rough edges specific to this project's usage pattern (declarative mode, no SSR/framework mode) that wouldn't surface until implementation.
    - Recommendation: Start with v8 per this research; if `npm install`/build/dev-server issues arise during implementation, fall back to v7 + `react-router-dom` without re-architecting anything (API surface is identical for this phase's usage).
+   - **Resolution:** Plan 02-03 Task 1 pins `react-router@8.2.0` exactly (per its Installation block), with the v7 + `react-router-dom@7.18.1` fallback documented above retained as the contingency if v8-specific issues surface during execution — no re-architecting needed either way since the declarative-mode API surface is identical.
 
 ## Environment Availability
 

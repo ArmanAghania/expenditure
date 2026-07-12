@@ -17,10 +17,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Locale & Currency
 
-- [ ] **LOCALE-01**: User can switch the UI language between Persian and English
-- [ ] **LOCALE-02**: UI renders correctly right-to-left in Persian and left-to-right in English
-- [ ] **LOCALE-03**: Dates display in Jalali calendar by default in Persian locale and Gregorian in English locale, with a manual toggle between the two
-- [ ] **LOCALE-04**: User can set a default currency in settings, used for all aggregate calculations (income, spend, net worth) across multi-currency accounts/assets
+- [x] **LOCALE-01**: User can switch the UI language between Persian and English
+- [x] **LOCALE-02**: UI renders correctly right-to-left in Persian and left-to-right in English
+- [x] **LOCALE-03**: Dates display in Jalali calendar by default in Persian locale and Gregorian in English locale, with a manual toggle between the two
+- [x] **LOCALE-04**: User can set a default currency in settings, used for all aggregate calculations (income, spend, net worth) across multi-currency accounts/assets
 
 ### Accounts
 
@@ -148,10 +148,10 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | AUTH-03 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-07) |
 | AUTH-04 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-07) |
 | AUTH-05 | Phase 1: Infrastructure & Multi-Tenant Foundation | Complete (Plan 01-04) |
-| LOCALE-01 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
-| LOCALE-02 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
-| LOCALE-03 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
-| LOCALE-04 | Phase 2: Locale, Calendar & RTL Foundation | Pending |
+| LOCALE-01 | Phase 2: Locale, Calendar & RTL Foundation | Complete |
+| LOCALE-02 | Phase 2: Locale, Calendar & RTL Foundation | Complete |
+| LOCALE-03 | Phase 2: Locale, Calendar & RTL Foundation | Complete |
+| LOCALE-04 | Phase 2: Locale, Calendar & RTL Foundation | Complete |
 | ACCT-01 | Phase 3: Accounts & Categories | Pending |
 | ACCT-02 | Phase 3: Accounts & Categories | Pending |
 | ACCT-03 | Phase 3: Accounts & Categories | Pending |

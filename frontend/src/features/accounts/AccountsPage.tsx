@@ -126,8 +126,11 @@ export function AccountsPage() {
   const handleUndo = async () => {
     const accountId = snackbar.accountId;
     setSnackbar((s) => ({ ...s, open: false }));
-    if (accountId != null) {
+    if (accountId == null) return;
+    try {
       await unarchiveAccount.mutateAsync(accountId);
+    } catch {
+      setSnackbar({ open: true, kind: "saveError" });
     }
   };
 

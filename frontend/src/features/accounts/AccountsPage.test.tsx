@@ -216,6 +216,32 @@ describe("AccountsPage", () => {
     });
   });
 
+  it("shows a save-error Snackbar (not an unhandled rejection) when Undo's unarchive call fails", async () => {
+    createMockApi([
+      makeAccount({ id: 2, name: "Alpha Bank", currency: "IRR", opening_balance: "1000" }),
+    ]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const originalImpl = fetchMock.getMockImplementation()!;
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Alpha Bank")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /^archive$/i }));
+    expect(await screen.findByText(/account archived/i)).toBeInTheDocument();
+
+    fetchMock.mockImplementation(async (input, init) => {
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (String(input) === "/api/accounts/2/" && method === "PATCH") {
+        return new Response(null, { status: 500 });
+      }
+      return originalImpl(input, init);
+    });
+
+    await user.click(screen.getByRole("button", { name: /undo/i }));
+
+    expect(await screen.findByText(/couldn't save this account/i)).toBeInTheDocument();
+  });
+
   it("unarchiving an archived row directly shows a distinct 'restored' feedback with no Undo action", async () => {
     createMockApi([
       makeAccount({ id: 1, name: "Alpha Bank", currency: "IRR", opening_balance: "1000" }),

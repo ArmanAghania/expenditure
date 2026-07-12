@@ -4,6 +4,8 @@ import { ProtectedRoute } from "../auth/ProtectedRoute";
 import { LoginPage } from "../features/auth-shell/LoginPage";
 import { SignupPage } from "../features/auth-shell/SignupPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
+import { AccountsPage } from "../features/accounts/AccountsPage";
+import { CategoriesPage } from "../features/categories/CategoriesPage";
 import { AppBar } from "./AppBar";
 
 export function AppRouter() {
@@ -17,6 +19,14 @@ export function AppRouter() {
         <Route
           path="/settings"
           element={<ProtectedRoute><SettingsPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/accounts"
+          element={<ProtectedRoute><AccountsPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/categories"
+          element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>}
         />
       </Routes>
     </>

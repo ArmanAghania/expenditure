@@ -81,7 +81,14 @@ Plans:
   2. User can view the current balance of each account.
   3. User can edit or archive an account.
   4. User can create and manage categories for transactions.
-**Plans**: TBD
+**Plans**: 6 plans (4 waves)
+Plans:
+- [ ] 03-01-PLAN.md — Backend: Account & Category models, serializers, viewsets, admin, isolation + API tests
+- [ ] 03-02-PLAN.md — Frontend: formatMoney Decimal-safe utility + accounts/categories i18n content
+- [ ] 03-03-PLAN.md — Frontend: useAccounts/useCategories TanStack Query hooks
+- [ ] 03-04-PLAN.md — Frontend: AccountsPage (list, add/edit dialog, archive/unarchive) + shared currencyOptions
+- [ ] 03-05-PLAN.md — Frontend: CategoriesPage (twin expense/income lists, delete confirmation)
+- [ ] 03-06-PLAN.md — Frontend: AppBar hamburger nav + Router wiring (final wire plan)
 **UI hint**: yes
 
 ### Phase 4: Transactions, Transfers, Income & Reporting

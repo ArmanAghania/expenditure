@@ -65,3 +65,26 @@ def test_serializer_field_returns_validation_error_not_500():
     field = JalaliDateField()
     with pytest.raises(drf_serializers.ValidationError):
         field.to_internal_value("1404-12-30")
+
+
+@pytest.mark.parametrize("non_string_value", [20260101, ["2026", "01", "01"], {"y": 2026}, 3.14, True])
+def test_serializer_field_rejects_non_string_input_with_400_not_500(non_string_value):
+    """CR-01 regression: a non-string, non-null JSON payload (int/list/dict/etc.)
+    must raise a DRF ValidationError (-> 400), never an uncaught AttributeError
+    (-> unhandled 500)."""
+    from rest_framework import serializers as drf_serializers
+
+    from apps.core.serializer_fields import JalaliDateField
+
+    field = JalaliDateField()
+    with pytest.raises(drf_serializers.ValidationError):
+        field.to_internal_value(non_string_value)
+
+
+@pytest.mark.parametrize("non_string_value", [20260101, ["2026", "01", "01"]])
+def test_jalali_str_to_gregorian_raises_typeerror_not_attributeerror(non_string_value):
+    """Underlying conversion helper must raise TypeError (not AttributeError) for
+    non-string input, so the serializer field's existing
+    except (ValueError, TypeError) clause catches it."""
+    with pytest.raises(TypeError):
+        jalali_str_to_gregorian(non_string_value)

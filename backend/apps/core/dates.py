@@ -18,9 +18,12 @@ def gregorian_to_jalali_str(value: dt.date) -> str:
 
 def jalali_str_to_gregorian(value: str) -> dt.date:
     """'YYYY-MM-DD' Jalali string (user input) -> dt.date for storage.
-    Raises ValueError on an invalid Jalali date (e.g. Esfand 30 in a non-leap year)
-    -- callers (the serializer field below) must translate this into a
-    DRF ValidationError, never let it propagate as a 500."""
+    Raises TypeError if value isn't a string at all, and ValueError on an
+    invalid Jalali date (e.g. Esfand 30 in a non-leap year) or malformed
+    string -- callers (the serializer field below) must translate both into
+    a DRF ValidationError, never let it propagate as a 500."""
+    if not isinstance(value, str):
+        raise TypeError(f"Expected a 'YYYY-MM-DD' string, got {type(value).__name__}")
     year, month, day = (int(p) for p in value.split("-"))
     j = jdatetime.date(year, month, day)  # raises ValueError if invalid
     return j.togregorian()

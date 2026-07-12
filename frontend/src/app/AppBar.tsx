@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { AppBar as MuiAppBar, Toolbar, Typography, IconButton, Menu, MenuItem, Box } from "@mui/material";
-import SettingsIcon from "@mui/icons-material/Settings";
+import { AppBar as MuiAppBar, Toolbar, Typography, IconButton, Menu, MenuItem, Divider, Box } from "@mui/material";
+import MenuIcon from "@mui/icons-material/Menu";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useAuthStore } from "../auth/authStore";
@@ -32,12 +32,19 @@ export function AppBar() {
                 onClick={(e) => setAnchorEl(e.currentTarget)}
                 sx={{ width: 44, height: 44 }}
               >
-                <SettingsIcon />
+                <MenuIcon />
               </IconButton>
               <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/accounts"); }}>
+                  {t("accountsMenuItem")}
+                </MenuItem>
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/categories"); }}>
+                  {t("categoriesMenuItem")}
+                </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/settings"); }}>
                   {t("settingsMenuItem")}
                 </MenuItem>
+                <Divider />
                 <MenuItem onClick={handleSignOut}>{t("signOut")}</MenuItem>
               </Menu>
             </>

@@ -1,7 +1,7 @@
 {
   "appName": "Expenditure",
   "languageToggle": { "en": "EN", "fa": "فا", "tooltipToEnglish": "تغییر به انگلیسی", "tooltipToPersian": "تغییر به فارسی", "groupLabel": "زبان" },
-  "settingsMenuLabel": "منوی تنظیمات",
+  "settingsMenuLabel": "باز کردن منو",
   "accountsMenuItem": "حساب‌ها",
   "categoriesMenuItem": "دسته‌بندی‌ها",
   "settingsMenuItem": "تنظیمات",

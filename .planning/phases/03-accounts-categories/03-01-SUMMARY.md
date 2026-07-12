@@ -123,3 +123,7 @@ None - no external service configuration required.
 ---
 *Phase: 03-accounts-categories*
 *Completed: 2026-07-12*
+
+## Self-Check: PASSED
+
+All created files confirmed present on disk; all 4 commits (2753fbc, 0c512d6, 99c8061, 1fb8887) confirmed in git log.

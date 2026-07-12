@@ -13,6 +13,7 @@ import {
   useCategoriesQuery,
   useCreateCategory,
   useUpdateCategory,
+  useDeleteCategory,
   type Category,
   type CategoryType,
 } from "../../lib/api/useCategories";
@@ -27,8 +28,13 @@ type DialogState = {
   editing: Category | null;
 };
 
-type SnackbarKind = "saved" | "saveError";
+type SnackbarKind = "saved" | "saveError" | "deleted" | "deleteError";
 type SnackbarState = { open: boolean; kind: SnackbarKind };
+
+type DeleteDialogState = {
+  open: boolean;
+  category: Category | null;
+};
 
 export function CategoriesPage() {
   const { t } = useTranslation(["categories"]);
@@ -36,11 +42,16 @@ export function CategoriesPage() {
   const { data: incomeCategories = [] } = useCategoriesQuery("income");
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
+  const deleteCategory = useDeleteCategory();
 
   const [dialogState, setDialogState] = useState<DialogState>({
     open: false,
     type: "expense",
     editing: null,
+  });
+  const [deleteDialogState, setDeleteDialogState] = useState<DeleteDialogState>({
+    open: false,
+    category: null,
   });
   const [snackbar, setSnackbar] = useState<SnackbarState>({ open: false, kind: "saved" });
 
@@ -84,6 +95,23 @@ export function CategoriesPage() {
     }
   });
 
+  const openDeleteDialog = (category: Category) => setDeleteDialogState({ open: true, category });
+
+  const closeDeleteDialog = () => setDeleteDialogState((s) => ({ ...s, open: false }));
+
+  const handleConfirmDelete = async () => {
+    const category = deleteDialogState.category;
+    if (!category) return;
+    try {
+      await deleteCategory.mutateAsync(category.id);
+      closeDeleteDialog();
+      setSnackbar({ open: true, kind: "deleted" });
+    } catch {
+      closeDeleteDialog();
+      setSnackbar({ open: true, kind: "deleteError" });
+    }
+  };
+
   const byName = (a: Category, b: Category) => a.name.localeCompare(b.name);
   const sortedExpense = [...expenseCategories].sort(byName);
   const sortedIncome = [...incomeCategories].sort(byName);
@@ -122,7 +150,7 @@ export function CategoriesPage() {
               aria-label={t("categories:deleteTooltip")}
               color="error"
               sx={{ width: 44, height: 44 }}
-              onClick={() => {}}
+              onClick={() => openDeleteDialog(category)}
             >
               <DeleteIcon />
             </IconButton>
@@ -186,10 +214,40 @@ export function CategoriesPage() {
     </Dialog>
   );
 
+  const deleteDialog = (
+    <Dialog open={deleteDialogState.open} onClose={closeDeleteDialog} fullWidth maxWidth="xs">
+      <DialogTitle>{t("categories:deleteDialogTitle")}</DialogTitle>
+      <DialogContent>
+        <Typography variant="body1">{t("categories:deleteDialogBody")}</Typography>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={closeDeleteDialog} autoFocus>
+          {t("categories:cancelButton")}
+        </Button>
+        <Button variant="contained" color="error" onClick={handleConfirmDelete}>
+          {t("categories:deleteConfirmButton")}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+
+  const snackbarMessage = (): string => {
+    switch (snackbar.kind) {
+      case "saved":
+        return t("categories:savedFeedback");
+      case "saveError":
+        return t("categories:saveErrorFeedback");
+      case "deleted":
+        return t("categories:deletedFeedback");
+      case "deleteError":
+        return t("categories:deleteErrorFeedback");
+    }
+  };
+
   const feedback = (
     <Snackbar open={snackbar.open} autoHideDuration={4000} onClose={closeSnackbar}>
-      <Alert severity={snackbar.kind === "saveError" ? "error" : "success"}>
-        {snackbar.kind === "saveError" ? t("categories:saveErrorFeedback") : t("categories:savedFeedback")}
+      <Alert severity={snackbar.kind === "saveError" || snackbar.kind === "deleteError" ? "error" : "success"}>
+        {snackbarMessage()}
       </Alert>
     </Snackbar>
   );
@@ -218,6 +276,7 @@ export function CategoriesPage() {
         )}
       </Box>
       {dialog}
+      {deleteDialog}
       {feedback}
     </Container>
   );

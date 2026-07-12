@@ -4,6 +4,7 @@ viewsets from `apps.*`, it does not itself contain business logic)."""
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from apps.accounting.viewsets import AccountViewSet, CategoryViewSet
 from apps.core.viewsets import ExampleOwnedRecordViewSet
 from apps.users.views import UserSettingsView
 
@@ -13,6 +14,8 @@ router.register(
     ExampleOwnedRecordViewSet,
     basename="example-owned-record",
 )
+router.register("accounts", AccountViewSet, basename="account")
+router.register("categories", CategoryViewSet, basename="category")
 
 urlpatterns = router.urls + [
     path("users/me/settings/", UserSettingsView.as_view(), name="user-settings"),

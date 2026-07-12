@@ -1,0 +1,250 @@
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { I18nextProvider } from "react-i18next";
+import i18n from "../../i18n";
+import { LocaleProvider } from "../locale/LocaleProvider";
+import { AccountsPage } from "./AccountsPage";
+import { useAuthStore } from "../../auth/authStore";
+import type { Account } from "../../lib/api/useAccounts";
+
+function renderPage() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <I18nextProvider i18n={i18n}>
+        <LocaleProvider>
+          <AccountsPage />
+        </LocaleProvider>
+      </I18nextProvider>
+    </QueryClientProvider>,
+  );
+}
+
+function makeAccount(overrides: Partial<Account>): Account {
+  return {
+    id: 1,
+    name: "Account",
+    currency: "IRR",
+    opening_balance: "0",
+    is_archived: false,
+    owner: 1,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+/** Stateful mock of the /api/accounts/ REST surface, backed by an in-memory array. */
+function createMockApi(initial: Account[]) {
+  let accounts = [...initial];
+  let nextId = accounts.reduce((max, a) => Math.max(max, a.id), 0) + 1;
+
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = (init?.method ?? "GET").toUpperCase();
+
+    if (url === "/api/accounts/" && method === "GET") {
+      return new Response(
+        JSON.stringify({ count: accounts.length, next: null, previous: null, results: accounts }),
+        { status: 200 },
+      );
+    }
+    if (url === "/api/accounts/" && method === "POST") {
+      const body = JSON.parse((init!.body as string) ?? "{}");
+      const created = makeAccount({ id: nextId++, ...body });
+      accounts = [...accounts, created];
+      return new Response(JSON.stringify(created), { status: 201 });
+    }
+    const patchMatch = url.match(/^\/api\/accounts\/(\d+)\/$/);
+    if (patchMatch && method === "PATCH") {
+      const id = Number(patchMatch[1]);
+      const body = JSON.parse((init!.body as string) ?? "{}");
+      accounts = accounts.map((a) => (a.id === id ? { ...a, ...body } : a));
+      const updated = accounts.find((a) => a.id === id)!;
+      return new Response(JSON.stringify(updated), { status: 200 });
+    }
+    throw new Error(`Unhandled request in mock: ${method} ${url}`);
+  });
+
+  vi.spyOn(globalThis, "fetch").mockImplementation(fetchMock as unknown as typeof fetch);
+  return fetchMock;
+}
+
+describe("AccountsPage", () => {
+  beforeEach(() => {
+    useAuthStore.setState({ accessToken: "fake-token", status: "authenticated" });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders the empty state with a centered CTA and no list when there are no accounts", async () => {
+    createMockApi([]);
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: /no accounts yet/i })).toBeInTheDocument(),
+    );
+    expect(screen.getByRole("button", { name: /add account/i })).toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("renders active accounts sorted alphabetically with a currency chip and formatted balance, archived hidden by default", async () => {
+    createMockApi([
+      makeAccount({ id: 1, name: "Zeta Cash", currency: "USD", opening_balance: "1250.00" }),
+      makeAccount({ id: 2, name: "Alpha Bank", currency: "IRR", opening_balance: "1250000" }),
+      makeAccount({ id: 3, name: "Old Wallet", currency: "EUR", opening_balance: "500.00", is_archived: true }),
+    ]);
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("Alpha Bank")).toBeInTheDocument());
+
+    const rows = screen.getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Alpha Bank");
+    expect(rows[1]).toHaveTextContent("Zeta Cash");
+
+    expect(screen.getByText("IRR 1,250,000")).toBeInTheDocument();
+    expect(screen.getByText("$1,250.00")).toBeInTheDocument();
+    expect(screen.queryByText("Old Wallet")).not.toBeInTheDocument();
+  });
+
+  it("reveals archived accounts (with an Archived chip, reduced opacity) only after the toggle is switched on", async () => {
+    createMockApi([
+      makeAccount({ id: 1, name: "Alpha Bank", currency: "IRR", opening_balance: "1000" }),
+      makeAccount({ id: 2, name: "Old Wallet", currency: "EUR", opening_balance: "500.00", is_archived: true }),
+    ]);
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("Alpha Bank")).toBeInTheDocument());
+    expect(screen.queryByText("Old Wallet")).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("checkbox", { name: /show archived accounts/i }));
+
+    await waitFor(() => expect(screen.getByText("Old Wallet")).toBeInTheDocument());
+    expect(screen.getByText("Archived")).toBeInTheDocument();
+  });
+
+  it("creates a new account through the Add Account dialog, gating the primary button until valid", async () => {
+    createMockApi([]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /add account/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    const addButton = within(dialog).getByRole("button", { name: /^add account$/i });
+    expect(addButton).toBeDisabled();
+
+    await user.type(within(dialog).getByLabelText(/^name$/i), "Savings");
+    await user.type(within(dialog).getByLabelText(/opening balance/i), "500");
+
+    await waitFor(() => expect(addButton).toBeEnabled());
+    await user.click(addButton);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await screen.findByText(/account saved/i)).toBeInTheDocument();
+    expect(await screen.findByText("Savings")).toBeInTheDocument();
+  });
+
+  it("opens the Edit dialog pre-filled with Opening balance read-only, gating Save until dirty", async () => {
+    createMockApi([makeAccount({ id: 1, name: "Alpha Bank", currency: "IRR", opening_balance: "1000" })]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Alpha Bank")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /^edit$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    const balanceField = within(dialog).getByLabelText(/opening balance/i);
+    expect(balanceField).toBeDisabled();
+    expect(within(dialog).getByText(/set when the account was created/i)).toBeInTheDocument();
+
+    const saveButton = within(dialog).getByRole("button", { name: /save changes/i });
+    expect(saveButton).toBeDisabled();
+
+    const nameField = within(dialog).getByLabelText(/^name$/i);
+    await user.clear(nameField);
+    await user.type(nameField, "Alpha Bank Renamed");
+
+    await waitFor(() => expect(saveButton).toBeEnabled());
+    await user.click(saveButton);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await screen.findByText(/account saved/i)).toBeInTheDocument();
+    expect(await screen.findByText("Alpha Bank Renamed")).toBeInTheDocument();
+  });
+
+  it("archives an account immediately (no confirmation) and shows an Undo action that unarchives it", async () => {
+    const fetchMock = createMockApi([
+      makeAccount({ id: 2, name: "Alpha Bank", currency: "IRR", opening_balance: "1000" }),
+    ]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Alpha Bank")).toBeInTheDocument());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^archive$/i }));
+
+    await waitFor(() => {
+      const archiveCall = fetchMock.mock.calls.find(
+        ([url, init]) => url === "/api/accounts/2/" && (init as RequestInit)?.method === "PATCH",
+      );
+      expect(archiveCall).toBeDefined();
+      expect(JSON.parse((archiveCall![1] as RequestInit).body as string)).toEqual({ is_archived: true });
+    });
+
+    expect(await screen.findByText(/account archived/i)).toBeInTheDocument();
+    const undoButton = screen.getByRole("button", { name: /undo/i });
+    await user.click(undoButton);
+
+    await waitFor(() => {
+      const unarchiveCall = fetchMock.mock.calls.find(([url, init]) => {
+        const reqInit = init as RequestInit | undefined;
+        return (
+          url === "/api/accounts/2/" &&
+          reqInit?.method === "PATCH" &&
+          JSON.parse((reqInit.body as string) ?? "{}").is_archived === false
+        );
+      });
+      expect(unarchiveCall).toBeDefined();
+    });
+  });
+
+  it("unarchiving an archived row directly shows a distinct 'restored' feedback with no Undo action", async () => {
+    createMockApi([
+      makeAccount({ id: 1, name: "Alpha Bank", currency: "IRR", opening_balance: "1000" }),
+      makeAccount({ id: 2, name: "Old Wallet", currency: "EUR", opening_balance: "500.00", is_archived: true }),
+    ]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Alpha Bank")).toBeInTheDocument());
+    await user.click(screen.getByRole("checkbox", { name: /show archived accounts/i }));
+    await waitFor(() => expect(screen.getByText("Old Wallet")).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: /^unarchive$/i }));
+
+    expect(await screen.findByText(/account restored/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /undo/i })).not.toBeInTheDocument();
+  });
+
+  it("normalizes Persian digits typed into the Opening Balance field to ASCII", async () => {
+    createMockApi([]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /add account/i }));
+    const dialog = await screen.findByRole("dialog");
+    const balanceField = within(dialog).getByLabelText(/opening balance/i) as HTMLInputElement;
+
+    await user.type(balanceField, "۱۲۳");
+
+    expect(balanceField.value).toBe("123");
+  });
+});

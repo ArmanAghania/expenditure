@@ -64,4 +64,35 @@ describe("LocaleSync (D-03)", () => {
     const patchCalls = fetchMock.mock.calls.filter(([, init]) => (init as RequestInit)?.method === "PATCH");
     expect(patchCalls).toHaveLength(0);
   });
+
+  it("CR-02 regression: does not PATCH the stale pre-login locale back to the server when the server's saved locale differs from the client's pre-login guess", async () => {
+    // Pre-login guess is "en" (set in beforeEach); server's saved locale is "fa".
+    useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes("/api/users/me/settings/")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ locale: "fa", calendar_pref: "jalali", default_currency: "IRR" }),
+            { status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
+    });
+
+    const { getByTestId } = renderHarness();
+
+    await waitFor(() => {
+      expect(getByTestId("locale").textContent).toBe("fa");
+    });
+    // Give any (incorrect) spurious effect-driven PATCH a chance to fire before asserting.
+    await act(async () => {});
+
+    const patchCalls = fetchMock.mock.calls.filter(([, init]) => (init as RequestInit)?.method === "PATCH");
+    expect(patchCalls).toHaveLength(0);
+
+    const patchBodies = patchCalls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
+    expect(patchBodies).not.toContainEqual({ locale: "en" });
+  });
 });

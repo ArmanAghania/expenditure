@@ -16,32 +16,44 @@ export function LocaleSync() {
   const { data } = useUserSettingsQuery();
   const updateSettings = useUpdateUserSettings();
   const lastServerValue = useRef<string | null>(null);
+  // Set for exactly one effect pass: the render where we're applying the
+  // server's locale that we just pushed via setLocale() below. Without this,
+  // a second effect (or this same effect re-running before the setLocale
+  // state update has been applied) could mistake that transition for a
+  // user-initiated change and PATCH the *pre-sync* locale back to the
+  // server -- see CR-02.
+  const syncingFromServer = useRef(false);
 
-  // Server -> client: on the first successful settings fetch after
-  // authentication, the server's saved locale wins over whatever
-  // localStorage/browser guess was showing pre-login.
+  // Single effect: consolidates "server -> client" (initial sync-on-login)
+  // and "client -> server" (user-initiated toggle persists back) so the
+  // "just synced from server" transition can never be misread, in the same
+  // commit, as a user-initiated change that needs to be written back.
   useEffect(() => {
     if (status === "authenticated" && data && lastServerValue.current === null) {
       lastServerValue.current = data.locale;
-      if (data.locale !== locale) setLocale(data.locale);
+      if (data.locale !== locale) {
+        syncingFromServer.current = true;
+        setLocale(data.locale);
+      }
+      return;
     }
     if (status !== "authenticated") {
       lastServerValue.current = null;
+      return;
     }
-  }, [status, data, locale, setLocale]);
-
-  // Client -> server: any subsequent user-initiated toggle persists back.
-  useEffect(() => {
-    if (
-      status === "authenticated" &&
-      lastServerValue.current !== null &&
-      lastServerValue.current !== locale
-    ) {
+    if (syncingFromServer.current) {
+      // This render is applying the server value set above -- not a
+      // user-initiated change, so do not PATCH it back.
+      syncingFromServer.current = false;
+      lastServerValue.current = locale;
+      return;
+    }
+    if (lastServerValue.current !== null && lastServerValue.current !== locale) {
       lastServerValue.current = locale;
       updateSettings.mutate({ locale });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, status]);
+  }, [status, data, locale, setLocale]);
 
   return null;
 }

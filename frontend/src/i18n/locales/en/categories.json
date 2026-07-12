@@ -14,6 +14,8 @@
   "addButton": "Add category",
   "saveButton": "Save changes",
   "nameFieldLabel": "Name",
+  "editTooltip": "Edit",
+  "deleteTooltip": "Delete",
   "deleteDialogTitle": "Delete category?",
   "deleteDialogBody": "This can't be undone.",
   "deleteConfirmButton": "Delete",

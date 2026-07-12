@@ -93,9 +93,9 @@ describe("CategoriesPage", () => {
     renderPage();
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: /expense categories/i })).toBeInTheDocument(),
+      expect(screen.getByRole("heading", { name: /^expense categories$/i })).toBeInTheDocument(),
     );
-    expect(screen.getByRole("heading", { name: /income categories/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^income categories$/i })).toBeInTheDocument();
     expect(screen.getByText(/no expense categories yet/i)).toBeInTheDocument();
     expect(screen.getByText(/no income categories yet/i)).toBeInTheDocument();
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
@@ -111,14 +111,14 @@ describe("CategoriesPage", () => {
 
     await waitFor(() => expect(screen.getByText("Alpha Expense")).toBeInTheDocument());
 
-    const expenseHeading = screen.getByRole("heading", { name: /expense categories/i });
+    const expenseHeading = screen.getByRole("heading", { name: /^expense categories$/i });
     const expensePanel = expenseHeading.closest("[class*=MuiPaper]") as HTMLElement;
     const expenseRows = within(expensePanel).getAllByRole("listitem");
     expect(expenseRows).toHaveLength(2);
     expect(expenseRows[0]).toHaveTextContent("Alpha Expense");
     expect(expenseRows[1]).toHaveTextContent("Zeta Expense");
 
-    const incomeHeading = screen.getByRole("heading", { name: /income categories/i });
+    const incomeHeading = screen.getByRole("heading", { name: /^income categories$/i });
     const incomePanel = incomeHeading.closest("[class*=MuiPaper]") as HTMLElement;
     const incomeRows = within(incomePanel).getAllByRole("listitem");
     expect(incomeRows).toHaveLength(1);
@@ -149,11 +149,11 @@ describe("CategoriesPage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await screen.findByText(/category saved/i)).toBeInTheDocument();
 
-    const incomeHeading = screen.getByRole("heading", { name: /income categories/i });
+    const incomeHeading = screen.getByRole("heading", { name: /^income categories$/i });
     const incomePanel = incomeHeading.closest("[class*=MuiPaper]") as HTMLElement;
     expect(within(incomePanel).getByText("Freelance")).toBeInTheDocument();
 
-    const expenseHeading = screen.getByRole("heading", { name: /expense categories/i });
+    const expenseHeading = screen.getByRole("heading", { name: /^expense categories$/i });
     const expensePanel = expenseHeading.closest("[class*=MuiPaper]") as HTMLElement;
     expect(within(expensePanel).queryByText("Freelance")).not.toBeInTheDocument();
   });

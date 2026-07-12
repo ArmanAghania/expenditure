@@ -7,13 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useForm, Controller } from "react-hook-form";
 import { useUserSettingsQuery, useUpdateUserSettings, type UserSettings } from "../../lib/api/useUserSettings";
 import { LanguageToggle } from "../locale/LanguageToggle";
-
-const CURRENCY_OPTIONS = [
-  { code: "IRR", labelKey: "settings:currencyIRR" },
-  { code: "USD", labelKey: "settings:currencyUSD" },
-  { code: "EUR", labelKey: "settings:currencyEUR" },
-  { code: "XAU", labelKey: "settings:currencyXAU" },
-] as const;
+import { CURRENCY_OPTIONS } from "../../lib/currency/currencyOptions";
 
 export function SettingsPage() {
   const { t } = useTranslation(["settings", "common"]);

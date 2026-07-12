@@ -12,7 +12,7 @@ export function LanguageToggle() {
       exclusive
       size="small"
       onChange={(_, value) => value && setLocale(value)}
-      aria-label={t("common:languageToggle.tooltipToEnglish")}
+      aria-label={t("common:languageToggle.groupLabel")}
     >
       <Tooltip title={t("common:languageToggle.tooltipToEnglish")}>
         <ToggleButton value="en" aria-label="EN">

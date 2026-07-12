@@ -1,6 +1,6 @@
 {
   "appName": "Expenditure",
-  "languageToggle": { "en": "EN", "fa": "فا", "tooltipToEnglish": "Switch to English", "tooltipToPersian": "Switch to Persian" },
+  "languageToggle": { "en": "EN", "fa": "فا", "tooltipToEnglish": "Switch to English", "tooltipToPersian": "Switch to Persian", "groupLabel": "Language" },
   "settingsMenuLabel": "Open settings menu",
   "settingsMenuItem": "Settings",
   "signOut": "Sign out",

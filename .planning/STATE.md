@@ -101,6 +101,6 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-07-12
-Stopped at: Phase 3 context gathered (opening-balance model, curated 4-currency account scope incl. gold, separate expense/income category lists, reversible archiving)
-Resume file: .planning/phases/03-accounts-categories/03-CONTEXT.md
+Stopped at: Phase 3 UI-SPEC approved (reuses Phase 2's design system verbatim — no token drift verified; new Accounts/Categories screens + AppBar hamburger-menu change)
+Resume file: .planning/phases/03-accounts-categories/03-UI-SPEC.md
 Resume file: .planning/phases/02-locale-calendar-rtl-foundation/02-07-SUMMARY.md

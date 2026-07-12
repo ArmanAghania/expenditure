@@ -195,4 +195,108 @@ describe("CategoriesPage", () => {
     expect(deleteButton).toHaveStyle({ width: "44px", height: "44px" });
     expect(deleteButton.className).toMatch(/colorError/i);
   });
+
+  it("opens a Delete confirmation dialog on the row's Delete icon click, without deleting yet", async () => {
+    const fetchMock = createMockApi([makeCategory({ id: 1, name: "Groceries", category_type: "expense" })]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Groceries")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/delete category\?/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/this can't be undone/i)).toBeInTheDocument();
+    expect(screen.getByText("Groceries")).toBeInTheDocument();
+
+    const deleteCall = fetchMock.mock.calls.find(
+      ([, init]) => (init as RequestInit | undefined)?.method === "DELETE",
+    );
+    expect(deleteCall).toBeUndefined();
+  });
+
+  it("defaults focus to Cancel (not Delete) in the confirmation dialog, so an accidental Enter keypress does not delete", async () => {
+    const fetchMock = createMockApi([makeCategory({ id: 1, name: "Groceries", category_type: "expense" })]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Groceries")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    const cancelButton = within(dialog).getByRole("button", { name: /^cancel$/i });
+    await waitFor(() => expect(cancelButton).toHaveFocus());
+
+    await user.keyboard("{Enter}");
+
+    const deleteCall = fetchMock.mock.calls.find(
+      ([, init]) => (init as RequestInit | undefined)?.method === "DELETE",
+    );
+    expect(deleteCall).toBeUndefined();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("clicking Cancel closes the confirmation dialog with no API call made", async () => {
+    const fetchMock = createMockApi([makeCategory({ id: 1, name: "Groceries", category_type: "expense" })]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Groceries")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^cancel$/i }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Groceries")).toBeInTheDocument();
+    const deleteCall = fetchMock.mock.calls.find(
+      ([, init]) => (init as RequestInit | undefined)?.method === "DELETE",
+    );
+    expect(deleteCall).toBeUndefined();
+  });
+
+  it("clicking Delete calls the delete mutation, removes the row, and shows a 'Category deleted' Snackbar", async () => {
+    const fetchMock = createMockApi([makeCategory({ id: 1, name: "Groceries", category_type: "expense" })]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Groceries")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await screen.findByText(/category deleted/i)).toBeInTheDocument();
+    expect(screen.queryByText("Groceries")).not.toBeInTheDocument();
+
+    const deleteCall = fetchMock.mock.calls.find(
+      ([url, init]) => url === "/api/categories/1/" && (init as RequestInit | undefined)?.method === "DELETE",
+    );
+    expect(deleteCall).toBeDefined();
+  });
+
+  it("shows a 'Couldn't delete this category' error Snackbar and leaves the row intact on a failed delete", async () => {
+    createMockApi([makeCategory({ id: 1, name: "Groceries", category_type: "expense" })]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const originalImpl = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (String(input) === "/api/categories/1/" && method === "DELETE") {
+        return new Response(null, { status: 500 });
+      }
+      return originalImpl(input, init);
+    });
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Groceries")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
+
+    expect(await screen.findByText(/couldn't delete this category/i)).toBeInTheDocument();
+    expect(screen.getByText("Groceries")).toBeInTheDocument();
+  });
 });

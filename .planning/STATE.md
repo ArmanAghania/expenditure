@@ -101,6 +101,6 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-07-12
-Stopped at: Phase 2 fully closed (code review fixed 2 critical + 3 warning issues + independently re-verified; ROADMAP/REQUIREMENTS/STATE updated; human UAT item reviewed and accepted). Ready to begin Phase 3.
-Resume file: None — start Phase 3 fresh with `/gsd-discuss-phase 3` (recommended, no CONTEXT.md exists yet) or `/gsd-plan-phase 3` (skip discussion).
+Stopped at: Phase 3 context gathered (opening-balance model, curated 4-currency account scope incl. gold, separate expense/income category lists, reversible archiving)
+Resume file: .planning/phases/03-accounts-categories/03-CONTEXT.md
 Resume file: .planning/phases/02-locale-calendar-rtl-foundation/02-07-SUMMARY.md

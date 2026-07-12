@@ -37,4 +37,35 @@ describe("apiFetch", () => {
     expect(res.status).toBe(401);
     expect(useAuthStore.getState().status).toBe("unauthenticated");
   });
+
+  it("WR-02 regression: preserves caller-supplied headers passed as a Headers instance", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    await apiFetch("/api/users/me/settings/", {
+      headers: new Headers({ "X-Custom-Header": "custom-value" }),
+    });
+
+    const [, init] = fetchMock.mock.calls[0];
+    const sentHeaders = new Headers((init as RequestInit).headers);
+    expect(sentHeaders.get("X-Custom-Header")).toBe("custom-value");
+    expect(sentHeaders.get("Content-Type")).toBe("application/json");
+    expect(sentHeaders.get("Authorization")).toBe("Bearer stale-token");
+  });
+
+  it("WR-02 regression: preserves caller-supplied headers passed as a tuple array", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    await apiFetch("/api/users/me/settings/", {
+      headers: [["X-Custom-Header", "custom-value"]],
+    });
+
+    const [, init] = fetchMock.mock.calls[0];
+    const sentHeaders = new Headers((init as RequestInit).headers);
+    expect(sentHeaders.get("X-Custom-Header")).toBe("custom-value");
+    expect(sentHeaders.get("Content-Type")).toBe("application/json");
+  });
 });

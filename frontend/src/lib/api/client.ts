@@ -13,15 +13,21 @@ async function refreshAccessToken(): Promise<string | null> {
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const { accessToken, setAuthenticated, setUnauthenticated } = useAuthStore.getState();
 
-  const withAuth = (token: string | null): RequestInit => ({
-    ...init,
-    credentials: "include",
-    headers: {
-      ...(init.headers ?? {}),
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  const withAuth = (token: string | null): RequestInit => {
+    // new Headers(init.headers) normalizes ALL valid RequestInit["headers"]
+    // shapes (plain object, Headers instance, or [key, value][] tuple array)
+    // -- object-spreading init.headers directly (the previous approach)
+    // silently drops every entry when a caller passes a Headers instance or
+    // tuple array, since spreading only copies own-enumerable properties.
+    const headers = new Headers(init.headers);
+    headers.set("Content-Type", "application/json");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    return {
+      ...init,
+      credentials: "include",
+      headers,
+    };
+  };
 
   let response = await fetch(path, withAuth(accessToken));
 

@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   Container, Paper, Typography, Box, Select, MenuItem, Button, Snackbar, Alert,
   Dialog, DialogTitle, DialogContent, DialogActions, Chip, IconButton, Switch,
-  Tooltip, Divider, TextField, FormControlLabel, List, ListItem,
+  Tooltip, Divider, TextField, FormControlLabel, List, ListItem, CircularProgress,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import ArchiveIcon from "@mui/icons-material/Archive";
@@ -41,9 +41,9 @@ const amountPatternFor = (currency: Account["currency"]): RegExp => {
 };
 
 export function AccountsPage() {
-  const { t } = useTranslation(["accounts"]);
+  const { t } = useTranslation(["accounts", "common"]);
   const { locale } = useLocale();
-  const { data: accounts = [] } = useAccountsQuery();
+  const { data: accounts = [], isLoading, isError } = useAccountsQuery();
   const createAccount = useCreateAccount();
   const updateAccount = useUpdateAccount();
   const archiveAccount = useArchiveAccount();
@@ -298,6 +298,26 @@ export function AccountsPage() {
       </Alert>
     </Snackbar>
   );
+
+  if (isLoading) {
+    return (
+      <Container maxWidth="sm" sx={{ py: 3 }}>
+        <Box sx={{ display: "flex", justifyContent: "center", mt: 6 }}>
+          <CircularProgress aria-label={t("accounts:loadingLabel")} />
+        </Box>
+      </Container>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Container maxWidth="sm" sx={{ py: 3 }}>
+        <Box sx={{ mt: 6 }}>
+          <Alert severity="error">{t("common:genericError")}</Alert>
+        </Box>
+      </Container>
+    );
+  }
 
   if (accounts.length === 0) {
     return (

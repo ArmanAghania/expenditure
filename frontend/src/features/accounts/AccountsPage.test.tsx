@@ -81,6 +81,35 @@ describe("AccountsPage", () => {
     vi.restoreAllMocks();
   });
 
+  it("shows a loading indicator (not the empty state) while the initial fetch is in flight", async () => {
+    let resolveFetch!: (value: Response) => void;
+    vi.spyOn(globalThis, "fetch").mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+    renderPage();
+
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /no accounts yet/i })).not.toBeInTheDocument();
+
+    resolveFetch(
+      new Response(JSON.stringify({ count: 0, next: null, previous: null, results: [] }), { status: 200 }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: /no accounts yet/i })).toBeInTheDocument(),
+    );
+  });
+
+  it("shows a generic error message (not the empty state) when the accounts request fails", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 500 }));
+    renderPage();
+
+    expect(await screen.findByText(/something went wrong/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /no accounts yet/i })).not.toBeInTheDocument();
+  });
+
   it("renders the empty state with a centered CTA and no list when there are no accounts", async () => {
     createMockApi([]);
     renderPage();

@@ -23,5 +23,6 @@
   "savedFeedback": "Category saved",
   "saveErrorFeedback": "Couldn't save this category. Please try again.",
   "deletedFeedback": "Category deleted",
-  "deleteErrorFeedback": "Couldn't delete this category. Please try again."
+  "deleteErrorFeedback": "Couldn't delete this category. Please try again.",
+  "loadingLabel": "Loading categories…"
 }

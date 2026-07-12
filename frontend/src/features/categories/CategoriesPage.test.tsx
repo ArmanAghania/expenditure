@@ -88,6 +88,36 @@ describe("CategoriesPage", () => {
     vi.restoreAllMocks();
   });
 
+  it("shows a loading indicator (not the empty states) while the initial fetch is in flight", async () => {
+    const resolvers: Array<(value: Response) => void> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    renderPage();
+
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^expense categories$/i })).not.toBeInTheDocument();
+
+    const emptyResponse = () =>
+      new Response(JSON.stringify({ count: 0, next: null, previous: null, results: [] }), { status: 200 });
+    resolvers.forEach((resolve) => resolve(emptyResponse()));
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: /^expense categories$/i })).toBeInTheDocument(),
+    );
+  });
+
+  it("shows a generic error message (not the empty states) when a category request fails", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 500 }));
+    renderPage();
+
+    expect(await screen.findByText(/something went wrong/i)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^expense categories$/i })).not.toBeInTheDocument();
+  });
+
   it("renders both column headings with independent empty states when both lists are empty", async () => {
     createMockApi([]);
     renderPage();

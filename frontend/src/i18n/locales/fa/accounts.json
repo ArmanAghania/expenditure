@@ -24,5 +24,6 @@
   "undoAction": "بازگردانی",
   "restoredFeedback": "حساب بازگردانده شد",
   "validationNameRequired": "نام الزامی است.",
-  "validationInvalidAmount": "یک مبلغ معتبر وارد کنید."
+  "validationInvalidAmount": "یک مبلغ معتبر وارد کنید.",
+  "loadingLabel": "در حال بارگذاری حساب‌ها…"
 }

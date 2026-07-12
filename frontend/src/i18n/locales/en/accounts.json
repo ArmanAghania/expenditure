@@ -24,5 +24,6 @@
   "undoAction": "Undo",
   "restoredFeedback": "Account restored",
   "validationNameRequired": "Name is required.",
-  "validationInvalidAmount": "Enter a valid amount."
+  "validationInvalidAmount": "Enter a valid amount.",
+  "loadingLabel": "Loading accounts…"
 }

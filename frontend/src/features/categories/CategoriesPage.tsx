@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   Container, Paper, Typography, Box, Button, Snackbar, Alert,
   Dialog, DialogTitle, DialogContent, DialogActions, IconButton,
-  Tooltip, TextField, List, ListItem,
+  Tooltip, TextField, List, ListItem, CircularProgress,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -37,9 +37,19 @@ type DeleteDialogState = {
 };
 
 export function CategoriesPage() {
-  const { t } = useTranslation(["categories"]);
-  const { data: expenseCategories = [] } = useCategoriesQuery("expense");
-  const { data: incomeCategories = [] } = useCategoriesQuery("income");
+  const { t } = useTranslation(["categories", "common"]);
+  const {
+    data: expenseCategories = [],
+    isLoading: expenseLoading,
+    isError: expenseError,
+  } = useCategoriesQuery("expense");
+  const {
+    data: incomeCategories = [],
+    isLoading: incomeLoading,
+    isError: incomeError,
+  } = useCategoriesQuery("income");
+  const isLoading = expenseLoading || incomeLoading;
+  const isError = expenseError || incomeError;
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
@@ -251,6 +261,26 @@ export function CategoriesPage() {
       </Alert>
     </Snackbar>
   );
+
+  if (isLoading) {
+    return (
+      <Container maxWidth="md" sx={{ py: 3 }}>
+        <Box sx={{ display: "flex", justifyContent: "center", mt: 6 }}>
+          <CircularProgress aria-label={t("categories:loadingLabel")} />
+        </Box>
+      </Container>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Container maxWidth="md" sx={{ py: 3 }}>
+        <Box sx={{ mt: 6 }}>
+          <Alert severity="error">{t("common:genericError")}</Alert>
+        </Box>
+      </Container>
+    );
+  }
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>

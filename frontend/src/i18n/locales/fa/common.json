@@ -2,6 +2,8 @@
   "appName": "Expenditure",
   "languageToggle": { "en": "EN", "fa": "فا", "tooltipToEnglish": "تغییر به انگلیسی", "tooltipToPersian": "تغییر به فارسی", "groupLabel": "زبان" },
   "settingsMenuLabel": "منوی تنظیمات",
+  "accountsMenuItem": "حساب‌ها",
+  "categoriesMenuItem": "دسته‌بندی‌ها",
   "settingsMenuItem": "تنظیمات",
   "signOut": "خروج",
   "genericError": "مشکلی پیش آمد. لطفاً دوباره تلاش کنید."

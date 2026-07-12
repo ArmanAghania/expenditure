@@ -5,20 +5,36 @@ import LanguageDetector from "i18next-browser-languagedetector";
 import enCommon from "./locales/en/common.json";
 import enSettings from "./locales/en/settings.json";
 import enAuth from "./locales/en/auth.json";
+import enAccounts from "./locales/en/accounts.json";
+import enCategories from "./locales/en/categories.json";
 import faCommon from "./locales/fa/common.json";
 import faSettings from "./locales/fa/settings.json";
 import faAuth from "./locales/fa/auth.json";
+import faAccounts from "./locales/fa/accounts.json";
+import faCategories from "./locales/fa/categories.json";
 
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources: {
-      en: { common: enCommon, settings: enSettings, auth: enAuth },
-      fa: { common: faCommon, settings: faSettings, auth: faAuth },
+      en: {
+        common: enCommon,
+        settings: enSettings,
+        auth: enAuth,
+        accounts: enAccounts,
+        categories: enCategories,
+      },
+      fa: {
+        common: faCommon,
+        settings: faSettings,
+        auth: faAuth,
+        accounts: faAccounts,
+        categories: faCategories,
+      },
     },
     fallbackLng: "en",
-    ns: ["common", "settings", "auth"],
+    ns: ["common", "settings", "auth", "accounts", "categories"],
     defaultNS: "common",
     detection: {
       // D-02's precedence: an explicit prior user choice (localStorage) wins over

@@ -79,6 +79,40 @@ describe("useCategories", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/categories/?category_type=income", expect.anything());
   });
 
+  it("useCategoriesQuery follows the `next` cursor and returns rows from every page", async () => {
+    const secondCategory = { ...EXPENSE_CATEGORY, id: 3, name: "Utilities" };
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            count: 2,
+            next: "/api/categories/?category_type=expense&page=2",
+            previous: null,
+            results: [EXPENSE_CATEGORY],
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ count: 2, next: null, previous: null, results: [secondCategory] }),
+          { status: 200 },
+        ),
+      );
+
+    const { result } = renderHook(() => useCategoriesQuery("expense"), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([EXPENSE_CATEGORY, secondCategory]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/categories/?category_type=expense&page=2",
+      expect.anything(),
+    );
+  });
+
   it("useCreateCategory posts to /api/categories/ and invalidates both expense and income query keys", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

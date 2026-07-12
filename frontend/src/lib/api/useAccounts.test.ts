@@ -53,6 +53,31 @@ describe("useAccounts", () => {
     expect(result.current.data).toEqual([ACCOUNT]);
   });
 
+  it("useAccountsQuery follows the `next` cursor and returns rows from every page", async () => {
+    const secondAccount = { ...ACCOUNT, id: 2, name: "Savings" };
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ count: 2, next: "/api/accounts/?page=2", previous: null, results: [ACCOUNT] }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ count: 2, next: null, previous: "/api/accounts/", results: [secondAccount] }),
+          { status: 200 },
+        ),
+      );
+
+    const { result } = renderHook(() => useAccountsQuery(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([ACCOUNT, secondAccount]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/accounts/?page=2", expect.anything());
+  });
+
   it("useAccountsQuery surfaces an error when the request fails", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 500 }));
 

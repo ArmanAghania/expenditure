@@ -29,10 +29,18 @@ export function useAccountsQuery() {
   return useQuery({
     queryKey: ACCOUNTS_QUERY_KEY,
     queryFn: async (): Promise<Account[]> => {
-      const res = await apiFetch(ACCOUNTS_PATH);
-      if (!res.ok) throw new Error("Failed to load accounts");
-      const data = await res.json();
-      return data.results;
+      // DRF paginates /api/accounts/ (PAGE_SIZE=50) -- follow `next` until
+      // exhausted so accounts past page 1 aren't silently dropped.
+      const all: Account[] = [];
+      let url: string | null = ACCOUNTS_PATH;
+      while (url) {
+        const res = await apiFetch(url);
+        if (!res.ok) throw new Error("Failed to load accounts");
+        const data = await res.json();
+        all.push(...data.results);
+        url = data.next;
+      }
+      return all;
     },
   });
 }

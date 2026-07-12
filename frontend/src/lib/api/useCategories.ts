@@ -36,10 +36,18 @@ export function useCategoriesQuery(categoryType: CategoryType) {
   return useQuery({
     queryKey: categoriesQueryKey(categoryType),
     queryFn: async (): Promise<Category[]> => {
-      const res = await apiFetch(`${CATEGORIES_PATH}?category_type=${categoryType}`);
-      if (!res.ok) throw new Error("Failed to load categories");
-      const data = await res.json();
-      return data.results;
+      // DRF paginates /api/categories/ (PAGE_SIZE=50) -- follow `next` until
+      // exhausted so categories past page 1 aren't silently dropped.
+      const all: Category[] = [];
+      let url: string | null = `${CATEGORIES_PATH}?category_type=${categoryType}`;
+      while (url) {
+        const res = await apiFetch(url);
+        if (!res.ok) throw new Error("Failed to load categories");
+        const data = await res.json();
+        all.push(...data.results);
+        url = data.next;
+      }
+      return all;
     },
   });
 }

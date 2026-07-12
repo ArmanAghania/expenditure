@@ -62,3 +62,13 @@ class TestCategoriesApi:
         resp = api_client.delete(detail_url(category.id))
         assert resp.status_code == 204
         assert not Category.objects.filter(pk=category.id).exists()
+
+    def test_category_type_immutable_on_edit(self, api_client, alice):
+        api_client.force_authenticate(alice)
+        category = Category.objects.create(owner=alice, name="Groceries", category_type="expense")
+        resp = api_client.patch(
+            detail_url(category.id), {"category_type": "income"}, format="json"
+        )
+        assert resp.status_code == 200
+        category.refresh_from_db()
+        assert category.category_type == "expense"  # unchanged, silently ignored

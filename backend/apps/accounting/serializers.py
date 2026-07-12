@@ -23,3 +23,12 @@ class CategorySerializer(serializers.ModelSerializer):
         model = Category
         fields = ["id", "name", "category_type", "owner", "created_at", "updated_at"]
         read_only_fields = ["owner", "created_at", "updated_at"]
+
+    def update(self, instance, validated_data):
+        # Mirrors AccountSerializer's opening_balance defense-in-depth:
+        # category_type isn't meant to change post-creation (the frontend's
+        # edit form only ever sends {id, name}), so a direct PATCH resending
+        # or flipping category_type is silently ignored rather than allowed
+        # to reclassify a category transactions may already reference.
+        validated_data.pop("category_type", None)
+        return super().update(instance, validated_data)

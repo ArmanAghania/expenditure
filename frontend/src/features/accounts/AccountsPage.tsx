@@ -19,7 +19,7 @@ import {
   type Account,
 } from "../../lib/api/useAccounts";
 import { CURRENCY_OPTIONS } from "../../lib/currency/currencyOptions";
-import { formatMoney } from "../../lib/money/formatMoney";
+import { formatMoney, CURRENCY_DECIMAL_PLACES } from "../../lib/money/formatMoney";
 import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { useLocale } from "../locale/LocaleProvider";
 
@@ -32,7 +32,13 @@ type AccountFormValues = {
 type SnackbarKind = "saved" | "saveError" | "archived" | "restored";
 type SnackbarState = { open: boolean; kind: SnackbarKind; accountId?: number };
 
-const AMOUNT_PATTERN = /^-?\d+(\.\d+)?$/;
+// Per-currency amount pattern, enforcing the same decimal-place limit
+// formatMoney/CURRENCY_DECIMAL_PLACES uses for display (03-UI-SPEC.md line 146)
+// -- an amount can't be entered with more precision than its currency shows.
+const amountPatternFor = (currency: Account["currency"]): RegExp => {
+  const places = CURRENCY_DECIMAL_PLACES[currency];
+  return places > 0 ? new RegExp(`^-?\\d+(\\.\\d{1,${places}})?$`) : /^-?\d+$/;
+};
 
 export function AccountsPage() {
   const { t } = useTranslation(["accounts"]);
@@ -63,8 +69,9 @@ export function AccountsPage() {
   const watchedCurrency = watch("currency");
   const watchedBalance = watch("opening_balance");
 
-  const canSubmitCreate =
-    watchedName.trim().length > 0 && !!watchedCurrency && AMOUNT_PATTERN.test(watchedBalance.trim());
+  const isBalanceValid =
+    !!watchedCurrency && amountPatternFor(watchedCurrency).test(watchedBalance.trim());
+  const canSubmitCreate = watchedName.trim().length > 0 && isBalanceValid;
 
   const openCreateDialog = () => {
     setEditingAccount(null);
@@ -225,18 +232,29 @@ export function AccountsPage() {
         <Controller
           name="opening_balance"
           control={control}
-          render={({ field }) => (
-            <TextField
-              {...field}
-              onChange={(e) => field.onChange(toEnglishDigits(e.target.value))}
-              label={t("accounts:openingBalanceFieldLabel")}
-              fullWidth
-              margin="normal"
-              disabled={isEditMode}
-              helperText={isEditMode ? t("accounts:openingBalanceReadonlyHelper") : undefined}
-              slotProps={{ htmlInput: { dir: "ltr", inputMode: "decimal" } }}
-            />
-          )}
+          render={({ field }) => {
+            const showInvalidAmount =
+              !isEditMode && watchedBalance.trim().length > 0 && !isBalanceValid;
+            return (
+              <TextField
+                {...field}
+                onChange={(e) => field.onChange(toEnglishDigits(e.target.value))}
+                label={t("accounts:openingBalanceFieldLabel")}
+                fullWidth
+                margin="normal"
+                disabled={isEditMode}
+                error={showInvalidAmount}
+                helperText={
+                  isEditMode
+                    ? t("accounts:openingBalanceReadonlyHelper")
+                    : showInvalidAmount
+                      ? t("accounts:validationInvalidAmount")
+                      : undefined
+                }
+                slotProps={{ htmlInput: { dir: "ltr", inputMode: "decimal" } }}
+              />
+            );
+          }}
         />
       </DialogContent>
       <DialogActions>

@@ -50,6 +50,43 @@ function groupIntegerDigits(digits: string, separator: string): string {
 }
 
 /**
+ * Rounds an unsigned decimal value (given as separate integer-digit and
+ * fractional-digit strings) to `decimalPlaces` digits, using round-half-up.
+ * Pure string/BigInt arithmetic -- never coerces the value to `Number`, so
+ * arbitrarily large/precise decimal strings never lose precision the way
+ * `Number()`/`parseFloat()` would (see research/PITFALLS.md Pitfall 1).
+ * Handles carry-over into the integer part (e.g. "9.995" -> "10.00" at
+ * 2 places, or "50.999" -> "51" at 0 places).
+ */
+function roundUnsignedDecimal(
+  intPart: string,
+  rawFracPart: string,
+  decimalPlaces: number,
+): { intPart: string; fracPart: string } {
+  const truncatedFrac = rawFracPart.padEnd(decimalPlaces, "0").slice(0, decimalPlaces);
+  const roundingDigit = rawFracPart.padEnd(decimalPlaces + 1, "0")[decimalPlaces];
+
+  if (roundingDigit < "5") {
+    return { intPart, fracPart: truncatedFrac };
+  }
+
+  // Round up: increment the combined integer+fraction digit string by 1,
+  // then re-split it back into integer/fraction parts. BigInt is exact for
+  // arbitrarily long digit strings, unlike Number.
+  const incremented = (BigInt(intPart + truncatedFrac) + 1n)
+    .toString()
+    .padStart(intPart.length + decimalPlaces, "0");
+
+  if (decimalPlaces === 0) {
+    return { intPart: incremented, fracPart: "" };
+  }
+  return {
+    intPart: incremented.slice(0, -decimalPlaces) || "0",
+    fracPart: incremented.slice(-decimalPlaces),
+  };
+}
+
+/**
  * Decimal-string-safe money display utility. `value` is always a decimal
  * string (e.g. "1250000", "1250.5", "-42.10") -- never a number. This
  * function never coerces `value` to a JS numeric type or hands it to a
@@ -74,12 +111,13 @@ export function formatMoney(
   }
 
   const [rawIntPart, rawFracPart = ""] = unsigned.split(".");
-  const intPart = rawIntPart === "" ? "0" : rawIntPart;
+  const unroundedIntPart = rawIntPart === "" ? "0" : rawIntPart;
 
-  // Pad or truncate the fractional part to the currency's decimal-place
-  // count, regardless of how many decimal digits `value` actually carries.
-  const fracPart =
-    decimalPlaces > 0 ? rawFracPart.padEnd(decimalPlaces, "0").slice(0, decimalPlaces) : "";
+  // Round (never truncate) the fractional part to the currency's
+  // decimal-place count, regardless of how many decimal digits `value`
+  // actually carries -- excess precision must be rounded into what's
+  // displayed, not silently dropped (e.g. "50.999" IRR -> "51", not "50").
+  const { intPart, fracPart } = roundUnsignedDecimal(unroundedIntPart, rawFracPart, decimalPlaces);
 
   const groupedIntPart = groupIntegerDigits(intPart, GROUPING_SEPARATOR[locale]);
   const numeralCore =

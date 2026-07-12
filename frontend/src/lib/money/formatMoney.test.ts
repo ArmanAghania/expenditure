@@ -13,6 +13,14 @@ describe("formatMoney", () => {
     ["1.75", "XAU", "fa", "۱٫۷۵۰ طلا"],
     ["-42.10", "USD", "en", "-$42.10"],
     ["0", "IRR", "en", "IRR 0"],
+    // Rounding (not truncating) excess fractional precision -- CR-01.
+    ["50.999", "IRR", "en", "IRR 51"],
+    ["100.567", "USD", "en", "$100.57"],
+    ["100.564", "USD", "en", "$100.56"],
+    ["9.995", "USD", "en", "$10.00"],
+    ["0.005", "USD", "en", "$0.01"],
+    ["1.7505", "XAU", "en", "XAU 1.751"],
+    ["-50.999", "IRR", "en", "-IRR 51"],
   ] as const)(
     "formatMoney(%s, %s, %s) -> %s",
     (value, currency, locale, expected) => {

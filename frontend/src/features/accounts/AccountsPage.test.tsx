@@ -234,6 +234,50 @@ describe("AccountsPage", () => {
     expect(screen.queryByRole("button", { name: /undo/i })).not.toBeInTheDocument();
   });
 
+  it("rejects an Opening Balance with more decimal places than the selected currency allows (IRR = 0 places)", async () => {
+    createMockApi([]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /add account/i }));
+    const dialog = await screen.findByRole("dialog");
+    const addButton = within(dialog).getByRole("button", { name: /^add account$/i });
+
+    await user.type(within(dialog).getByLabelText(/^name/i), "Savings");
+    await user.type(within(dialog).getByLabelText(/opening balance/i), "50.5");
+
+    await waitFor(() =>
+      expect(within(dialog).getByText(/enter a valid amount/i)).toBeInTheDocument(),
+    );
+    expect(addButton).toBeDisabled();
+  });
+
+  it("accepts an Opening Balance with exactly the currency's allowed decimal places (USD = 2 places)", async () => {
+    createMockApi([]);
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: /add account/i }));
+    const dialog = await screen.findByRole("dialog");
+    const addButton = within(dialog).getByRole("button", { name: /^add account$/i });
+
+    await user.type(within(dialog).getByLabelText(/^name/i), "Savings");
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: /us dollar/i }));
+    await user.type(within(dialog).getByLabelText(/opening balance/i), "100.567");
+
+    await waitFor(() =>
+      expect(within(dialog).getByText(/enter a valid amount/i)).toBeInTheDocument(),
+    );
+    expect(addButton).toBeDisabled();
+
+    await user.clear(within(dialog).getByLabelText(/opening balance/i));
+    await user.type(within(dialog).getByLabelText(/opening balance/i), "100.56");
+
+    await waitFor(() => expect(addButton).toBeEnabled());
+    expect(within(dialog).queryByText(/enter a valid amount/i)).not.toBeInTheDocument();
+  });
+
   it("normalizes Persian digits typed into the Opening Balance field to ASCII", async () => {
     createMockApi([]);
     renderPage();

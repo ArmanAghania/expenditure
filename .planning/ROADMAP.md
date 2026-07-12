@@ -83,12 +83,26 @@ Plans:
   4. User can create and manage categories for transactions.
 **Plans**: 6 plans (4 waves)
 Plans:
+
+**Wave 1**
 - [ ] 03-01-PLAN.md — Backend: Account & Category models, serializers, viewsets, admin, isolation + API tests
 - [ ] 03-02-PLAN.md — Frontend: formatMoney Decimal-safe utility + accounts/categories i18n content
+
+**Wave 2** *(blocked on Wave 1 completion — depends on 03-01)*
 - [ ] 03-03-PLAN.md — Frontend: useAccounts/useCategories TanStack Query hooks
+
+**Wave 3** *(blocked on Wave 1 + Wave 2 completion — depends on 03-02, 03-03)*
 - [ ] 03-04-PLAN.md — Frontend: AccountsPage (list, add/edit dialog, archive/unarchive) + shared currencyOptions
 - [ ] 03-05-PLAN.md — Frontend: CategoriesPage (twin expense/income lists, delete confirmation)
+
+**Wave 4** *(blocked on Wave 3 completion — depends on 03-04, 03-05, final wire plan)*
 - [ ] 03-06-PLAN.md — Frontend: AppBar hamburger nav + Router wiring (final wire plan)
+
+Cross-cutting constraints:
+- Money is never rendered without going through `formatMoney` (Decimal-safe, currency-aware) — shared by 03-04 and 03-05.
+- `CURRENCY_CHOICES`/`CURRENCY_OPTIONS` has exactly one source of truth (backend `CURRENCY_CHOICES` imported verbatim; frontend hoisted into `currencyOptions.ts` by 03-04, consumed by 03-04/03-05/03-06) — no duplicate tuple anywhere.
+- All account/category data access goes through the shared `useAccounts`/`useCategories` hooks (03-03), never ad-hoc `fetch()` calls, matching the `apiFetch`-only pattern established in Phase 2.
+- Archiving/deleting is reversible-by-default (Undo snackbar), never a blocking confirmation dialog, per D-04 — applies to both 03-04 (accounts) and 03-05 (categories, delete-confirmation exception noted in that plan).
 **UI hint**: yes
 
 ### Phase 4: Transactions, Transfers, Income & Reporting

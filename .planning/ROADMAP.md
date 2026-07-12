@@ -85,18 +85,18 @@ Plans:
 Plans:
 
 **Wave 1**
-- [ ] 03-01-PLAN.md — Backend: Account & Category models, serializers, viewsets, admin, isolation + API tests
-- [ ] 03-02-PLAN.md — Frontend: formatMoney Decimal-safe utility + accounts/categories i18n content
+- [x] 03-01-PLAN.md — Backend: Account & Category models, serializers, viewsets, admin, isolation + API tests
+- [x] 03-02-PLAN.md — Frontend: formatMoney Decimal-safe utility + accounts/categories i18n content
 
 **Wave 2** *(blocked on Wave 1 completion — depends on 03-01)*
-- [ ] 03-03-PLAN.md — Frontend: useAccounts/useCategories TanStack Query hooks
+- [x] 03-03-PLAN.md — Frontend: useAccounts/useCategories TanStack Query hooks
 
 **Wave 3** *(blocked on Wave 1 + Wave 2 completion — depends on 03-02, 03-03)*
-- [ ] 03-04-PLAN.md — Frontend: AccountsPage (list, add/edit dialog, archive/unarchive) + shared currencyOptions
-- [ ] 03-05-PLAN.md — Frontend: CategoriesPage (twin expense/income lists, delete confirmation)
+- [x] 03-04-PLAN.md — Frontend: AccountsPage (list, add/edit dialog, archive/unarchive) + shared currencyOptions
+- [x] 03-05-PLAN.md — Frontend: CategoriesPage (twin expense/income lists, delete confirmation)
 
 **Wave 4** *(blocked on Wave 3 completion — depends on 03-04, 03-05, final wire plan)*
-- [ ] 03-06-PLAN.md — Frontend: AppBar hamburger nav + Router wiring (final wire plan)
+- [x] 03-06-PLAN.md — Frontend: AppBar hamburger nav + Router wiring (final wire plan)
 
 Cross-cutting constraints:
 - Money is never rendered without going through `formatMoney` (Decimal-safe, currency-aware) — shared by 03-04 and 03-05.

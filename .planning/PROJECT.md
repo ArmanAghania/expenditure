@@ -14,6 +14,9 @@ Give the user a single, trustworthy picture of "how much money do I actually hav
 
 - ✓ User can create an account and log in (multi-user capable, single user for now) — Phase 1 (AUTH-01..05): signup with required email verification, login/logout, password reset, and full cross-user data isolation all live-verified against a real Docker Compose stack (12/12 tests, independently re-run by a separate verifier agent).
 - ✓ Entire stack runs via `docker compose up` for local/self-hosted deployment (Django, React, PostgreSQL, Redis, Celery, object storage service) — Phase 1 (INFRA-01): cold-start proof (`scripts/verify_cold_start.sh`) genuinely reaches all-healthy from a `down -v` state; Redis fulfilled by Valkey (protocol-compatible, avoids Redis Ltd.'s relicensing), object storage by SeaweedFS (not MinIO, per original request).
+- ✓ UI fully supports Persian and English, including RTL layout — Phase 2 (LOCALE-01/02): header-based language toggle usable pre- and post-login, dynamic MUI RTL theme switching (emotion cache + `@mui/stylis-plugin-rtl`) with `document.dir`/`lang` kept in lockstep, live-verified via a real Playwright browser pass plus component tests.
+- ✓ Dates display in Jalali calendar by default when locale is Persian, with a toggle to Gregorian (and vice versa for English locale) — Phase 2 (LOCALE-03): backend `jdatetime`-based Gregorian↔Jalali conversion utility with live-confirmed leap-year/Nowruz-boundary round-trip tests; strict per-account `UserSettings.calendar_pref` setting.
+- ✓ User can set a default currency (in settings) used for aggregate calculations (income, spending, net worth) across accounts/assets in other currencies — Phase 2 (LOCALE-04): curated IRR/USD/EUR/gold picker, config-driven not hardcoded, persisted via `UserSettings.default_currency`.
 
 ### Active
 
@@ -28,13 +31,9 @@ Give the user a single, trustworthy picture of "how much money do I actually hav
 - [ ] User can track cheques they've received (payer, amount, due date, status)
 - [ ] User can track assets: gold, foreign currency, crypto, Iran stock market (بورس) holdings with live/periodically-refreshed prices via APIs or scraping
 - [ ] User can track manually-valued assets (real estate, vehicles) with user-updated valuations
-- [ ] User can set a default currency (in settings) used for aggregate calculations (income, spending, net worth) across accounts/assets in other currencies
 - [ ] User can create savings goals linked to one or more specific accounts/assets and see progress toward the target
 - [ ] User gets gamified feedback on consistency: daily logging streaks, budget-discipline badges/points (staying under category budgets, hitting goals), and general engagement badges
-- [ ] UI fully supports Persian and English, including RTL layout
-- [ ] Dates display in Jalali calendar by default when locale is Persian, with a toggle to Gregorian (and vice versa for English locale)
 - [ ] User can upload receipt/document images (e.g. against transactions or cheques) stored via a self-hosted S3-compatible object store (not MinIO) running in Docker Compose
-- [ ] Entire stack runs via `docker compose up` for local/self-hosted deployment (Django, React, PostgreSQL, Redis, Celery, object storage service)
 
 ### Out of Scope
 
@@ -63,7 +62,7 @@ Give the user a single, trustworthy picture of "how much money do I actually hav
 |----------|-----------|---------|
 | Build multi-user-capable auth/data model even though only one user exists now | User explicitly wants this shippable to production for many users eventually | ✓ Good — Phase 1's `OwnedModel`/`OwnedQuerySet`/`OwnedModelViewSet` pattern proven end-to-end with real cross-user isolation tests |
 | Manual transaction entry only for v1 | Bank SMS/statement parsing is high complexity/fragility; ship a solid manual flow first | — Pending (Phase 4) |
-| Jalali calendar primary in Persian locale, with Gregorian toggle | Matches how the user actually thinks about dates in Iranian financial context | — Pending (Phase 2) |
+| Jalali calendar primary in Persian locale, with Gregorian toggle | Matches how the user actually thinks about dates in Iranian financial context | ✓ Good — Phase 2's `jdatetime`-based conversion utility live-verified with leap-year/Nowruz round-trip tests; strict per-account setting, not per-session |
 | Goals link to specific accounts/assets rather than abstract targets | Makes goal progress concretely derived from real balances | — Pending (Phase 11) |
 | Prediction starts as rolling-average/trend, statistical model deferred | No usage history yet to support a meaningful seasonal model | — Pending (Phase 11) |
 | Object storage: self-hosted S3-compatible service in Docker Compose, explicitly not MinIO | User preference; exact provider (e.g. Garage, SeaweedFS) to be settled during stack research | ✓ Good — settled on SeaweedFS (Apache-2.0, S3-gateway); live-verified working in Phase 1's Docker Compose stack |
@@ -87,4 +86,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-07-11 after Phase 1 (Infrastructure & Multi-Tenant Foundation) completion*
+*Last updated: 2026-07-12 after Phase 2 (Locale, Calendar & RTL Foundation) completion*

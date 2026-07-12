@@ -13,7 +13,7 @@ Expenditure is built as a disciplined foundation-first, domain-by-domain build: 
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Infrastructure & Multi-Tenant Foundation** - Full Docker Compose stack runs cold-start clean; users can sign up, log in/out, reset password, with complete data isolation — completed 2026-07-11
-- [ ] **Phase 2: Locale, Calendar & RTL Foundation** - Bilingual Persian/English UI with correct RTL/LTR rendering and Jalali/Gregorian calendar toggle, before feature UI is built
+- [x] **Phase 2: Locale, Calendar & RTL Foundation** - Bilingual Persian/English UI with correct RTL/LTR rendering and Jalali/Gregorian calendar toggle, before feature UI is built — completed 2026-07-12
 - [ ] **Phase 3: Accounts & Categories** - Users set up accounts (with currency) and the category structure everything else attaches to
 - [ ] **Phase 4: Transactions, Transfers, Income & Reporting** - Users record expenses/income/transfers/income sources and see spend-by-category reporting
 - [ ] **Phase 5: Notification Dispatcher Skeleton** - One reusable in-app/email/Telegram notification pipeline that every later reminder feature plugs into
@@ -59,16 +59,18 @@ Plans:
   2. UI renders correctly right-to-left in Persian and left-to-right in English.
   3. Dates display in Jalali calendar by default in Persian locale and Gregorian in English locale, with a manual toggle between the two.
   4. User can set a default currency in settings, used later for aggregate calculations.
-**Plans**: 7 plans (4 waves)
+**Plans**: 7 plans (4 waves) — all complete
 Plans:
-- [ ] 02-01-PLAN.md — Backend: Jalali/Gregorian date-conversion utility + JalaliDateField (leap-year/Nowruz round-trip tests)
-- [ ] 02-02-PLAN.md — Backend: UserSettings API (choices constraints, auto-creation signal, RetrieveUpdateAPIView, tests)
-- [ ] 02-03-PLAN.md — Frontend: package install + Vitest test infra + i18next setup (en/fa locale content)
-- [ ] 02-04-PLAN.md — Frontend: MUI theme/RTL switching (LocaleProvider) + Persian-digit utility + calendar-config hook
-- [ ] 02-05-PLAN.md — Frontend: auth state machine (silent-refresh route guard) + API client + UserSettings query hooks
-- [ ] 02-06-PLAN.md — Frontend: Settings/Login/Signup screens
-- [ ] 02-07-PLAN.md — Frontend: AppBar + Router + App composition + D-03 post-login locale sync
+- [x] 02-01-PLAN.md — Backend: Jalali/Gregorian date-conversion utility + JalaliDateField (leap-year/Nowruz round-trip tests)
+- [x] 02-02-PLAN.md — Backend: UserSettings API (choices constraints, auto-creation signal, RetrieveUpdateAPIView, tests)
+- [x] 02-03-PLAN.md — Frontend: package install + Vitest test infra + i18next setup (en/fa locale content)
+- [x] 02-04-PLAN.md — Frontend: MUI theme/RTL switching (LocaleProvider) + Persian-digit utility + calendar-config hook
+- [x] 02-05-PLAN.md — Frontend: auth state machine (silent-refresh route guard) + API client + UserSettings query hooks
+- [x] 02-06-PLAN.md — Frontend: Settings/Login/Signup screens (incl. real allauth+JWT submission wiring, CSRF fix)
+- [x] 02-07-PLAN.md — Frontend: AppBar + Router + App composition + D-03 post-login locale sync
 **UI hint**: yes
+
+**Verification**: Passed 4/4 must-haves — see `02-VERIFICATION.md`. Code review found 2 critical + 3 warning issues (uncaught 500 on non-string Jalali input; a real effect-ordering race in LocaleSync that could silently corrupt saved locale), all fixed and independently re-verified — see `02-REVIEW.md`/`02-REVIEW-FIX.md`. One human visual-pass item accepted based on existing automated + Playwright evidence — see `02-HUMAN-UAT.md`.
 
 ### Phase 3: Accounts & Categories
 **Goal**: Users can set up the accounts and category structure that every later feature (transactions, cheques, assets) attaches to.
@@ -192,7 +194,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Infrastructure & Multi-Tenant Foundation | 8/8 | Complete | 2026-07-11 |
-| 2. Locale, Calendar & RTL Foundation | 0/TBD | Not started | - |
+| 2. Locale, Calendar & RTL Foundation | 7/7 | Complete | 2026-07-12 |
 | 3. Accounts & Categories | 0/TBD | Not started | - |
 | 4. Transactions, Transfers, Income & Reporting | 0/TBD | Not started | - |
 | 5. Notification Dispatcher Skeleton | 0/TBD | Not started | - |

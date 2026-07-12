@@ -19,7 +19,7 @@ export function SignupPage() {
     try {
       const result = await allauthSignup(email, password);
       if (!result.ok) {
-        setError(result.reason === "network" ? t("common:genericError") : t("common:genericError"));
+        setError(result.reason === "network" ? t("common:genericError") : t("auth:signupError"));
         return;
       }
       // Account created. ACCOUNT_EMAIL_VERIFICATION="mandatory" means the

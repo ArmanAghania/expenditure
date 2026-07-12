@@ -55,4 +55,20 @@ describe("SignupPage", () => {
       password: "s3cure-signup-pw-1",
     });
   });
+
+  it("WR-01 regression: shows a distinct signupError message (not the generic network error) when signup is rejected", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ status: 400, errors: [{ code: "email_taken" }] }), { status: 400 }),
+    );
+
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText(/email/i), "taken@example.com");
+    await user.type(screen.getByLabelText(/password/i), "s3cure-signup-pw-1");
+    await user.click(screen.getByRole("button", { name: /create account/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't create your account. Please check your details and try again.");
+    expect(alert).not.toHaveTextContent("Something went wrong. Please try again.");
+  });
 });

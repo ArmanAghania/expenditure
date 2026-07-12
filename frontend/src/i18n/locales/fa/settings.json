@@ -1,0 +1,15 @@
+{
+  "pageHeading": "تنظیمات",
+  "languageRegionHeading": "زبان و منطقه",
+  "calendarHeading": "تقویم",
+  "calendarJalali": "شمسی (جلالی)",
+  "calendarGregorian": "میلادی",
+  "currencyHeading": "واحد پول پیش‌فرض",
+  "currencyIRR": "ریال ایران (IRR)",
+  "currencyUSD": "دلار آمریکا (USD)",
+  "currencyEUR": "یورو (EUR)",
+  "currencyXAU": "طلا",
+  "saveButton": "ذخیره تغییرات",
+  "saveSuccess": "تنظیمات ذخیره شد",
+  "saveError": "ذخیره تنظیمات با مشکل مواجه شد. لطفاً دوباره تلاش کنید."
+}

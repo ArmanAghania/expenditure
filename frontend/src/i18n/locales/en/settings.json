@@ -1,0 +1,15 @@
+{
+  "pageHeading": "Settings",
+  "languageRegionHeading": "Language & Region",
+  "calendarHeading": "Calendar system",
+  "calendarJalali": "Jalali (Shamsi)",
+  "calendarGregorian": "Gregorian",
+  "currencyHeading": "Default currency",
+  "currencyIRR": "Iranian Rial (IRR)",
+  "currencyUSD": "US Dollar (USD)",
+  "currencyEUR": "Euro (EUR)",
+  "currencyXAU": "Gold (equivalent)",
+  "saveButton": "Save changes",
+  "saveSuccess": "Settings saved",
+  "saveError": "Couldn't save your settings. Please try again."
+}

@@ -1,0 +1,8 @@
+{
+  "appName": "Expenditure",
+  "languageToggle": { "en": "EN", "fa": "فا", "tooltipToEnglish": "Switch to English", "tooltipToPersian": "Switch to Persian" },
+  "settingsMenuLabel": "Open settings menu",
+  "settingsMenuItem": "Settings",
+  "signOut": "Sign out",
+  "genericError": "Something went wrong. Please try again."
+}

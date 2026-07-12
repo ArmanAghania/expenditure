@@ -1,0 +1,94 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiFetch } from "./client";
+
+export type CategoryType = "expense" | "income";
+
+export type Category = {
+  id: number;
+  name: string;
+  category_type: CategoryType;
+  owner: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CategoryCreatePayload = {
+  name: string;
+  category_type: CategoryType;
+};
+
+export type CategoryUpdatePayload = Partial<Omit<Category, "id" | "owner" | "created_at" | "updated_at">> & {
+  id: number;
+};
+
+const CATEGORIES_PATH = "/api/categories/";
+
+function categoriesQueryKey(categoryType: CategoryType) {
+  return ["categories", categoryType] as const;
+}
+
+function invalidateBothCategoryLists(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: categoriesQueryKey("expense") });
+  queryClient.invalidateQueries({ queryKey: categoriesQueryKey("income") });
+}
+
+export function useCategoriesQuery(categoryType: CategoryType) {
+  return useQuery({
+    queryKey: categoriesQueryKey(categoryType),
+    queryFn: async (): Promise<Category[]> => {
+      const res = await apiFetch(`${CATEGORIES_PATH}?category_type=${categoryType}`);
+      if (!res.ok) throw new Error("Failed to load categories");
+      const data = await res.json();
+      return data.results;
+    },
+  });
+}
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: CategoryCreatePayload): Promise<Category> => {
+      const res = await apiFetch(CATEGORIES_PATH, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error("Failed to create category");
+      return res.json();
+    },
+    onSuccess: () => {
+      invalidateBothCategoryLists(queryClient);
+    },
+  });
+}
+
+export function useUpdateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...patch }: CategoryUpdatePayload): Promise<Category> => {
+      const res = await apiFetch(`${CATEGORIES_PATH}${id}/`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) throw new Error("Failed to update category");
+      return res.json();
+    },
+    onSuccess: () => {
+      invalidateBothCategoryLists(queryClient);
+    },
+  });
+}
+
+export function useDeleteCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number): Promise<void> => {
+      const res = await apiFetch(`${CATEGORIES_PATH}${id}/`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to delete category");
+    },
+    onSuccess: () => {
+      invalidateBothCategoryLists(queryClient);
+    },
+  });
+}

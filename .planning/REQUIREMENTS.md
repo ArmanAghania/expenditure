@@ -24,16 +24,16 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Accounts
 
-- [ ] **ACCT-01**: User can create multiple accounts (bank, cash, etc.), each with its own currency
-- [ ] **ACCT-02**: User can view the current balance of each account
-- [ ] **ACCT-03**: User can edit or archive an account
+- [x] **ACCT-01**: User can create multiple accounts (bank, cash, etc.), each with its own currency
+- [x] **ACCT-02**: User can view the current balance of each account
+- [x] **ACCT-03**: User can edit or archive an account
 
 ### Transactions & Categories
 
 - [ ] **TXN-01**: User can manually record an expense transaction against an account and category
 - [ ] **TXN-02**: User can manually record an income transaction against an account and category
 - [ ] **TXN-03**: User can transfer money between two of their own accounts without it being counted as income or expense
-- [ ] **TXN-04**: User can create and manage categories for transactions
+- [x] **TXN-04**: User can create and manage categories for transactions
 - [ ] **TXN-05**: User can view spend-by-category reports, per account and overall
 - [ ] **TXN-06**: User can search/filter transactions by date range, account, category, and amount
 
@@ -152,10 +152,10 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | LOCALE-02 | Phase 2: Locale, Calendar & RTL Foundation | Complete |
 | LOCALE-03 | Phase 2: Locale, Calendar & RTL Foundation | Complete |
 | LOCALE-04 | Phase 2: Locale, Calendar & RTL Foundation | Complete |
-| ACCT-01 | Phase 3: Accounts & Categories | Pending |
-| ACCT-02 | Phase 3: Accounts & Categories | Pending |
-| ACCT-03 | Phase 3: Accounts & Categories | Pending |
-| TXN-04 | Phase 3: Accounts & Categories | Pending |
+| ACCT-01 | Phase 3: Accounts & Categories | Complete (Plan 03-06) |
+| ACCT-02 | Phase 3: Accounts & Categories | Complete (Plan 03-06) |
+| ACCT-03 | Phase 3: Accounts & Categories | Complete (Plan 03-06) |
+| TXN-04 | Phase 3: Accounts & Categories | Complete (Plan 03-06) |
 | TXN-01 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
 | TXN-02 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
 | TXN-03 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |

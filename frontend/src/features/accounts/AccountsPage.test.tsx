@@ -123,7 +123,7 @@ describe("AccountsPage", () => {
     expect(screen.queryByText("Old Wallet")).not.toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("checkbox", { name: /show archived accounts/i }));
+    await user.click(screen.getByRole("switch", { name: /show archived accounts/i }));
 
     await waitFor(() => expect(screen.getByText("Old Wallet")).toBeInTheDocument());
     expect(screen.getByText("Archived")).toBeInTheDocument();
@@ -140,7 +140,7 @@ describe("AccountsPage", () => {
     const addButton = within(dialog).getByRole("button", { name: /^add account$/i });
     expect(addButton).toBeDisabled();
 
-    await user.type(within(dialog).getByLabelText(/^name$/i), "Savings");
+    await user.type(within(dialog).getByLabelText(/^name/i), "Savings");
     await user.type(within(dialog).getByLabelText(/opening balance/i), "500");
 
     await waitFor(() => expect(addButton).toBeEnabled());
@@ -167,7 +167,7 @@ describe("AccountsPage", () => {
     const saveButton = within(dialog).getByRole("button", { name: /save changes/i });
     expect(saveButton).toBeDisabled();
 
-    const nameField = within(dialog).getByLabelText(/^name$/i);
+    const nameField = within(dialog).getByLabelText(/^name/i);
     await user.clear(nameField);
     await user.type(nameField, "Alpha Bank Renamed");
 
@@ -225,7 +225,7 @@ describe("AccountsPage", () => {
     const user = userEvent.setup();
 
     await waitFor(() => expect(screen.getByText("Alpha Bank")).toBeInTheDocument());
-    await user.click(screen.getByRole("checkbox", { name: /show archived accounts/i }));
+    await user.click(screen.getByRole("switch", { name: /show archived accounts/i }));
     await waitFor(() => expect(screen.getByText("Old Wallet")).toBeInTheDocument());
 
     await user.click(screen.getByRole("button", { name: /^unarchive$/i }));

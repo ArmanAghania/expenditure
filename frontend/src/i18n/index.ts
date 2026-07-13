@@ -7,11 +7,13 @@ import enSettings from "./locales/en/settings.json";
 import enAuth from "./locales/en/auth.json";
 import enAccounts from "./locales/en/accounts.json";
 import enCategories from "./locales/en/categories.json";
+import enTransactions from "./locales/en/transactions.json";
 import faCommon from "./locales/fa/common.json";
 import faSettings from "./locales/fa/settings.json";
 import faAuth from "./locales/fa/auth.json";
 import faAccounts from "./locales/fa/accounts.json";
 import faCategories from "./locales/fa/categories.json";
+import faTransactions from "./locales/fa/transactions.json";
 
 i18n
   .use(LanguageDetector)
@@ -24,6 +26,7 @@ i18n
         auth: enAuth,
         accounts: enAccounts,
         categories: enCategories,
+        transactions: enTransactions,
       },
       fa: {
         common: faCommon,
@@ -31,10 +34,11 @@ i18n
         auth: faAuth,
         accounts: faAccounts,
         categories: faCategories,
+        transactions: faTransactions,
       },
     },
     fallbackLng: "en",
-    ns: ["common", "settings", "auth", "accounts", "categories"],
+    ns: ["common", "settings", "auth", "accounts", "categories", "transactions"],
     defaultNS: "common",
     detection: {
       // D-02's precedence: an explicit prior user choice (localStorage) wins over

@@ -4,6 +4,8 @@
   "settingsMenuLabel": "باز کردن منو",
   "accountsMenuItem": "حساب‌ها",
   "categoriesMenuItem": "دسته‌بندی‌ها",
+  "transactionsMenuItem": "تراکنش‌ها",
+  "incomeSourcesMenuItem": "منابع درآمد",
   "settingsMenuItem": "تنظیمات",
   "signOut": "خروج",
   "genericError": "مشکلی پیش آمد. لطفاً دوباره تلاش کنید."

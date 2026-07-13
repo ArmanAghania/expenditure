@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Account, Category
+from .models import Account, Category, IncomeSource
 
 
 class AccountSerializer(serializers.ModelSerializer):
@@ -32,3 +32,10 @@ class CategorySerializer(serializers.ModelSerializer):
         # to reclassify a category transactions may already reference.
         validated_data.pop("category_type", None)
         return super().update(instance, validated_data)
+
+
+class IncomeSourceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = IncomeSource
+        fields = ["id", "name", "is_archived", "owner", "created_at", "updated_at"]
+        read_only_fields = ["owner", "created_at", "updated_at"]

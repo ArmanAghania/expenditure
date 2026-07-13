@@ -2,8 +2,8 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from apps.core.viewsets import OwnedModelViewSet
 
-from .models import Account, Category
-from .serializers import AccountSerializer, CategorySerializer
+from .models import Account, Category, IncomeSource
+from .serializers import AccountSerializer, CategorySerializer, IncomeSourceSerializer
 
 
 class AccountViewSet(OwnedModelViewSet):
@@ -16,3 +16,8 @@ class CategoryViewSet(OwnedModelViewSet):
     serializer_class = CategorySerializer
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["category_type"]
+
+
+class IncomeSourceViewSet(OwnedModelViewSet):
+    queryset = IncomeSource.objects.all()
+    serializer_class = IncomeSourceSerializer

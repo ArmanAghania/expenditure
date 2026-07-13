@@ -1,6 +1,8 @@
 from rest_framework import serializers
 
-from .models import Account, Category, IncomeSource
+from apps.core.serializer_fields import OwnedPrimaryKeyRelatedField
+
+from .models import Account, Category, IncomeSource, Transaction
 
 
 class AccountSerializer(serializers.ModelSerializer):
@@ -39,3 +41,132 @@ class IncomeSourceSerializer(serializers.ModelSerializer):
         model = IncomeSource
         fields = ["id", "name", "is_archived", "owner", "created_at", "updated_at"]
         read_only_fields = ["owner", "created_at", "updated_at"]
+
+
+class TransactionSerializer(serializers.ModelSerializer):
+    """Expense/income wire contract (TXN-01/TXN-02).
+
+    Sign convention (D-01/Pitfall 5): the wire input `amount` is a POSITIVE
+    decimal string; this serializer applies the sign from `kind` before save
+    (expense -> negative, income -> positive) and responses return the stored
+    SIGNED value. Transfers never pass through here -- kind="transfer" is
+    rejected with code `use_transfer_endpoint` (Pitfall 3); pair mutations go
+    through /api/transfers/ only.
+
+    Every FK uses OwnedPrimaryKeyRelatedField (Pitfall 2): a cross-owner ID
+    400s as "object does not exist", indistinguishable from a nonexistent ID.
+    """
+
+    account = OwnedPrimaryKeyRelatedField(queryset=Account.objects.all())
+    category = OwnedPrimaryKeyRelatedField(
+        queryset=Category.objects.all(), required=False, allow_null=True
+    )
+    income_source = OwnedPrimaryKeyRelatedField(
+        queryset=IncomeSource.objects.all(), required=False, allow_null=True
+    )
+    # Populated by TransactionViewSet's scalar-subquery annotation; None for
+    # non-transfers and for instances serialized outside the list queryset
+    # (e.g. create/update responses).
+    transfer_peer_account_name = serializers.CharField(read_only=True, default=None)
+
+    class Meta:
+        model = Transaction
+        fields = [
+            "id",
+            "kind",
+            "account",
+            "category",
+            "income_source",
+            "amount",
+            "date",
+            "note",
+            "transfer_group",
+            "transfer_peer_account_name",
+            "owner",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "owner",
+            "transfer_group",
+            "transfer_peer_account_name",
+            "created_at",
+            "updated_at",
+        ]
+
+    def validate(self, attrs):
+        # On partial update, fall back to instance values so cross-field rules
+        # always see the effective post-save state. `kind` is immutable (popped
+        # in update()), so the effective kind on update is always the stored one.
+        instance = self.instance
+        if instance is not None:
+            kind = instance.kind
+        else:
+            kind = attrs.get("kind")
+
+        def effective(field):
+            if field in attrs:
+                return attrs[field]
+            return getattr(instance, field, None)
+
+        category = effective("category")
+        income_source = effective("income_source")
+        account = effective("account")
+
+        # (a) Transfers are pair-managed via /api/transfers/ only (Pitfall 3).
+        if kind == "transfer":
+            raise serializers.ValidationError(
+                {"kind": ["use_transfer_endpoint"]}, code="use_transfer_endpoint"
+            )
+
+        # (b)/(c) kind-specific required fields and category_type match.
+        if kind == "expense":
+            if category is None or category.category_type != "expense":
+                raise serializers.ValidationError(
+                    {"category": ["An expense requires an expense category."]}
+                )
+            if income_source is not None:
+                raise serializers.ValidationError(
+                    {"income_source": ["An expense cannot have an income source."]}
+                )
+        elif kind == "income":
+            if category is None or category.category_type != "income":
+                raise serializers.ValidationError(
+                    {"category": ["An income requires an income category."]}
+                )
+            if income_source is None:  # D-04: both dimensions required
+                raise serializers.ValidationError(
+                    {"income_source": ["An income requires an income source."]}
+                )
+
+        # (d) Wire amount is positive; storage sign derives from kind alone.
+        if "amount" in attrs:
+            if attrs["amount"] <= 0:
+                raise serializers.ValidationError(
+                    {"amount": ["Amount must be greater than zero."]}
+                )
+            attrs["amount"] = -attrs["amount"] if kind == "expense" else attrs["amount"]
+
+        # (e) Archived entities are hidden from NEW rows only -- existing rows
+        # referencing them stay valid and editable (D-05/A3). Category has no
+        # is_archived field today; getattr keeps this future-proof.
+        if instance is None:
+            for field, obj in (
+                ("account", account),
+                ("category", category),
+                ("income_source", income_source),
+            ):
+                if obj is not None and getattr(obj, "is_archived", False):
+                    raise serializers.ValidationError(
+                        {field: [f"Cannot use an archived {field.replace('_', ' ')}."]}
+                    )
+
+        return attrs
+
+    def update(self, instance, validated_data):
+        # Mirrors AccountSerializer's opening_balance defense-in-depth: `kind`
+        # is immutable after creation (it determines sign and reporting
+        # classification), so a PATCH resending or flipping it is silently
+        # ignored rather than allowed to reclassify a stored row.
+        validated_data.pop("kind", None)
+        return super().update(instance, validated_data)

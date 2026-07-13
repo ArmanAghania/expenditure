@@ -20,3 +20,15 @@ class JalaliDateField(serializers.Field):
             raise serializers.ValidationError(
                 "Invalid Jalali date. Expected 'YYYY-MM-DD'."
             ) from exc
+
+
+class OwnedPrimaryKeyRelatedField(serializers.PrimaryKeyRelatedField):
+    """PrimaryKeyRelatedField whose queryset is scoped to request.user via the
+    OwnedQuerySet.for_user() convention. Cross-owner IDs 400 as 'object does
+    not exist' -- indistinguishable from a nonexistent ID, matching the viewset
+    layer's 404-not-403 convention."""
+
+    def get_queryset(self):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        return super().get_queryset().for_user(user)

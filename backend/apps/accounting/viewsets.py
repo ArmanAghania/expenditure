@@ -9,7 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
-from apps.core.viewsets import OwnedModelViewSet
+from apps.core.viewsets import OwnedModelViewSet, ProtectedErrorDestroyMixin
 
 from . import services
 from .filters import TransactionFilterSet
@@ -44,7 +44,7 @@ def _group_by_currency(rows, *, id_key, out_id, name_key, negate):
     return grouped
 
 
-class AccountViewSet(OwnedModelViewSet):
+class AccountViewSet(ProtectedErrorDestroyMixin, OwnedModelViewSet):
     queryset = Account.objects.all()
     serializer_class = AccountSerializer
 
@@ -73,14 +73,14 @@ class AccountViewSet(OwnedModelViewSet):
         )
 
 
-class CategoryViewSet(OwnedModelViewSet):
+class CategoryViewSet(ProtectedErrorDestroyMixin, OwnedModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["category_type"]
 
 
-class IncomeSourceViewSet(OwnedModelViewSet):
+class IncomeSourceViewSet(ProtectedErrorDestroyMixin, OwnedModelViewSet):
     queryset = IncomeSource.objects.all()
     serializer_class = IncomeSourceSerializer
 

@@ -1,8 +1,22 @@
-from rest_framework import permissions, viewsets
+from django.db.models.deletion import ProtectedError
+from rest_framework import permissions, status, viewsets
+from rest_framework.response import Response
 
 from .models import ExampleOwnedRecord
 from .permissions import IsOwner
 from .serializers import ExampleOwnedRecordSerializer
+
+
+class ProtectedErrorDestroyMixin:
+    """DELETE of a row referenced by PROTECT FKs returns 409 {"detail": "in_use"}
+    instead of an unhandled ProtectedError 500 (Phase 4 Pitfall 1). The archive
+    pattern is the sanctioned removal path for in-use reference data."""
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response({"detail": "in_use"}, status=status.HTTP_409_CONFLICT)
 
 
 class OwnedModelViewSet(viewsets.ModelViewSet):

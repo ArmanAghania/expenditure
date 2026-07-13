@@ -403,5 +403,25 @@ describe("useTransactions", () => {
         ).rejects.toThrow();
       });
     });
+
+    it("useCreateTransfer failure errors carry the status and parsed body (for field-level 400 mapping)", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(JSON.stringify({ detail: "same_account" }), { status: 400 }),
+      );
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useCreateTransfer(), { wrapper });
+
+      await act(async () => {
+        await expect(
+          result.current.mutateAsync({
+            from_account: 2,
+            to_account: 2,
+            amount: "100.000",
+            date: "2026-07-01",
+          }),
+        ).rejects.toMatchObject({ status: 400, body: { detail: "same_account" } });
+      });
+    });
   });
 });

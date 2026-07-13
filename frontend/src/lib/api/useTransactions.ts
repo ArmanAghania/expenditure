@@ -92,6 +92,19 @@ export function toQueryString(filters: TransactionFilters): string {
   return params.toString();
 }
 
+// Mutation failures carry the response status + parsed body so consumers
+// (AddTransactionDialog) can map machine-readable backend codes -- e.g. the
+// transfer endpoint's "same_account"/"currency_mismatch" 400s -- to
+// field-level copy instead of only the generic error snackbar.
+export type ApiMutationError = Error & { status?: number; body?: unknown };
+
+async function apiMutationError(message: string, res: Response): Promise<ApiMutationError> {
+  const err = new Error(message) as ApiMutationError;
+  err.status = res.status;
+  err.body = await res.json().catch(() => null);
+  return err;
+}
+
 // Pitfall 8: every transaction/transfer mutation changed account balances, so
 // BOTH key families must be invalidated. ["transactions"] prefix-matches the
 // list AND summary keys. Shared helper so the pair cannot drift apart.
@@ -187,7 +200,7 @@ export function useCreateTransfer() {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error("Failed to create transfer");
+      if (!res.ok) throw await apiMutationError("Failed to create transfer", res);
       return res.json();
     },
     onSuccess: () => {
@@ -206,7 +219,7 @@ export function useUpdateTransfer() {
         method: "PATCH",
         body: JSON.stringify(body),
       });
-      if (!res.ok) throw new Error("Failed to update transfer");
+      if (!res.ok) throw await apiMutationError("Failed to update transfer", res);
       return res.json();
     },
     onSuccess: () => {

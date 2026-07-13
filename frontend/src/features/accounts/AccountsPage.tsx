@@ -19,7 +19,7 @@ import {
   type Account,
 } from "../../lib/api/useAccounts";
 import { CURRENCY_OPTIONS } from "../../lib/currency/currencyOptions";
-import { formatMoney, CURRENCY_DECIMAL_PLACES } from "../../lib/money/formatMoney";
+import { formatMoney, amountPatternFor } from "../../lib/money/formatMoney";
 import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { useLocale } from "../locale/LocaleProvider";
 
@@ -31,14 +31,6 @@ type AccountFormValues = {
 
 type SnackbarKind = "saved" | "saveError" | "archived" | "restored";
 type SnackbarState = { open: boolean; kind: SnackbarKind; accountId?: number };
-
-// Per-currency amount pattern, enforcing the same decimal-place limit
-// formatMoney/CURRENCY_DECIMAL_PLACES uses for display (03-UI-SPEC.md line 146)
-// -- an amount can't be entered with more precision than its currency shows.
-const amountPatternFor = (currency: Account["currency"]): RegExp => {
-  const places = CURRENCY_DECIMAL_PLACES[currency];
-  return places > 0 ? new RegExp(`^-?\\d+(\\.\\d{1,${places}})?$`) : /^-?\d+$/;
-};
 
 export function AccountsPage() {
   const { t } = useTranslation(["accounts", "common"]);
@@ -159,7 +151,10 @@ export function AccountsPage() {
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Typography variant="body1" aria-label={t("accounts:balanceLabel")}>
-            {formatMoney(account.opening_balance, account.currency, locale)}
+            {/* D-02: the Accounts screen shows the LIVE ledger balance
+                (opening_balance + signed transaction sum), not the opening
+                balance -- the backend annotates current_balance on every path. */}
+            {formatMoney(account.current_balance, account.currency, locale)}
           </Typography>
           <Tooltip title={t("accounts:editTooltip")}>
             <IconButton

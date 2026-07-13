@@ -28,6 +28,7 @@ function makeAccount(overrides: Partial<Account>): Account {
     name: "Account",
     currency: "IRR",
     opening_balance: "0",
+    current_balance: "0",
     is_archived: false,
     owner: 1,
     created_at: "2026-01-01T00:00:00Z",
@@ -53,7 +54,13 @@ function createMockApi(initial: Account[]) {
     }
     if (url === "/api/accounts/" && method === "POST") {
       const body = JSON.parse((init!.body as string) ?? "{}");
-      const created = makeAccount({ id: nextId++, ...body });
+      // A freshly created account has no transactions, so its live balance
+      // equals its opening balance (matching the backend's D-02 annotation).
+      const created = makeAccount({
+        id: nextId++,
+        ...body,
+        current_balance: body.opening_balance ?? "0",
+      });
       accounts = [...accounts, created];
       return new Response(JSON.stringify(created), { status: 201 });
     }
@@ -123,9 +130,30 @@ describe("AccountsPage", () => {
 
   it("renders active accounts sorted alphabetically with a currency chip and formatted balance, archived hidden by default", async () => {
     createMockApi([
-      makeAccount({ id: 1, name: "Zeta Cash", currency: "USD", opening_balance: "1250.00" }),
-      makeAccount({ id: 2, name: "Alpha Bank", currency: "IRR", opening_balance: "1250000" }),
-      makeAccount({ id: 3, name: "Old Wallet", currency: "EUR", opening_balance: "500.00", is_archived: true }),
+      // current_balance deliberately differs from opening_balance here:
+      // D-02 -- the row must render the LIVE balance, never the opening one.
+      makeAccount({
+        id: 1,
+        name: "Zeta Cash",
+        currency: "USD",
+        opening_balance: "1000.00",
+        current_balance: "1250.00",
+      }),
+      makeAccount({
+        id: 2,
+        name: "Alpha Bank",
+        currency: "IRR",
+        opening_balance: "1250000",
+        current_balance: "1250000",
+      }),
+      makeAccount({
+        id: 3,
+        name: "Old Wallet",
+        currency: "EUR",
+        opening_balance: "500.00",
+        current_balance: "500.00",
+        is_archived: true,
+      }),
     ]);
     renderPage();
 
@@ -137,7 +165,10 @@ describe("AccountsPage", () => {
     expect(rows[1]).toHaveTextContent("Zeta Cash");
 
     expect(screen.getByText("IRR 1,250,000")).toBeInTheDocument();
+    // The rendered figure is current_balance ($1,250.00) -- the opening
+    // balance ($1,000.00) must NOT appear anywhere in the row.
     expect(screen.getByText("$1,250.00")).toBeInTheDocument();
+    expect(screen.queryByText("$1,000.00")).not.toBeInTheDocument();
     expect(screen.queryByText("Old Wallet")).not.toBeInTheDocument();
   });
 

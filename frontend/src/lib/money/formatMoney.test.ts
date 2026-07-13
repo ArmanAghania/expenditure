@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMoney } from "./formatMoney";
+import { amountPatternFor, formatMoney } from "./formatMoney";
 
 describe("formatMoney", () => {
   it.each([
@@ -27,4 +27,34 @@ describe("formatMoney", () => {
       expect(formatMoney(value, currency, locale)).toBe(expected);
     },
   );
+});
+
+describe("amountPatternFor", () => {
+  it.each([
+    // signed (default): original AccountsPage opening-balance behavior
+    ["IRR", "signed", "1250000", true],
+    ["IRR", "signed", "-1250000", true],
+    ["IRR", "signed", "50.5", false], // IRR has 0 decimal places
+    ["USD", "signed", "100.56", true],
+    ["USD", "signed", "-100.56", true],
+    ["USD", "signed", "100.567", false], // too many places
+    ["XAU", "signed", "1.750", true],
+    ["XAU", "signed", "1.7501", false],
+    // unsigned: transaction amounts -- wire is positive + kind (Pitfall 5)
+    ["IRR", "unsigned", "1250000", true],
+    ["IRR", "unsigned", "-1250000", false], // sign never accepted
+    ["USD", "unsigned", "100.56", true],
+    ["USD", "unsigned", "-100.56", false],
+    ["USD", "unsigned", "100.567", false],
+    ["IRR", "unsigned", "50.5", false],
+  ] as const)(
+    "amountPatternFor(%s, %s).test(%s) -> %s",
+    (currency, sign, value, expected) => {
+      expect(amountPatternFor(currency, sign).test(value)).toBe(expected);
+    },
+  );
+
+  it("defaults to the signed variant", () => {
+    expect(amountPatternFor("USD").test("-42.10")).toBe(true);
+  });
 });

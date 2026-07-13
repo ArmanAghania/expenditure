@@ -33,6 +33,27 @@ const CURRENCY_LABEL_FA: Record<CurrencyCode, string> = {
   XAU: "طلا",
 };
 
+/**
+ * Per-currency amount input pattern, enforcing the same decimal-place limit
+ * CURRENCY_DECIMAL_PLACES uses for display -- an amount can't be entered with
+ * more precision than its currency shows (03-UI-SPEC.md line 146).
+ *
+ * "signed" (default) matches the original AccountsPage opening-balance
+ * behavior (optional leading minus). "unsigned" is for transaction amounts:
+ * the wire format is a positive decimal string + `kind` (04-RESEARCH.md
+ * Pitfall 5), so the input never accepts a sign at all.
+ */
+export function amountPatternFor(
+  currency: CurrencyCode,
+  sign: "signed" | "unsigned" = "signed",
+): RegExp {
+  const places = CURRENCY_DECIMAL_PLACES[currency];
+  const lead = sign === "signed" ? "-?" : "";
+  return places > 0
+    ? new RegExp(`^${lead}\\d+(\\.\\d{1,${places}})?$`)
+    : new RegExp(`^${lead}\\d+$`);
+}
+
 const GROUPING_SEPARATOR: Record<SupportedLocale, string> = {
   en: ",",
   fa: "٬", // U+066C Arabic thousands separator

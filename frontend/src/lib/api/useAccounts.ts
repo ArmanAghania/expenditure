@@ -6,7 +6,7 @@ export type Account = {
   name: string;
   currency: "IRR" | "USD" | "EUR" | "XAU";
   opening_balance: string; // Decimal serialized as a string -- never parse to Number
-  current_balance?: string; // Decimal serialized as a string -- never parse to Number. OPTIONAL until 04-07 updates AccountsPage.test.tsx's makeAccount fixture, then tightened to required there.
+  current_balance: string; // Decimal serialized as a string -- never parse to Number. Live D-02 balance (opening_balance + signed transaction sum), annotated by the backend on every path since 04-06.
   is_archived: boolean;
   owner: number;
   created_at: string;

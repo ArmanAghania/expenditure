@@ -4,6 +4,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.core.viewsets import OwnedModelViewSet
 
+from .filters import TransactionFilterSet
 from .models import Account, Category, IncomeSource, Transaction
 from .serializers import (
     AccountSerializer,
@@ -33,6 +34,8 @@ class IncomeSourceViewSet(OwnedModelViewSet):
 class TransactionViewSet(OwnedModelViewSet):
     queryset = Transaction.objects.all()
     serializer_class = TransactionSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = TransactionFilterSet
 
     def get_queryset(self):
         # The ONE sanctioned get_queryset override on an OwnedModelViewSet:

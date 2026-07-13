@@ -212,3 +212,177 @@ class TestTransferService:
         assert Transaction.objects.for_user(alice).filter(
             transfer_group=group, amount=Decimal("-100.000")
         ).exists()
+
+
+LIST_URL = "/api/transfers/"
+
+
+def detail_url(group):
+    return f"/api/transfers/{group}/"
+
+
+def post_body(from_account, to_account, amount="100", **extra):
+    return {
+        "from_account": from_account.id,
+        "to_account": to_account.id,
+        "amount": amount,
+        "date": "2026-07-13",
+        **extra,
+    }
+
+
+@pytest.mark.django_db
+class TestTransfersApi:
+    def test_post_creates_pair(
+        self, api_client, alice, alice_irr_checking, alice_irr_savings
+    ):
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL,
+            post_body(alice_irr_checking, alice_irr_savings, note="to savings"),
+            format="json",
+        )
+        assert resp.status_code == 201, resp.data
+        assert "transfer_group" in resp.data
+        legs = resp.data["legs"]
+        assert len(legs) == 2
+        assert [leg["amount"] for leg in legs] == ["-100.000", "100.000"]
+        assert {leg["kind"] for leg in legs} == {"transfer"}
+        assert {leg["transfer_group"] for leg in legs} == {resp.data["transfer_group"]}
+        assert Transaction.objects.count() == 2
+
+    def test_cross_currency_rejected(
+        self, api_client, alice, alice_irr_checking, alice_usd
+    ):
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL, post_body(alice_irr_checking, alice_usd), format="json"
+        )
+        assert resp.status_code == 400
+        assert "currency_mismatch" in str(resp.data)
+        assert Transaction.objects.count() == 0
+
+    def test_same_account_rejected(self, api_client, alice, alice_irr_checking):
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL, post_body(alice_irr_checking, alice_irr_checking), format="json"
+        )
+        assert resp.status_code == 400
+        assert "same_account" in str(resp.data)
+
+    def test_cross_owner_account_rejected(
+        self, api_client, alice, alice_irr_checking, bob_irr
+    ):
+        api_client.force_authenticate(alice)
+        # Bob's account on either side 400s as "does not exist" (scoped FK) --
+        # indistinguishable from a nonexistent id.
+        resp = api_client.post(
+            LIST_URL, post_body(alice_irr_checking, bob_irr), format="json"
+        )
+        assert resp.status_code == 400
+        resp = api_client.post(
+            LIST_URL, post_body(bob_irr, alice_irr_checking), format="json"
+        )
+        assert resp.status_code == 400
+        assert Transaction.objects.count() == 0
+
+    def test_amount_must_be_positive(
+        self, api_client, alice, alice_irr_checking, alice_irr_savings
+    ):
+        api_client.force_authenticate(alice)
+        for bad_amount in ("0", "-10"):
+            resp = api_client.post(
+                LIST_URL,
+                post_body(alice_irr_checking, alice_irr_savings, amount=bad_amount),
+                format="json",
+            )
+            assert resp.status_code == 400, bad_amount
+        assert Transaction.objects.count() == 0
+
+    def test_archived_account_rejected_on_create(
+        self, api_client, alice, alice_irr_checking, alice_irr_savings
+    ):
+        alice_irr_savings.is_archived = True
+        alice_irr_savings.save()
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL, post_body(alice_irr_checking, alice_irr_savings), format="json"
+        )
+        assert resp.status_code == 400
+        assert Transaction.objects.count() == 0
+
+    def test_pair_patch(
+        self, api_client, alice, alice_irr_checking, alice_irr_savings
+    ):
+        out_leg, in_leg = services.create_transfer(
+            owner=alice,
+            from_account=alice_irr_checking,
+            to_account=alice_irr_savings,
+            amount=Decimal("100"),
+            date=TODAY,
+        )
+        group = out_leg.transfer_group
+        api_client.force_authenticate(alice)
+        resp = api_client.patch(
+            detail_url(group),
+            post_body(alice_irr_checking, alice_irr_savings, amount="250"),
+            format="json",
+        )
+        assert resp.status_code == 200, resp.data
+        assert resp.data["transfer_group"] == str(group)
+        assert [leg["amount"] for leg in resp.data["legs"]] == ["-250.000", "250.000"]
+
+        out_leg.refresh_from_db()
+        in_leg.refresh_from_db()
+        assert out_leg.amount == Decimal("-250.000")
+        assert in_leg.amount == Decimal("250.000")
+        assert Transaction.objects.count() == 2
+
+    def test_pair_delete(
+        self, api_client, alice, alice_irr_checking, alice_irr_savings
+    ):
+        out_leg, _ = services.create_transfer(
+            owner=alice,
+            from_account=alice_irr_checking,
+            to_account=alice_irr_savings,
+            amount=Decimal("100"),
+            date=TODAY,
+        )
+        api_client.force_authenticate(alice)
+        resp = api_client.delete(detail_url(out_leg.transfer_group))
+        assert resp.status_code == 204
+        assert Transaction.objects.count() == 0
+
+    def test_unowned_group_404(
+        self, api_client, alice, bob, alice_irr_checking, alice_irr_savings, bob_irr
+    ):
+        out_leg, _ = services.create_transfer(
+            owner=alice,
+            from_account=alice_irr_checking,
+            to_account=alice_irr_savings,
+            amount=Decimal("100"),
+            date=TODAY,
+        )
+        group = out_leg.transfer_group
+        api_client.force_authenticate(bob)
+        resp = api_client.patch(
+            detail_url(group), post_body(bob_irr, bob_irr, amount="50"), format="json"
+        )
+        assert resp.status_code == 404
+        resp = api_client.delete(detail_url(group))
+        assert resp.status_code == 404
+        # Alice's pair survived bob's attempts.
+        assert Transaction.objects.for_user(alice).count() == 2
+
+    def test_malformed_group_404(self, api_client, alice):
+        api_client.force_authenticate(alice)
+        assert api_client.delete(detail_url("not-a-uuid")).status_code == 404
+
+    def test_unauthenticated_rejected(
+        self, api_client, alice_irr_checking, alice_irr_savings
+    ):
+        resp = api_client.post(
+            LIST_URL, post_body(alice_irr_checking, alice_irr_savings), format="json"
+        )
+        assert resp.status_code == 401
+        assert api_client.delete(detail_url(uuid.uuid4())).status_code == 401

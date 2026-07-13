@@ -686,17 +686,15 @@ def test_cross_owner_account_rejected_on_create(api_client, alice, bob, bob_acco
 | A2 | `DateObject.toFirstOfMonth()` is the method for computing the calendar-pref-aware "this month" default range. `[ASSUMED — training knowledge of react-date-object; trivial to verify at implementation, fallback `.setDay(1)`]` | Pattern 6 | One-line fix at implementation time; zero design impact |
 | A3 | Rejecting archived account/category/income_source on **create** (while keeping them valid on existing rows) is the intended reading of "hidden from pickers for new transactions" (D-05). `[ASSUMED — D-05 specifies picker behavior; backend enforcement is an extrapolation]` | Pattern 2 | If the user wants to back-fill history against an archived entity, drop the backend check and rely on picker hiding only |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Cross-currency transfers (= Assumption A1)**
-   - What we know: D-06 explicitly defers all currency conversion to Phase 10; a single-amount transfer pair is only coherent same-currency.
-   - What's unclear: whether the user ever moves money between differently-denominated accounts today (e.g. IRR bank → USD cash).
-   - Recommendation: plan same-currency-only with an explicit, i18n'd validation error ("Transfers between different currencies arrive in Phase 10"); surface A1 to the user at plan review. The two-amount extension is additive later (new nullable column + serializer branch), not a rewrite.
+1. **Cross-currency transfers (= Assumption A1)** — **RESOLVED: same-currency-only this phase.** Locked in the approved 04-UI-SPEC.md §2e (To-account picker filtered to same-currency active accounts + persistent helper copy; backend 400 mapped to the same i18n string) and implemented by plan 04-04's same-currency validation. Conversion arrives with Phase 10's exchange-rate infrastructure. The two-amount extension remains additive later (new nullable column + serializer branch), not a rewrite.
+   - What we knew: D-06 explicitly defers all currency conversion to Phase 10; a single-amount transfer pair is only coherent same-currency.
+   - Original recommendation (adopted verbatim): plan same-currency-only with an explicit, i18n'd validation error.
 
-2. **Transfer edit UX scope**
-   - What we know: pair-level PATCH is straightforward backend-side (Pattern 3).
-   - What's unclear: whether the UI needs transfer *editing* in v1 or whether delete-and-recreate suffices (the dialog already exists).
-   - Recommendation: implement pair-level DELETE + full PATCH backend-side (cheap, tested once), but the UI may ship edit-as-delete-recreate if dialog complexity grows; planner's choice.
+2. **Transfer edit UX scope** — **RESOLVED: pair-level edit via the same dialog.** Locked in the approved 04-UI-SPEC.md §2d (transfer rows open the type-locked dialog in edit mode, PATCHing the pair via `/api/transfers/{group}/`) and implemented by plans 04-04 (pair-level PATCH/DELETE backend) and 04-07 (dialog edit mode).
+   - What we knew: pair-level PATCH is straightforward backend-side (Pattern 3).
+   - Original recommendation: backend pair-level ops regardless; UI approach planner's choice — the planner chose full dialog editing over delete-and-recreate.
 
 ## Environment Availability
 

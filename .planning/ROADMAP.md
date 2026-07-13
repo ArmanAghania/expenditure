@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Infrastructure & Multi-Tenant Foundation** - Full Docker Compose stack runs cold-start clean; users can sign up, log in/out, reset password, with complete data isolation — completed 2026-07-11
 - [x] **Phase 2: Locale, Calendar & RTL Foundation** - Bilingual Persian/English UI with correct RTL/LTR rendering and Jalali/Gregorian calendar toggle, before feature UI is built — completed 2026-07-12
-- [ ] **Phase 3: Accounts & Categories** - Users set up accounts (with currency) and the category structure everything else attaches to
+- [x] **Phase 3: Accounts & Categories** - Users set up accounts (with currency) and the category structure everything else attaches to — completed 2026-07-13
 - [ ] **Phase 4: Transactions, Transfers, Income & Reporting** - Users record expenses/income/transfers/income sources and see spend-by-category reporting
 - [ ] **Phase 5: Notification Dispatcher Skeleton** - One reusable in-app/email/Telegram notification pipeline that every later reminder feature plugs into
 - [ ] **Phase 6: Cheques & Recurring Bills/Installments** - Users track issued/received cheques and recurring bills/installments with due-date reminders
@@ -216,7 +216,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 |-------|----------------|--------|-----------|
 | 1. Infrastructure & Multi-Tenant Foundation | 8/8 | Complete | 2026-07-11 |
 | 2. Locale, Calendar & RTL Foundation | 7/7 | Complete | 2026-07-12 |
-| 3. Accounts & Categories | 0/TBD | Not started | - |
+| 3. Accounts & Categories | 6/6 | Complete | 2026-07-13 |
 | 4. Transactions, Transfers, Income & Reporting | 0/TBD | Not started | - |
 | 5. Notification Dispatcher Skeleton | 0/TBD | Not started | - |
 | 6. Cheques & Recurring Bills/Installments | 0/TBD | Not started | - |

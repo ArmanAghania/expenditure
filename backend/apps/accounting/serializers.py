@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+from django.db.models import DecimalField, Sum, Value
+from django.db.models.functions import Coalesce
 from rest_framework import serializers
 
 from apps.core.serializer_fields import OwnedPrimaryKeyRelatedField
@@ -8,10 +10,29 @@ from .models import Account, Category, IncomeSource, Transaction
 
 
 class AccountSerializer(serializers.ModelSerializer):
+    # D-02: opening_balance + SUM(transactions.amount). Computed in the DB
+    # (never in JavaScript) — AccountViewSet.get_queryset annotates txn_sum;
+    # get_current_balance falls back to an aggregate for non-annotated
+    # instances (create/update responses).
+    current_balance = serializers.SerializerMethodField()
+
     class Meta:
         model = Account
-        fields = ["id", "name", "currency", "opening_balance", "is_archived", "owner", "created_at", "updated_at"]
+        fields = ["id", "name", "currency", "opening_balance", "current_balance", "is_archived", "owner", "created_at", "updated_at"]
         read_only_fields = ["owner", "created_at", "updated_at"]
+
+    def get_current_balance(self, obj) -> str:
+        txn_sum = getattr(obj, "txn_sum", None)
+        if txn_sum is None:  # create/update responses serialize a non-annotated instance
+            txn_sum = obj.transactions.aggregate(
+                s=Coalesce(
+                    Sum("amount"),
+                    Value(Decimal("0")),
+                    output_field=DecimalField(max_digits=20, decimal_places=3),
+                )
+            )["s"]
+        # Decimal + Decimal only — no float ever touches money.
+        return str(obj.opening_balance + txn_sum)
 
     def update(self, instance, validated_data):
         # D-01: opening_balance is immutable after creation. Silently dropped

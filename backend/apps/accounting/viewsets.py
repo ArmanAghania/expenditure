@@ -1,6 +1,8 @@
 import uuid
+from decimal import Decimal
 
-from django.db.models import OuterRef, Subquery
+from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import permissions, status, viewsets
 from rest_framework.exceptions import NotFound, ValidationError
@@ -23,6 +25,30 @@ from .serializers import (
 class AccountViewSet(OwnedModelViewSet):
     queryset = Account.objects.all()
     serializer_class = AccountSerializer
+
+    def get_queryset(self):
+        # The sanctioned get_queryset override shape (04-03 precedent): super()
+        # FIRST (owner scoping preserved), then a display annotation only.
+        # D-02: current_balance = opening_balance + SUM(transactions.amount) —
+        # signed storage means one SUM, transfer legs included. Instances
+        # serialized outside this queryset (create/update responses) miss the
+        # annotation; AccountSerializer.get_current_balance carries the
+        # aggregate fallback for those.
+        # Django strips Meta.ordering from aggregated querysets (the same
+        # mechanism behind Pitfall 4), so re-assert it explicitly — without
+        # this the account list is unordered and pagination nondeterministic.
+        return (
+            super()
+            .get_queryset()
+            .annotate(
+                txn_sum=Coalesce(
+                    Sum("transactions__amount"),
+                    Value(Decimal("0")),
+                    output_field=DecimalField(max_digits=20, decimal_places=3),
+                )
+            )
+            .order_by("name")
+        )
 
 
 class CategoryViewSet(OwnedModelViewSet):

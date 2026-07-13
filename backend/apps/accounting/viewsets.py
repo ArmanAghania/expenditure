@@ -5,6 +5,7 @@ from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import permissions, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
@@ -20,6 +21,27 @@ from .serializers import (
     TransactionSerializer,
     TransferSerializer,
 )
+
+
+def _group_by_currency(rows, *, id_key, out_id, name_key, negate):
+    """Shapes a values().annotate(Sum) queryset into the D-06/D-07 response:
+    {currency: [{out_id: id, "name": name, "total": "<positive decimal str>"}]}.
+
+    Per-currency grouping is STRUCTURAL — the dict is keyed by currency, so a
+    blended cross-currency total cannot exist by construction (T-04-19).
+    Expense sums are negative under signed storage; negate=True flips them to
+    positive magnitudes. Everything stays Decimal/str — zero float math.
+    Insertion order is preserved: the queryset already sorts each currency's
+    rows largest-magnitude first (spend: ascending signed total = most-negative
+    first; income: descending total).
+    """
+    grouped = {}
+    for row in rows:
+        total = -row["total"] if negate else row["total"]
+        grouped.setdefault(row["account__currency"], []).append(
+            {out_id: row[id_key], "name": row[name_key], "total": str(total)}
+        )
+    return grouped
 
 
 class AccountViewSet(OwnedModelViewSet):
@@ -98,6 +120,50 @@ class TransactionViewSet(OwnedModelViewSet):
         if instance.kind == "transfer":
             raise ValidationError({"detail": "use_transfer_endpoint"})
         super().perform_destroy(instance)
+
+    @action(detail=False, methods=["get"])
+    def summary(self, request):
+        """TXN-05/INCOME-02 reporting aggregation, grouped per currency
+        (D-06/D-07 — never blended/converted; Phase 10 owns exchange rates).
+
+        Reuses the exact same FilterSet as the list via filter_queryset(), so
+        ?account= yields the per-account report and the frontend feeds it the
+        identical query string as the list (D-09's shared filter state). The
+        kind filters inherently exclude transfers (D-01). The explicit
+        .order_by() AFTER .values().annotate() is load-bearing: Transaction's
+        Meta.ordering would otherwise leak date/id into GROUP BY (Pitfall 4).
+        """
+        qs = self.filter_queryset(self.get_queryset())
+        spend = (
+            qs.filter(kind="expense")
+            .values("account__currency", "category_id", "category__name")
+            .annotate(total=Sum("amount"))
+            .order_by("account__currency", "total")  # most-negative first — Pitfall 4
+        )
+        income = (
+            qs.filter(kind="income")
+            .values("account__currency", "income_source_id", "income_source__name")
+            .annotate(total=Sum("amount"))
+            .order_by("account__currency", "-total")
+        )
+        return Response(
+            {
+                "spend_by_category": _group_by_currency(
+                    spend,
+                    id_key="category_id",
+                    out_id="category",
+                    name_key="category__name",
+                    negate=True,
+                ),
+                "income_by_source": _group_by_currency(
+                    income,
+                    id_key="income_source_id",
+                    out_id="income_source",
+                    name_key="income_source__name",
+                    negate=False,
+                ),
+            }
+        )
 
 
 class TransferViewSet(viewsets.ViewSet):

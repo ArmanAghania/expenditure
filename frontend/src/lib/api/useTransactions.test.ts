@@ -144,18 +144,24 @@ describe("useTransactions", () => {
         .mockResolvedValueOnce(page([secondTxn], null));
 
       const { wrapper } = createWrapper();
+      let activeFilters: TransactionFilters = { account: 2 };
       const { result, rerender } = renderHook(
-        ({ filters }: { filters: TransactionFilters }) => useTransactionsInfiniteQuery(filters),
-        { wrapper, initialProps: { filters: { account: 2 } as TransactionFilters } },
+        () => useTransactionsInfiniteQuery(activeFilters),
+        { wrapper },
       );
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      // Gate on the fully-committed observer state before paginating -- calling
+      // fetchNextPage in the same tick the success render lands can race the
+      // page append (observed flaky in jsdom).
+      await waitFor(() => expect(result.current.hasNextPage).toBe(true));
       await act(async () => {
         await result.current.fetchNextPage();
       });
       await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
 
-      rerender({ filters: { account: 3 } });
+      activeFilters = { account: 3 };
+      rerender();
 
       await waitFor(() =>
         expect(fetchMock).toHaveBeenLastCalledWith(

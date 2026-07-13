@@ -6,6 +6,7 @@ export type Account = {
   name: string;
   currency: "IRR" | "USD" | "EUR" | "XAU";
   opening_balance: string; // Decimal serialized as a string -- never parse to Number
+  current_balance?: string; // Decimal serialized as a string -- never parse to Number. OPTIONAL until 04-07 updates AccountsPage.test.tsx's makeAccount fixture, then tightened to required there.
   is_archived: boolean;
   owner: number;
   created_at: string;

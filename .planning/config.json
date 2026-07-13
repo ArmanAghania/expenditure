@@ -10,17 +10,17 @@
     "gsd-phase-researcher": "claude-fable-5",
     "gsd-pattern-mapper": "claude-fable-5",
     "gsd-planner": "claude-fable-5",
-    "gsd-plan-checker": "claude-fable-5",
+    "gsd-plan-checker": "claude-opus-4-8",
     "gsd-roadmapper": "claude-fable-5",
     "gsd-executor": "claude-fable-5",
     "gsd-debugger": "claude-fable-5",
     "gsd-doc-writer": "claude-fable-5",
-    "gsd-code-reviewer": "claude-fable-5",
+    "gsd-code-reviewer": "claude-opus-4-8",
     "gsd-code-fixer": "claude-fable-5",
-    "gsd-verifier": "claude-fable-5",
-    "gsd-nyquist-auditor": "claude-fable-5",
-    "gsd-integration-checker": "claude-fable-5",
-    "gsd-doc-verifier": "claude-fable-5"
+    "gsd-verifier": "claude-opus-4-8",
+    "gsd-nyquist-auditor": "claude-opus-4-8",
+    "gsd-integration-checker": "claude-opus-4-8",
+    "gsd-doc-verifier": "claude-opus-4-8"
   },
   "workflow": {
     "research": true,

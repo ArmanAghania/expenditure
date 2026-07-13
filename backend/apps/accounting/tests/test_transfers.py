@@ -364,9 +364,14 @@ class TestTransfersApi:
             date=TODAY,
         )
         group = out_leg.transfer_group
+        bob_irr_2 = Account.objects.create(
+            owner=bob, name="Bob IRR 2", currency="IRR", opening_balance="0"
+        )
         api_client.force_authenticate(bob)
+        # Body is fully valid for bob -- the 404 comes from the owner-scoped
+        # group lookup in the service, not from body validation.
         resp = api_client.patch(
-            detail_url(group), post_body(bob_irr, bob_irr, amount="50"), format="json"
+            detail_url(group), post_body(bob_irr, bob_irr_2, amount="50"), format="json"
         )
         assert resp.status_code == 404
         resp = api_client.delete(detail_url(group))

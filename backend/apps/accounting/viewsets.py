@@ -1,9 +1,14 @@
+import uuid
+
 from django.db.models import OuterRef, Subquery
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.exceptions import ValidationError
+from rest_framework import permissions, status, viewsets
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.response import Response
 
 from apps.core.viewsets import OwnedModelViewSet
 
+from . import services
 from .filters import TransactionFilterSet
 from .models import Account, Category, IncomeSource, Transaction
 from .serializers import (
@@ -11,6 +16,7 @@ from .serializers import (
     CategorySerializer,
     IncomeSourceSerializer,
     TransactionSerializer,
+    TransferSerializer,
 )
 
 
@@ -66,3 +72,73 @@ class TransactionViewSet(OwnedModelViewSet):
         if instance.kind == "transfer":
             raise ValidationError({"detail": "use_transfer_endpoint"})
         super().perform_destroy(instance)
+
+
+class TransferViewSet(viewsets.ViewSet):
+    """Pair-level transfer endpoint (TXN-03/D-01), addressed by transfer_group.
+
+    Deliberately NOT an OwnedModelViewSet: a transfer is not itself a model --
+    it is an atomic PAIR of Transaction rows. Every mutation delegates to
+    apps/accounting/services.py (ARCHITECTURE.md thin-api mandate: 'create a
+    transfer' is one function); this class never queries Transaction rows
+    directly. Ownership scoping lives inside the services via .for_user(),
+    so an unowned/unknown group surfaces as DoesNotExist -> 404 here
+    (404-not-403 convention).
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def create(self, request):
+        serializer = TransferSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        out_leg, in_leg = services.create_transfer(
+            owner=request.user, **serializer.validated_data
+        )
+        return Response(
+            self._pair_payload(out_leg, in_leg), status=status.HTTP_201_CREATED
+        )
+
+    def partial_update(self, request, pk=None):
+        """Pair-level PATCH: requires the FULL body (same fields as POST) --
+        both legs are rewritten from the complete new state, since a partial
+        pair rewrite has no coherent meaning (which leg would keep old
+        values?). The frontend's transfer edit dialog always submits the
+        whole form (04-UI-SPEC.md §2e)."""
+        group = self._parse_group(pk)
+        serializer = TransferSerializer(
+            data=request.data, context={"request": request, "is_update": True}
+        )
+        serializer.is_valid(raise_exception=True)
+        try:
+            out_leg, in_leg = services.update_transfer(
+                owner=request.user, transfer_group=group, **serializer.validated_data
+            )
+        except Transaction.DoesNotExist:
+            raise NotFound
+        return Response(self._pair_payload(out_leg, in_leg))
+
+    def destroy(self, request, pk=None):
+        group = self._parse_group(pk)
+        try:
+            services.delete_transfer(owner=request.user, transfer_group=group)
+        except Transaction.DoesNotExist:
+            raise NotFound
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @staticmethod
+    def _parse_group(pk):
+        # A malformed (non-UUID) group id is indistinguishable from a
+        # nonexistent one: 404, never a 500 from an unparseable filter value.
+        try:
+            return uuid.UUID(str(pk))
+        except (ValueError, TypeError):
+            raise NotFound
+
+    @staticmethod
+    def _pair_payload(out_leg, in_leg):
+        return {
+            "transfer_group": str(out_leg.transfer_group),
+            "legs": TransactionSerializer([out_leg, in_leg], many=True).data,
+        }

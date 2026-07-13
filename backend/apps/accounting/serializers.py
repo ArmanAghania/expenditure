@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from apps.core.serializer_fields import OwnedPrimaryKeyRelatedField
@@ -170,3 +172,49 @@ class TransactionSerializer(serializers.ModelSerializer):
         # ignored rather than allowed to reclassify a stored row.
         validated_data.pop("kind", None)
         return super().update(instance, validated_data)
+
+
+class TransferSerializer(serializers.Serializer):
+    """Transfer intent wire contract (TXN-03/D-01) -- a PLAIN serializer, not
+    a ModelSerializer: a transfer is not itself a model, it is validated input
+    handed to apps/accounting/services.py which writes the atomic pair.
+
+    Same-currency-only this phase (04-UI-SPEC.md §2e; cross-currency is
+    Phase 10's exchange-rate infrastructure) -- rejected with the contracted
+    field-keyed code "currency_mismatch"; from == to rejects "same_account".
+    Both account fields use OwnedPrimaryKeyRelatedField (Pitfall 2): a
+    cross-owner id 400s as "object does not exist".
+
+    Archived accounts are rejected on CREATE only (mirrors 04-03's D-05/A3
+    rule): pair-PATCH must remain able to resubmit an account that was
+    archived after the transfer was recorded (04-UI-SPEC.md §2e edit
+    behavior). The viewset signals updates via context["is_update"].
+    """
+
+    from_account = OwnedPrimaryKeyRelatedField(queryset=Account.objects.all())
+    to_account = OwnedPrimaryKeyRelatedField(queryset=Account.objects.all())
+    # min_value as Decimal avoids float contamination (PITFALLS.md Pitfall 1).
+    amount = serializers.DecimalField(
+        max_digits=20, decimal_places=3, min_value=Decimal("0.001")
+    )
+    date = serializers.DateField()
+    note = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, default=""
+    )
+
+    def validate(self, attrs):
+        if attrs["from_account"] == attrs["to_account"]:
+            raise serializers.ValidationError(
+                {"to_account": ["same_account"]}, code="same_account"
+            )
+        if attrs["from_account"].currency != attrs["to_account"].currency:
+            raise serializers.ValidationError(
+                {"to_account": ["currency_mismatch"]}, code="currency_mismatch"
+            )
+        if not self.context.get("is_update"):
+            for field in ("from_account", "to_account"):
+                if attrs[field].is_archived:
+                    raise serializers.ValidationError(
+                        {field: ["Cannot use an archived account."]}
+                    )
+        return attrs

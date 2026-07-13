@@ -9,6 +9,7 @@ from apps.accounting.viewsets import (
     CategoryViewSet,
     IncomeSourceViewSet,
     TransactionViewSet,
+    TransferViewSet,
 )
 from apps.core.viewsets import ExampleOwnedRecordViewSet
 from apps.users.views import UserSettingsView
@@ -23,6 +24,7 @@ router.register("accounts", AccountViewSet, basename="account")
 router.register("categories", CategoryViewSet, basename="category")
 router.register("income-sources", IncomeSourceViewSet, basename="income-source")
 router.register("transactions", TransactionViewSet, basename="transaction")
+router.register("transfers", TransferViewSet, basename="transfer")
 
 urlpatterns = router.urls + [
     path("users/me/settings/", UserSettingsView.as_view(), name="user-settings"),

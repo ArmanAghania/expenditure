@@ -2,12 +2,19 @@
 expense/income category creation, category_type choice validation, category_type
 filtering, and category delete (hard delete, no archive concept).
 
+Phase 4 addition (Pitfall 1): once ledger rows exist, deleting an in-use
+category must return 409 {"detail": "in_use"} — never an unhandled
+ProtectedError 500. Unused categories still hard-delete with 204.
+
 Uses the shared api_client/alice fixtures from conftest.py, per
 apps/users/tests/test_settings.py's fixture-based style.
 """
+import datetime
+from decimal import Decimal
+
 import pytest
 
-from apps.accounting.models import Category
+from apps.accounting.models import Account, Category, Transaction
 
 LIST_URL = "/api/categories/"
 
@@ -59,6 +66,37 @@ class TestCategoriesApi:
     def test_category_delete_is_hard_delete(self, api_client, alice):
         api_client.force_authenticate(alice)
         category = Category.objects.create(owner=alice, name="Groceries", category_type="expense")
+        resp = api_client.delete(detail_url(category.id))
+        assert resp.status_code == 204
+        assert not Category.objects.filter(pk=category.id).exists()
+
+    def test_delete_in_use_category_returns_409(self, api_client, alice):
+        # Pitfall 1: Transaction.category is on_delete=PROTECT — the destroy
+        # path must map ProtectedError to a clean 409, not a 500.
+        api_client.force_authenticate(alice)
+        account = Account.objects.create(
+            owner=alice, name="Checking", currency="USD",
+            opening_balance=Decimal("0"),
+        )
+        category = Category.objects.create(
+            owner=alice, name="Groceries", category_type="expense"
+        )
+        Transaction.objects.create(
+            owner=alice, kind="expense", account=account, category=category,
+            amount=Decimal("-10.000"), date=datetime.date(2026, 7, 1),
+        )
+
+        resp = api_client.delete(detail_url(category.id))
+        assert resp.status_code == 409
+        assert resp.data == {"detail": "in_use"}
+        assert Category.objects.filter(pk=category.id).exists()  # row intact
+
+    def test_delete_unused_category_still_works(self, api_client, alice):
+        # Regression: the 409 guard must not break the unused-row 204 path.
+        api_client.force_authenticate(alice)
+        category = Category.objects.create(
+            owner=alice, name="Unused", category_type="expense"
+        )
         resp = api_client.delete(detail_url(category.id))
         assert resp.status_code == 204
         assert not Category.objects.filter(pk=category.id).exists()

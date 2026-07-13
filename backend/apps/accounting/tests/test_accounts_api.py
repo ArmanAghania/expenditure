@@ -81,6 +81,25 @@ class TestAccountsApi:
         assert resp.status_code == 200
         assert resp.data["is_archived"] is False
 
+    def test_delete_in_use_account_returns_409(self, api_client, alice):
+        # Pitfall 1: Transaction.account is on_delete=PROTECT — deleting an
+        # account with ledger rows must 409 {"detail": "in_use"}, never 500.
+        # The archive pattern is the sanctioned removal path.
+        api_client.force_authenticate(alice)
+        account = Account.objects.create(
+            owner=alice, name="Checking", currency="USD",
+            opening_balance=Decimal("0"),
+        )
+        Transaction.objects.create(
+            owner=alice, kind="expense", account=account,
+            amount=Decimal("-10.000"), date=datetime.date(2026, 7, 1),
+        )
+
+        resp = api_client.delete(detail_url(account.id))
+        assert resp.status_code == 409
+        assert resp.data == {"detail": "in_use"}
+        assert Account.objects.filter(pk=account.id).exists()  # row intact
+
 
 @pytest.mark.django_db
 class TestAccountCurrentBalance:

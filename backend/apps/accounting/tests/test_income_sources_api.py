@@ -8,11 +8,14 @@ per tests/test_accounts_api.py's fixture-based style. Isolation cases follow
 tests/test_category_isolation.py's class + setup_method template with per-file
 unique emails, per that file's canonical-template mandate.
 """
+import datetime
+from decimal import Decimal
+
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
-from apps.accounting.models import IncomeSource
+from apps.accounting.models import Account, IncomeSource, Transaction
 
 User = get_user_model()
 
@@ -78,6 +81,26 @@ class TestIncomeSourcesApi:
     def test_unauthenticated_rejected(self, api_client):
         resp = api_client.get(LIST_URL)
         assert resp.status_code == 401
+
+    def test_delete_in_use_income_source_returns_409(self, api_client, alice):
+        # Pitfall 1: Transaction.income_source is on_delete=PROTECT — deleting
+        # a source with ledger rows must 409 {"detail": "in_use"}, never 500.
+        # Archiving (D-05) is the sanctioned removal path.
+        api_client.force_authenticate(alice)
+        account = Account.objects.create(
+            owner=alice, name="Checking", currency="USD",
+            opening_balance=Decimal("0"),
+        )
+        source = IncomeSource.objects.create(owner=alice, name="Acme Corp")
+        Transaction.objects.create(
+            owner=alice, kind="income", account=account, income_source=source,
+            amount=Decimal("500.000"), date=datetime.date(2026, 7, 1),
+        )
+
+        resp = api_client.delete(detail_url(source.id))
+        assert resp.status_code == 409
+        assert resp.data == {"detail": "in_use"}
+        assert IncomeSource.objects.filter(pk=source.id).exists()  # row intact
 
 
 @pytest.mark.django_db

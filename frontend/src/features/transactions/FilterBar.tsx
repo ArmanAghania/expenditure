@@ -33,7 +33,10 @@ const FILTER_KEYS = [
   "amount_max",
 ] as const;
 
-function filtersEqual(a: TransactionFilters, b: TransactionFilters): boolean {
+// Value-level comparison shared with TransactionsPage (never-used vs
+// filtered-empty branching relies on the exact same equality the Clear
+// button's visibility uses).
+export function filtersEqual(a: TransactionFilters, b: TransactionFilters): boolean {
   return FILTER_KEYS.every((key) => a[key] === b[key]);
 }
 

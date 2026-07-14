@@ -135,16 +135,20 @@ export function AddTransactionDialog({
     if (isTransferEdit && transferLegs) {
       // From = the NEGATIVE (outgoing) leg's account; To = the positive
       // (incoming) leg's -- derived from the amount sign, not array order.
-      const fromLeg = transferLegs.find((leg) => leg.amount.startsWith("-")) ?? transferLegs[0];
-      const toLeg = transferLegs.find((leg) => !leg.amount.startsWith("-")) ?? transferLegs[1];
+      // Single-leg fallback (04-09 contract): when the peer leg isn't among
+      // the caller's loaded rows, the one available leg prefills what it
+      // can and the missing side stays empty for the user to re-pick.
+      const negLeg = transferLegs.find((leg) => leg.amount.startsWith("-"));
+      const posLeg = transferLegs.find((leg) => !leg.amount.startsWith("-"));
+      const anchorLeg = negLeg ?? posLeg ?? transferLegs[0];
       setKind("transfer");
       reset({
         ...EMPTY_FORM,
-        from_account: fromLeg.account,
-        to_account: toLeg.account,
-        amount: wireAmountToInput(toLeg.amount),
-        date: apiToDateObject(fromLeg.date, calendar, dateLocale),
-        note: fromLeg.note ?? "",
+        from_account: negLeg?.account ?? "",
+        to_account: posLeg?.account ?? "",
+        amount: wireAmountToInput((posLeg ?? anchorLeg).amount),
+        date: apiToDateObject(anchorLeg.date, calendar, dateLocale),
+        note: anchorLeg.note ?? "",
       });
     } else if (editTarget) {
       setKind(editTarget.kind === "income" ? "income" : "expense");

@@ -119,26 +119,26 @@ Cross-cutting constraints:
 Plans:
 
 **Wave 1**
-- [ ] 04-01-PLAN.md — Backend: Transaction & IncomeSource models, migration, admin, IncomeSource CRUD + isolation tests
-- [ ] 04-02-PLAN.md — Frontend: apiDate Gregorian-wire utility (TDD) + full Phase 4 i18n copy (en/fa)
+- [x] 04-01-PLAN.md — Backend: Transaction & IncomeSource models, migration, admin, IncomeSource CRUD + isolation tests
+- [x] 04-02-PLAN.md — Frontend: apiDate Gregorian-wire utility (TDD) + full Phase 4 i18n copy (en/fa)
 
 **Wave 2** *(depends on 04-01)*
-- [ ] 04-03-PLAN.md — Backend: Transaction API — owned-FK serializer, signed storage, FilterSet, transfer-leg guard
+- [x] 04-03-PLAN.md — Backend: Transaction API — owned-FK serializer, signed storage, FilterSet, transfer-leg guard
 
 **Wave 3** *(depends on 04-03 / 04-01+04-02)*
-- [ ] 04-04-PLAN.md — Backend: atomic transfer service + /api/transfers/ pair endpoints (same-currency enforced)
-- [ ] 04-05-PLAN.md — Frontend: useTransactions (useInfiniteQuery) + useIncomeSources hooks
+- [x] 04-04-PLAN.md — Backend: atomic transfer service + /api/transfers/ pair endpoints (same-currency enforced)
+- [x] 04-05-PLAN.md — Frontend: useTransactions (useInfiniteQuery) + useIncomeSources hooks
 
 **Wave 4** *(depends on 04-04 / 04-05)*
-- [ ] 04-06-PLAN.md — Backend: current_balance annotation, per-currency summary endpoint, ProtectedError→409 mixin
-- [ ] 04-07-PLAN.md — Frontend: AddTransactionDialog (D-08 type toggle, first date-picker consumer) + Accounts→current_balance
-- [ ] 04-08-PLAN.md — Frontend: IncomeSourcesPage (archive-only) + category in-use 409 UI copy
+- [x] 04-06-PLAN.md — Backend: current_balance annotation, per-currency summary endpoint, ProtectedError→409 mixin
+- [x] 04-07-PLAN.md — Frontend: AddTransactionDialog (D-08 type toggle, first date-picker consumer) + Accounts→current_balance
+- [x] 04-08-PLAN.md — Frontend: IncomeSourcesPage (archive-only) + category in-use 409 UI copy
 
 **Wave 5** *(depends on 04-06, 04-07, 04-08)*
-- [ ] 04-09-PLAN.md — Frontend: TransactionsPage — FilterBar + per-currency SummarySection + infinite list (D-09)
+- [x] 04-09-PLAN.md — Frontend: TransactionsPage — FilterBar + per-currency SummarySection + infinite list (D-09)
 
 **Wave 6** *(depends on 04-09, final wire plan)*
-- [ ] 04-10-PLAN.md — Frontend: Router/AppBar wiring + mandatory live real-Chrome E2E + REQUIREMENTS.md completion
+- [x] 04-10-PLAN.md — Frontend: Router/AppBar wiring + mandatory live real-Chrome E2E + REQUIREMENTS.md completion
 
 Cross-cutting constraints:
 - Transfers are atomic paired Transaction rows (shared transfer_group), excluded from every category/income aggregate by `kind`, and only mutable pair-level via /api/transfers/ — per-leg mutations 400 (04-03, 04-04, 04-09).

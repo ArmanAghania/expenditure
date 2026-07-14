@@ -57,6 +57,7 @@
   "addIncomeSourceCta": "Add income source",
   "editIncomeSourceTitle": "Edit income source",
   "nameLabel": "Name",
+  "incomeSourcesLoadingLabel": "Loading income sources",
   "incomeSourcesEmptyHeading": "No income sources yet",
   "incomeSourcesEmptyBody": "Add the jobs or clients you receive income from.",
   "showArchivedToggle": "Show archived income sources",

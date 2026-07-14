@@ -57,6 +57,7 @@
   "addIncomeSourceCta": "افزودن منبع درآمد",
   "editIncomeSourceTitle": "ویرایش منبع درآمد",
   "nameLabel": "نام",
+  "incomeSourcesLoadingLabel": "در حال بارگذاری منابع درآمد",
   "incomeSourcesEmptyHeading": "هنوز منبع درآمدی ندارید",
   "incomeSourcesEmptyBody": "شغل‌ها یا مشتریانی را که از آن‌ها درآمد دریافت می‌کنید اضافه کنید.",
   "showArchivedToggle": "نمایش منابع درآمد بایگانی‌شده",

@@ -243,6 +243,58 @@ describe("FilterBar", () => {
     expect(typeof lastEmitted.amount_max).toBe("string");
   });
 
+  // WR-01 (04-REVIEW.md): invalid amount text must NEVER be committed to
+  // filter state -- the same object feeds the list + summary queries, and
+  // django-filter 400s an unparseable amount_min/amount_max, dropping both
+  // panels into their error state mid-typing.
+  it("never commits invalid amount text to filter state, but still shows the inline error (WR-01)", async () => {
+    const { onChangeSpy } = renderBar();
+    const user = userEvent.setup();
+
+    const minField = screen.getByLabelText(/min amount/i) as HTMLInputElement;
+    await user.type(minField, "abc");
+
+    // The text stays visible locally, with the inline error helper...
+    expect(minField.value).toBe("abc");
+    expect(screen.getByText("Enter a valid amount.")).toBeInTheDocument();
+    // ...but NO emitted filter object ever carried an amount bound.
+    expect(onChangeSpy).not.toHaveBeenCalled();
+
+    // A leading-dot value ("." then ".5") is also wire-invalid: still nothing.
+    await user.clear(minField);
+    await user.type(minField, ".5");
+    expect(minField.value).toBe(".5");
+    expect(screen.getByText("Enter a valid amount.")).toBeInTheDocument();
+    for (const call of onChangeSpy.mock.calls) {
+      expect("amount_min" in (call[0] as TransactionFilters)).toBe(false);
+    }
+  });
+
+  it("drops a previously-committed bound when the text turns invalid, re-commits when valid again (WR-01)", async () => {
+    const { onChangeSpy } = renderBar();
+    const user = userEvent.setup();
+
+    // Valid input commits exactly as before.
+    const maxField = screen.getByLabelText(/max amount/i) as HTMLInputElement;
+    await user.type(maxField, "900");
+    let lastEmitted = onChangeSpy.mock.calls.at(-1)?.[0] as TransactionFilters;
+    expect(lastEmitted.amount_max).toBe("900");
+
+    // "900." fails the unsigned decimal pattern -- the committed bound is
+    // REMOVED from filter state (never sent to the API) while the error shows.
+    await user.type(maxField, ".");
+    expect(maxField.value).toBe("900.");
+    lastEmitted = onChangeSpy.mock.calls.at(-1)?.[0] as TransactionFilters;
+    expect("amount_max" in lastEmitted).toBe(false);
+    expect(screen.getByText("Enter a valid amount.")).toBeInTheDocument();
+
+    // Completing the decimal re-commits and clears the error.
+    await user.type(maxField, "5");
+    lastEmitted = onChangeSpy.mock.calls.at(-1)?.[0] as TransactionFilters;
+    expect(lastEmitted.amount_max).toBe("900.5");
+    expect(screen.queryByText("Enter a valid amount.")).not.toBeInTheDocument();
+  });
+
   it("shows Clear filters only when filters differ from defaults; clicking emits the defaults", async () => {
     const { onChangeSpy } = renderBar();
     const user = userEvent.setup();

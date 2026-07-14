@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Box, Button, MenuItem, Paper, TextField, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import DatePicker, { DateObject } from "react-multi-date-picker";
@@ -17,6 +18,9 @@ import { useLocale } from "../locale/LocaleProvider";
 // is no Apply button. date_from/date_to values are ALWAYS Gregorian ISO on
 // the wire: the pickers hold display-calendar DateObjects and every value
 // passes through dateObjectToApi before entering filter state (Pitfall 6).
+// Amount bounds additionally gate on validity (WR-01): only a wire-valid
+// decimal magnitude is ever committed; invalid text stays local with an
+// inline error and the corresponding bound is dropped from filter state.
 
 export type FilterBarProps = {
   filters: TransactionFilters;
@@ -32,6 +36,9 @@ const FILTER_KEYS = [
   "amount_min",
   "amount_max",
 ] as const;
+
+const AMOUNT_KEYS = ["amount_min", "amount_max"] as const;
+type AmountKey = (typeof AMOUNT_KEYS)[number];
 
 // Value-level comparison shared with TransactionsPage (never-used vs
 // filtered-empty branching relies on the exact same equality the Clear
@@ -88,20 +95,65 @@ export function FilterBar({ filters, onChange, defaultFilters }: FilterBarProps)
       onChange(next);
     };
 
-  const handleAmountChange =
-    (key: "amount_min" | "amount_max") => (event: { target: { value: string } }) => {
-      const normalized = toEnglishDigits(event.target.value);
-      const next = { ...filters };
-      if (normalized.trim() === "") {
-        delete next[key];
-      } else {
-        next[key] = normalized; // Decimal magnitude STRING -- never a Number
-      }
-      onChange(next);
-    };
+  // WR-01 (04-REVIEW.md): the raw amount text lives in LOCAL input state so
+  // invalid keystrokes stay visible (with the inline error) without ever
+  // being committed to filter state. The filters object feeds the list and
+  // summary queries directly, and django-filter 400s an unparseable bound --
+  // so an invalid value must never become an amount_min/amount_max query
+  // param. Mirrors AddTransactionDialog's watch/validate split, where
+  // submission gates on isAmountValid.
+  const [amountInputs, setAmountInputs] = useState<Record<AmountKey, string>>({
+    amount_min: filters.amount_min ?? "",
+    amount_max: filters.amount_max ?? "",
+  });
 
-  const amountFieldError = (value: string | undefined): boolean =>
-    value !== undefined && value.trim().length > 0 && !AMOUNT_BOUND_PATTERN.test(value.trim());
+  // Adopt committed-bound changes that arrive from OUTSIDE these inputs
+  // (Clear filters here, TransactionsPage's filtered-empty clear): when a
+  // committed value differs from what the current text would commit, the
+  // text follows the filter. Changes the text itself produced (commit, or
+  // drop-on-invalid/empty) always match wouldCommit, so mid-typing input --
+  // valid or invalid -- is never clobbered.
+  const { amount_min: committedMin, amount_max: committedMax } = filters;
+  useEffect(() => {
+    const committed: Record<AmountKey, string> = {
+      amount_min: committedMin ?? "",
+      amount_max: committedMax ?? "",
+    };
+    setAmountInputs((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const key of AMOUNT_KEYS) {
+        const trimmed = prev[key].trim();
+        const wouldCommit =
+          trimmed !== "" && AMOUNT_BOUND_PATTERN.test(trimmed) ? trimmed : "";
+        if (committed[key] !== wouldCommit) {
+          next[key] = committed[key];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [committedMin, committedMax]);
+
+  const handleAmountChange = (key: AmountKey) => (event: { target: { value: string } }) => {
+    const normalized = toEnglishDigits(event.target.value);
+    setAmountInputs((prev) => ({ ...prev, [key]: normalized }));
+    const trimmed = normalized.trim();
+    const next = { ...filters };
+    if (trimmed !== "" && AMOUNT_BOUND_PATTERN.test(trimmed)) {
+      next[key] = trimmed; // Decimal magnitude STRING -- never a Number
+    } else {
+      // Invalid or empty input never reaches the API: drop the bound so the
+      // list/summary queries keep working while the inline error shows.
+      delete next[key];
+    }
+    if (!filtersEqual(next, filters)) {
+      onChange(next);
+    }
+  };
+
+  const amountFieldError = (value: string): boolean =>
+    value.trim().length > 0 && !AMOUNT_BOUND_PATTERN.test(value.trim());
 
   const showClearFilters = !filtersEqual(filters, defaultFilters);
 
@@ -176,10 +228,12 @@ export function FilterBar({ filters, onChange, defaultFilters }: FilterBarProps)
 
         <TextField
           label={t("transactions:filterMinAmount")}
-          value={filters.amount_min ?? ""}
+          value={amountInputs.amount_min}
           onChange={handleAmountChange("amount_min")}
-          error={amountFieldError(filters.amount_min)}
-          helperText={amountFieldError(filters.amount_min) ? t("transactions:invalidAmount") : undefined}
+          error={amountFieldError(amountInputs.amount_min)}
+          helperText={
+            amountFieldError(amountInputs.amount_min) ? t("transactions:invalidAmount") : undefined
+          }
           size="small"
           sx={{ minWidth: 120, flex: { xs: "1 1 auto", md: "0 1 auto" } }}
           slotProps={{ htmlInput: { dir: "ltr", inputMode: "decimal" } }}
@@ -187,17 +241,30 @@ export function FilterBar({ filters, onChange, defaultFilters }: FilterBarProps)
 
         <TextField
           label={t("transactions:filterMaxAmount")}
-          value={filters.amount_max ?? ""}
+          value={amountInputs.amount_max}
           onChange={handleAmountChange("amount_max")}
-          error={amountFieldError(filters.amount_max)}
-          helperText={amountFieldError(filters.amount_max) ? t("transactions:invalidAmount") : undefined}
+          error={amountFieldError(amountInputs.amount_max)}
+          helperText={
+            amountFieldError(amountInputs.amount_max) ? t("transactions:invalidAmount") : undefined
+          }
           size="small"
           sx={{ minWidth: 120, flex: { xs: "1 1 auto", md: "0 1 auto" } }}
           slotProps={{ htmlInput: { dir: "ltr", inputMode: "decimal" } }}
         />
 
         {showClearFilters && (
-          <Button onClick={() => onChange(defaultFilters)} sx={{ alignSelf: { md: "center" } }}>
+          <Button
+            onClick={() => {
+              // Reset the local amount text too: an invalid entry commits
+              // nothing, so the resync effect alone can't know to clear it.
+              setAmountInputs({
+                amount_min: defaultFilters.amount_min ?? "",
+                amount_max: defaultFilters.amount_max ?? "",
+              });
+              onChange(defaultFilters);
+            }}
+            sx={{ alignSelf: { md: "center" } }}
+          >
             {t("transactions:clearFilters")}
           </Button>
         )}

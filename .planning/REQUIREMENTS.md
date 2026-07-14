@@ -30,17 +30,17 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Transactions & Categories
 
-- [ ] **TXN-01**: User can manually record an expense transaction against an account and category
-- [ ] **TXN-02**: User can manually record an income transaction against an account and category
-- [ ] **TXN-03**: User can transfer money between two of their own accounts without it being counted as income or expense
+- [x] **TXN-01**: User can manually record an expense transaction against an account and category
+- [x] **TXN-02**: User can manually record an income transaction against an account and category
+- [x] **TXN-03**: User can transfer money between two of their own accounts without it being counted as income or expense
 - [x] **TXN-04**: User can create and manage categories for transactions
-- [ ] **TXN-05**: User can view spend-by-category reports, per account and overall
-- [ ] **TXN-06**: User can search/filter transactions by date range, account, category, and amount
+- [x] **TXN-05**: User can view spend-by-category reports, per account and overall
+- [x] **TXN-06**: User can search/filter transactions by date range, account, category, and amount
 
 ### Income Sources
 
-- [ ] **INCOME-01**: User can define income sources (jobs/clients)
-- [ ] **INCOME-02**: User can log income received from a specific source, linked to an account
+- [x] **INCOME-01**: User can define income sources (jobs/clients)
+- [x] **INCOME-02**: User can log income received from a specific source, linked to an account
 
 ### Recurring Bills & Installments
 
@@ -156,13 +156,13 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | ACCT-02 | Phase 3: Accounts & Categories | Complete (Plan 03-06) |
 | ACCT-03 | Phase 3: Accounts & Categories | Complete (Plan 03-06) |
 | TXN-04 | Phase 3: Accounts & Categories | Complete (Plan 03-06) |
-| TXN-01 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
-| TXN-02 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
-| TXN-03 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
-| TXN-05 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
-| TXN-06 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
-| INCOME-01 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
-| INCOME-02 | Phase 4: Transactions, Transfers, Income & Reporting | Pending |
+| TXN-01 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
+| TXN-02 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
+| TXN-03 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
+| TXN-05 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
+| TXN-06 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
+| INCOME-01 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
+| INCOME-02 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
 | NOTIF-01 | Phase 5: Notification Dispatcher Skeleton | Pending |
 | NOTIF-02 | Phase 5: Notification Dispatcher Skeleton | Pending |
 | NOTIF-03 | Phase 5: Notification Dispatcher Skeleton | Pending |

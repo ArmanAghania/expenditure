@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiFetch } from "./client";
+import { apiFetch, apiMutationError } from "./client";
 
 export type CategoryType = "expense" | "income";
 
@@ -93,7 +93,10 @@ export function useDeleteCategory() {
       const res = await apiFetch(`${CATEGORIES_PATH}${id}/`, {
         method: "DELETE",
       });
-      if (!res.ok) throw new Error("Failed to delete category");
+      // Pitfall 1's frontend half: ledger rows PROTECT their category, so the
+      // backend answers 409 {"detail": "in_use"} -- surface the status (via
+      // the shared ApiMutationError shape) so the page can branch on it.
+      if (!res.ok) throw await apiMutationError("Failed to delete category", res);
     },
     onSuccess: () => {
       invalidateBothCategoryLists(queryClient);

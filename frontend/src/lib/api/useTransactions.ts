@@ -5,7 +5,11 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { apiFetch } from "./client";
+import { apiFetch, apiMutationError } from "./client";
+
+// Re-exported so existing consumers (AddTransactionDialog) keep importing the
+// error shape from the hook module they already depend on.
+export type { ApiMutationError } from "./client";
 
 export type TransactionKind = "expense" | "income" | "transfer";
 
@@ -90,19 +94,6 @@ export function toQueryString(filters: TransactionFilters): string {
     params.set(key, String(value));
   }
   return params.toString();
-}
-
-// Mutation failures carry the response status + parsed body so consumers
-// (AddTransactionDialog) can map machine-readable backend codes -- e.g. the
-// transfer endpoint's "same_account"/"currency_mismatch" 400s -- to
-// field-level copy instead of only the generic error snackbar.
-export type ApiMutationError = Error & { status?: number; body?: unknown };
-
-async function apiMutationError(message: string, res: Response): Promise<ApiMutationError> {
-  const err = new Error(message) as ApiMutationError;
-  err.status = res.status;
-  err.body = await res.json().catch(() => null);
-  return err;
 }
 
 // Pitfall 8: every transaction/transfer mutation changed account balances, so

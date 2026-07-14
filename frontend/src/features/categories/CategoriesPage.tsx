@@ -17,6 +17,7 @@ import {
   type Category,
   type CategoryType,
 } from "../../lib/api/useCategories";
+import type { ApiMutationError } from "../../lib/api/client";
 
 type CategoryFormValues = {
   name: string;
@@ -28,7 +29,7 @@ type DialogState = {
   editing: Category | null;
 };
 
-type SnackbarKind = "saved" | "saveError" | "deleted" | "deleteError";
+type SnackbarKind = "saved" | "saveError" | "deleted" | "deleteError" | "deleteInUse";
 type SnackbarState = { open: boolean; kind: SnackbarKind };
 
 type DeleteDialogState = {
@@ -116,9 +117,14 @@ export function CategoriesPage() {
       await deleteCategory.mutateAsync(category.id);
       closeDeleteDialog();
       setSnackbar({ open: true, kind: "deleted" });
-    } catch {
+    } catch (err) {
       closeDeleteDialog();
-      setSnackbar({ open: true, kind: "deleteError" });
+      // Pitfall 1 / UI-SPEC §4: an in-use category is PROTECTed by ledger
+      // rows -- the 409 gets its own explanatory copy (retrying won't help),
+      // any other failure keeps the generic delete error. We branch on the
+      // status code only; the response body is never rendered.
+      const status = (err as ApiMutationError).status;
+      setSnackbar({ open: true, kind: status === 409 ? "deleteInUse" : "deleteError" });
     }
   };
 
@@ -251,12 +257,20 @@ export function CategoriesPage() {
         return t("categories:deletedFeedback");
       case "deleteError":
         return t("categories:deleteErrorFeedback");
+      case "deleteInUse":
+        return t("categories:deleteInUseError");
     }
   };
 
   const feedback = (
     <Snackbar open={snackbar.open} autoHideDuration={4000} onClose={closeSnackbar}>
-      <Alert severity={snackbar.kind === "saveError" || snackbar.kind === "deleteError" ? "error" : "success"}>
+      <Alert
+        severity={
+          snackbar.kind === "saveError" || snackbar.kind === "deleteError" || snackbar.kind === "deleteInUse"
+            ? "error"
+            : "success"
+        }
+      >
         {snackbarMessage()}
       </Alert>
     </Snackbar>

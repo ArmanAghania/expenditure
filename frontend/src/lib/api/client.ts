@@ -1,5 +1,20 @@
 import { useAuthStore } from "../../auth/authStore";
 
+// Mutation failures carry the response status + parsed body so consumers can
+// map machine-readable backend codes -- e.g. the transfer endpoint's
+// "same_account"/"currency_mismatch" 400s or the category endpoint's 409
+// "in_use" -- to specific copy instead of only the generic error snackbar.
+// The rendered copy always comes from i18n keys keyed off the status/code;
+// the response body itself is never echoed into the UI.
+export type ApiMutationError = Error & { status?: number; body?: unknown };
+
+export async function apiMutationError(message: string, res: Response): Promise<ApiMutationError> {
+  const err = new Error(message) as ApiMutationError;
+  err.status = res.status;
+  err.body = await res.json().catch(() => null);
+  return err;
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   const res = await fetch("/api/auth/token/refresh/", {
     method: "POST",

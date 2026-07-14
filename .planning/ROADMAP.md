@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Infrastructure & Multi-Tenant Foundation** - Full Docker Compose stack runs cold-start clean; users can sign up, log in/out, reset password, with complete data isolation — completed 2026-07-11
 - [x] **Phase 2: Locale, Calendar & RTL Foundation** - Bilingual Persian/English UI with correct RTL/LTR rendering and Jalali/Gregorian calendar toggle, before feature UI is built — completed 2026-07-12
 - [x] **Phase 3: Accounts & Categories** - Users set up accounts (with currency) and the category structure everything else attaches to — completed 2026-07-13
-- [ ] **Phase 4: Transactions, Transfers, Income & Reporting** - Users record expenses/income/transfers/income sources and see spend-by-category reporting
+- [x] **Phase 4: Transactions, Transfers, Income & Reporting** - Users record expenses/income/transfers/income sources and see spend-by-category reporting — completed 2026-07-14
 - [ ] **Phase 5: Notification Dispatcher Skeleton** - One reusable in-app/email/Telegram notification pipeline that every later reminder feature plugs into
 - [ ] **Phase 6: Cheques & Recurring Bills/Installments** - Users track issued/received cheques and recurring bills/installments with due-date reminders
 - [ ] **Phase 7: Document Attachments & Receipt Storage** - Users attach receipt/document images to transactions and cheques, stored in self-hosted object storage
@@ -148,6 +148,8 @@ Cross-cutting constraints:
 - Every mutating handler: try/catch + Snackbar; archive-with-Undo (no delete) for IncomeSource per D-05 (04-07, 04-08, 04-09).
 **UI hint**: yes
 
+**Verification**: Passed 5/5 success criteria, 7/7 requirements — see `04-VERIFICATION.md`. Code review (Opus, 55 files): 0 critical, 1 warning (FilterBar committing invalid amount input into query state), fixed and independently re-verified — see `04-REVIEW.md`/`04-REVIEW-FIX.md`. Two cosmetic/unreachable INFO items logged-not-fixed. Full live real-Chrome E2E pass (11 steps) drove the complete user loop against the running stack — see `04-10-SUMMARY.md`.
+
 ### Phase 5: Notification Dispatcher Skeleton
 **Goal**: A single, reusable notification pipeline exists so every future reminder-producing feature only ever has to create an event.
 **Depends on**: Phase 1
@@ -247,7 +249,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 1. Infrastructure & Multi-Tenant Foundation | 8/8 | Complete | 2026-07-11 |
 | 2. Locale, Calendar & RTL Foundation | 7/7 | Complete | 2026-07-12 |
 | 3. Accounts & Categories | 6/6 | Complete | 2026-07-13 |
-| 4. Transactions, Transfers, Income & Reporting | 0/TBD | Not started | - |
+| 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 0/TBD | Not started | - |
 | 6. Cheques & Recurring Bills/Installments | 0/TBD | Not started | - |
 | 7. Document Attachments & Receipt Storage | 0/TBD | Not started | - |

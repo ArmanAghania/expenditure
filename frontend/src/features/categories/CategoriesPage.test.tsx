@@ -306,6 +306,38 @@ describe("CategoriesPage", () => {
     expect(deleteCall).toBeDefined();
   });
 
+  it("shows the specific in-use copy (not the generic delete error) when deleting an in-use category returns 409", async () => {
+    createMockApi([makeCategory({ id: 1, name: "Groceries", category_type: "expense" })]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const originalImpl = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (String(input) === "/api/categories/1/" && method === "DELETE") {
+        // Backend 409 contract (04-06): PROTECTed in-use category.
+        return new Response(JSON.stringify({ detail: "in_use" }), { status: 409 });
+      }
+      return originalImpl(input, init);
+    });
+    renderPage();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Groceries")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
+
+    // The exact UI-SPEC §4 contract copy -- and NOT the generic error.
+    expect(
+      await screen.findByText("This category is used by existing transactions and can't be deleted."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/couldn't delete this category/i)).not.toBeInTheDocument();
+
+    // Confirmation dialog closed, row intact (nothing was deleted).
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Groceries")).toBeInTheDocument();
+  });
+
   it("shows a 'Couldn't delete this category' error Snackbar and leaves the row intact on a failed delete", async () => {
     createMockApi([makeCategory({ id: 1, name: "Groceries", category_type: "expense" })]);
     const fetchMock = vi.mocked(globalThis.fetch);

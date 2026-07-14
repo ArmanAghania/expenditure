@@ -164,6 +164,22 @@ describe("useCategories", () => {
     );
   });
 
+  it("useDeleteCategory surfaces the HTTP status and parsed body on a 409 in_use rejection", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ detail: "in_use" }), { status: 409 }),
+    );
+
+    const { result } = renderHook(() => useDeleteCategory(), { wrapper: createWrapper() });
+
+    // Pitfall 1's frontend half: the page must be able to branch on 409, so
+    // the thrown error must carry the response status (not a bare Error).
+    await expect(
+      act(async () => {
+        await result.current.mutateAsync(1);
+      }),
+    ).rejects.toMatchObject({ status: 409, body: { detail: "in_use" } });
+  });
+
   it("a failed request surfaces the error instead of silently swallowing it", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 500 }));
 

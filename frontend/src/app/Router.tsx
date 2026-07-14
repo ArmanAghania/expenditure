@@ -6,6 +6,8 @@ import { SignupPage } from "../features/auth-shell/SignupPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { AccountsPage } from "../features/accounts/AccountsPage";
 import { CategoriesPage } from "../features/categories/CategoriesPage";
+import { TransactionsPage } from "../features/transactions/TransactionsPage";
+import { IncomeSourcesPage } from "../features/income-sources/IncomeSourcesPage";
 import { AppBar } from "./AppBar";
 
 export function AppRouter() {
@@ -27,6 +29,14 @@ export function AppRouter() {
         <Route
           path="/categories"
           element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/transactions"
+          element={<ProtectedRoute><TransactionsPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/income-sources"
+          element={<ProtectedRoute><IncomeSourcesPage /></ProtectedRoute>}
         />
       </Routes>
     </>

@@ -32,14 +32,19 @@ describe("AppBar", () => {
     expect(screen.getByLabelText(/open menu/i)).toBeInTheDocument();
   });
 
-  it("opening the nav menu shows Accounts, Categories, Settings, and Sign out menu items", async () => {
+  it("opening the nav menu shows all six items in the UI-SPEC §1 contract order", async () => {
     useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
     const user = userEvent.setup();
     renderAppBar();
     await user.click(screen.getByLabelText(/open menu/i));
-    expect(screen.getByRole("menuitem", { name: /accounts/i })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /categories/i })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /settings/i })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /sign out/i })).toBeInTheDocument();
+    const items = screen.getAllByRole("menuitem").map((el) => el.textContent);
+    expect(items).toEqual([
+      "Transactions",
+      "Accounts",
+      "Categories",
+      "Income sources",
+      "Settings",
+      "Sign out",
+    ]);
   });
 });

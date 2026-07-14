@@ -35,11 +35,17 @@ export function AppBar() {
                 <MenuIcon />
               </IconButton>
               <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/transactions"); }}>
+                  {t("transactionsMenuItem")}
+                </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/accounts"); }}>
                   {t("accountsMenuItem")}
                 </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/categories"); }}>
                   {t("categoriesMenuItem")}
+                </MenuItem>
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/income-sources"); }}>
+                  {t("incomeSourcesMenuItem")}
                 </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/settings"); }}>
                   {t("settingsMenuItem")}

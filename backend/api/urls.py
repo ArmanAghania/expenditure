@@ -12,6 +12,7 @@ from apps.accounting.viewsets import (
     TransferViewSet,
 )
 from apps.core.viewsets import ExampleOwnedRecordViewSet
+from apps.notifications.viewsets import NotificationViewSet
 from apps.users.views import UserSettingsView
 
 router = DefaultRouter()
@@ -25,7 +26,14 @@ router.register("categories", CategoryViewSet, basename="category")
 router.register("income-sources", IncomeSourceViewSet, basename="income-source")
 router.register("transactions", TransactionViewSet, basename="transaction")
 router.register("transfers", TransferViewSet, basename="transfer")
+router.register("notifications", NotificationViewSet, basename="notification")
 
-urlpatterns = router.urls + [
+# CAUTION: DRF's detail-route regex `[^/.]+` matches literal strings like
+# "preferences"/"telegram"/"test", so these literal notification sub-paths MUST be
+# listed BEFORE router.urls or `/api/notifications/preferences/` would resolve to
+# NotificationViewSet.retrieve(pk="preferences"). Router-generated @action routes
+# (unread-count, {pk}/mark-read) are safe — the router already orders list-routes
+# ahead of the greedy {pk} detail route.
+urlpatterns = [
     path("users/me/settings/", UserSettingsView.as_view(), name="user-settings"),
-]
+] + router.urls

@@ -1,24 +1,51 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter } from "react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "../i18n";
 import { LocaleProvider } from "../features/locale/LocaleProvider";
 import { useAuthStore } from "../auth/authStore";
 import { AppBar } from "./AppBar";
 
 function renderAppBar() {
+  // The bell mounts inside the authenticated fragment and immediately runs its
+  // unread-count + settings queries, so AppBar now needs a QueryClientProvider.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <I18nextProvider i18n={i18n}>
-      <LocaleProvider>
-        <MemoryRouter><AppBar /></MemoryRouter>
-      </LocaleProvider>
+      <QueryClientProvider client={queryClient}>
+        <LocaleProvider>
+          <MemoryRouter><AppBar /></MemoryRouter>
+        </LocaleProvider>
+      </QueryClientProvider>
     </I18nextProvider>,
   );
 }
 
 describe("AppBar", () => {
+  beforeEach(() => {
+    // Keep the bell's queries quiet so existing assertions stay stable: 0
+    // unread -> the badge is hidden and the bell label is the zero form.
+    vi.spyOn(globalThis, "fetch").mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/users/me/settings/")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ locale: "en", calendar_pref: "gregorian", default_currency: "IRR" }),
+            { status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(new Response(JSON.stringify({ count: 0 }), { status: 200 }));
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("shows only the language toggle when unauthenticated", () => {
     useAuthStore.setState({ accessToken: null, status: "unauthenticated" });
     renderAppBar();
@@ -26,10 +53,30 @@ describe("AppBar", () => {
     expect(screen.queryByLabelText(/open menu/i)).not.toBeInTheDocument();
   });
 
+  it("hides the notification bell when unauthenticated", () => {
+    useAuthStore.setState({ accessToken: null, status: "unauthenticated" });
+    renderAppBar();
+    expect(screen.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
+  });
+
   it("shows the hamburger nav menu icon when authenticated", () => {
     useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
     renderAppBar();
     expect(screen.getByLabelText(/open menu/i)).toBeInTheDocument();
+  });
+
+  it("shows the notification bell when authenticated", () => {
+    useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
+    renderAppBar();
+    expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument();
+  });
+
+  it("renders the bell before the hamburger within the authenticated fragment", () => {
+    useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
+    renderAppBar();
+    const buttons = screen.getAllByRole("button");
+    const names = buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names.indexOf("Notifications")).toBeLessThan(names.indexOf("Open menu"));
   });
 
   it("opening the nav menu shows all six items in the UI-SPEC §1 contract order", async () => {

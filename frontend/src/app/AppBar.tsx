@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useAuthStore } from "../auth/authStore";
 import { LanguageToggle } from "../features/locale/LanguageToggle";
+import { NotificationBell } from "../features/notifications/NotificationBell";
 
 export function AppBar() {
   const { t } = useTranslation("common");
@@ -27,6 +28,10 @@ export function AppBar() {
           <LanguageToggle />
           {status === "authenticated" && (
             <>
+              {/* Bell FIRST inside the authenticated fragment -> final DOM order
+                  LanguageToggle -> bell -> hamburger; flex + the RTL plugin
+                  mirror the visual order automatically (UI-SPEC §RTL). */}
+              <NotificationBell />
               <IconButton
                 aria-label={t("settingsMenuLabel")}
                 onClick={(e) => setAnchorEl(e.currentTarget)}

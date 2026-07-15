@@ -40,6 +40,8 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.users",
     "apps.accounting",
+    "apps.notifications",  # LOAD-BEARING name: CELERY_TASK_ROUTES below already routes
+    # "apps.notifications.tasks.*" to the notifications queue (Phase 5, Plan 05-01).
 ]
 
 MIDDLEWARE = [
@@ -212,6 +214,18 @@ CELERY_TASK_ROUTES = {
     "apps.notifications.tasks.*": {"queue": "notifications"},
     "apps.assets.tasks.*": {"queue": "pricing"},
 }
+
+# --- Telegram bot (Phase 5 notifications: D-01/D-03, RESEARCH Pattern 6) ---
+# Both read from env with empty-string defaults so the deployment degrades gracefully
+# when unset: the Telegram channel logs `not_configured` and every other channel is
+# unaffected. TELEGRAM_BOT_TOKEN is a secret -- never committed, never logged (RESEARCH
+# Pitfall 5); token interpolation is confined to apps/notifications/telegram.py (05-03).
+# TELEGRAM_BOT_USERNAME builds the t.me/<username>?start=<code> deep link with no
+# request-path API call. CELERY_BEAT_SCHEDULE (the 30s poll task) is deliberately NOT
+# declared here -- it lands in Plan 05-05 alongside the task it references, so beat does
+# not fire an unregistered task every 30s in the interim.
+TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
+TELEGRAM_BOT_USERNAME = env("TELEGRAM_BOT_USERNAME", default="")
 
 # --- Email (D-07: Mailpit in dev, D-08: env-var-driven real SMTP in prod) ---
 # Fully env-var-driven so Mailpit (dev) and a real SMTP provider (prod, provider

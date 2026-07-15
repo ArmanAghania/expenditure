@@ -101,6 +101,12 @@ None for this plan. The documented `TELEGRAM_BOT_TOKEN` / `TELEGRAM_BOT_USERNAME
 - httpx is available in the runtime images the TelegramClient (later plan) will import.
 - No blockers.
 
+## Self-Check: PASSED
+
+- All 4 modified files present on disk; SUMMARY present.
+- Task 1 commit `e8d267d` present in git history.
+- `.planning/STATE.md` and `.planning/ROADMAP.md` deliberately untouched (orchestrator owns those).
+
 ---
 *Phase: 05-notification-dispatcher-skeleton*
 *Completed: 2026-07-15*

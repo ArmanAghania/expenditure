@@ -12,7 +12,13 @@ from apps.accounting.viewsets import (
     TransferViewSet,
 )
 from apps.core.viewsets import ExampleOwnedRecordViewSet
-from apps.notifications.views import NotificationPreferenceView
+from apps.notifications.views import (
+    NotificationPreferenceView,
+    TelegramLinkCodeView,
+    TelegramStatusView,
+    TelegramUnlinkView,
+    TestNotificationView,
+)
 from apps.notifications.viewsets import NotificationViewSet
 from apps.users.views import UserSettingsView
 
@@ -42,4 +48,20 @@ urlpatterns = [
         NotificationPreferenceView.as_view(),
         name="notification-preferences",
     ),
+    path(
+        "notifications/telegram/",
+        TelegramStatusView.as_view(),
+        name="telegram-status",
+    ),
+    path(
+        "notifications/telegram/link-code/",
+        TelegramLinkCodeView.as_view(),
+        name="telegram-link-code",
+    ),
+    path(
+        "notifications/telegram/unlink/",
+        TelegramUnlinkView.as_view(),
+        name="telegram-unlink",
+    ),
+    path("notifications/test/", TestNotificationView.as_view(), name="notification-test"),
 ] + router.urls

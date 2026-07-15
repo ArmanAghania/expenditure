@@ -58,6 +58,34 @@ LINKS: dict[str, str | None] = {
     "test": None,
 }
 
+# Telegram bot replies (Plan 05-05 poll task), VERBATIM from 05-UI-SPEC.md's Copywriting
+# Contract [backend] bot-reply rows. `link_success` is sent in the linked owner's locale
+# (we now know who they are). `bare_start` and `invalid_code` fire before any account is
+# linked (locale unknown), so per the UI-SPEC they are BILINGUAL: the English line then
+# the Persian line joined in one message.
+BOT_REPLIES: dict[str, object] = {
+    "link_success": {
+        "en": (
+            "Your Telegram is now linked to Expenditure. "
+            "You'll receive your notifications here."
+        ),
+        "fa": (
+            "تلگرام شما به Expenditure متصل شد. "
+            "اعلان‌های خود را اینجا دریافت خواهید کرد."
+        ),
+    },
+    "bare_start": (
+        "To link your account, open Settings in Expenditure and tap Connect Telegram.\n"
+        "برای اتصال حساب خود، در Expenditure به تنظیمات بروید و روی «اتصال تلگرام» بزنید."
+    ),
+    "invalid_code": (
+        "This link has expired or was already used. Open Settings in Expenditure and "
+        "tap Connect Telegram to get a new one.\n"
+        "این پیوند منقضی شده یا قبلاً استفاده شده است. در Expenditure به تنظیمات بروید و "
+        "روی «اتصال تلگرام» بزنید تا پیوند جدیدی دریافت کنید."
+    ),
+}
+
 
 def render_message(event, locale: str) -> RenderedMessage:
     """Render ``event``'s copy in ``locale``.

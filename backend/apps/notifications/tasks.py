@@ -9,7 +9,9 @@ Two tasks make the Event -> Dispatcher -> Channel architecture real:
   client input; ownership is re-derived from the row (the OwnedModel task convention —
   "a Celery task must re-derive ownership from the row, never trust a passed-in owner").
 
-- ``poll_telegram_updates`` (Task 2) — the single beat-scheduled getUpdates consumer.
+- ``poll_telegram_updates`` (Task 2) — the single beat-scheduled getUpdates consumer
+  that links ``/start <code>`` messages to accounts (RESEARCH Pattern 3). Never add a
+  second poller.
 
 Both route to the ``notifications`` queue via CELERY_TASK_ROUTES (the app name is
 load-bearing). SECURITY logging discipline (RESEARCH Pitfall 5 / T-05-17): only
@@ -18,13 +20,29 @@ the token, never a client repr.
 """
 import logging
 
+import httpx
 from celery import shared_task
+from django.conf import settings
+from django.core.cache import cache
+from django.utils import timezone
 
 from .channels import CHANNELS
-from .messages import render_message
-from .models import NotificationDeliveryLog, NotificationEvent
+from .messages import BOT_REPLIES, render_message
+from .models import (
+    NotificationDeliveryLog,
+    NotificationEvent,
+    TelegramBotState,
+    TelegramLinkCode,
+)
+from .telegram import telegram_client
 
 logger = logging.getLogger(__name__)
+
+# One-poller cache lock (RESEARCH Pattern 3 / Pitfall 4): a concurrent getUpdates would
+# make Telegram return 409 and silently steal updates. cache.add is an atomic SETNX on
+# the existing Valkey cache.
+LOCK_KEY = "notifications:telegram-poll-lock"
+_BOTNAME_CHECK_KEY = "notifications:botname-checked"
 
 
 def _log_once(event, channel, status, detail=""):
@@ -78,3 +96,104 @@ def dispatch_notification(self, event_id):
 
     if any_transient_failure:
         raise self.retry()
+
+
+def claim_link_code(code: str, chat_id: str):
+    """Atomic single-use claim (RESEARCH Don't-Hand-Roll row 2 / threat T-05-14).
+
+    One conditional UPDATE claims an unused, unexpired code; ``queryset.update()``
+    returns the row count, so a race between two ``/start <code>`` messages resolves to
+    exactly one winner without ``select_for_update`` ceremony. Returns the claimed
+    TelegramLinkCode, or None when the code is invalid / expired / already used.
+    """
+    claimed = TelegramLinkCode.objects.filter(
+        code=code, used_at__isnull=True, expires_at__gt=timezone.now()
+    ).update(used_at=timezone.now(), claimed_chat_id=chat_id)
+    return TelegramLinkCode.objects.get(code=code) if claimed == 1 else None
+
+
+def handle_update(update: dict, client) -> None:
+    """Process one getUpdates result. Only private-chat ``/start`` messages matter
+    (RESEARCH Pattern 3): a bare ``/start`` gets the help reply; ``/start <code>``
+    atomically claims the link code and, on success, sets ``UserSettings.telegram_chat_id``
+    and replies with the link-success copy in the owner's locale. chat_id is set ONLY
+    after a successful claim (threat T-05-15). Bilingual replies are used for the two
+    locale-unknown cases (no linked account yet to read a locale from)."""
+    message = update.get("message") or {}
+    chat = message.get("chat") or {}
+    text = (message.get("text") or "").strip()
+    if chat.get("type") != "private" or not text.startswith("/start"):
+        return
+
+    chat_id = str(chat["id"])
+    parts = text.split(maxsplit=1)
+    payload = parts[1].strip() if len(parts) > 1 else ""
+    if not payload:
+        client.send_message(chat_id, BOT_REPLIES["bare_start"])
+        return
+
+    link_code = claim_link_code(payload, chat_id)
+    if link_code is None:
+        client.send_message(chat_id, BOT_REPLIES["invalid_code"])
+        return
+
+    settings_row = link_code.owner.settings
+    settings_row.telegram_chat_id = chat_id
+    settings_row.save(update_fields=["telegram_chat_id"])
+    locale = settings_row.locale if settings_row.locale in ("en", "fa") else "en"
+    client.send_message(chat_id, BOT_REPLIES["link_success"][locale])
+
+
+def _check_bot_username_once(client) -> None:
+    """Cheap once-a-day getMe sanity check (RESEARCH Pattern 6): warn — never fail the
+    poll — if the running bot's username differs from the configured deep-link username.
+    Logs only the mismatch, never the token/URL."""
+    if not settings.TELEGRAM_BOT_USERNAME:
+        return
+    if not cache.add(_BOTNAME_CHECK_KEY, 1, timeout=86400):
+        return
+    try:
+        payload = client.get_me()
+    except httpx.HTTPError as exc:
+        logger.warning("telegram getMe unreachable: %s", type(exc).__name__)
+        return
+    actual = (payload.get("result") or {}).get("username")
+    if actual and actual != settings.TELEGRAM_BOT_USERNAME:
+        logger.warning(
+            "telegram bot username mismatch: configured=%s actual=%s",
+            settings.TELEGRAM_BOT_USERNAME,
+            actual,
+        )
+
+
+@shared_task
+def poll_telegram_updates():
+    """D-02 beat-scheduled short poll (RESEARCH Pattern 3). The ONLY getUpdates consumer
+    in the system — never add a second poller (Pitfall 4). Degrades gracefully with no
+    token; a cache lock prevents overlap (409); the offset is persisted AFTER processing
+    (Pitfall 6) and the lock is always released in ``finally``."""
+    if not settings.TELEGRAM_BOT_TOKEN:
+        return "not_configured"
+    if not cache.add(LOCK_KEY, "1", timeout=60):
+        return "locked"  # another poll in flight — prevents Telegram 409 (Pitfall 4)
+    try:
+        state = TelegramBotState.load()
+        client = telegram_client()
+        try:
+            payload = client.get_updates(offset=state.next_offset())
+        except httpx.HTTPError as exc:
+            logger.warning("telegram poll unreachable: %s", type(exc).__name__)
+            return "unreachable"
+        if not payload.get("ok"):
+            logger.warning("telegram poll error_code=%s", payload.get("error_code"))
+            return f"error:{payload.get('error_code')}"
+        _check_bot_username_once(client)
+        max_id = None
+        for update in payload["result"]:
+            handle_update(update, client)
+            max_id = update["update_id"]
+        if max_id is not None:
+            state.set_last_update_id(max_id)  # persist AFTER processing (Pitfall 6)
+        return f"processed:{len(payload['result'])}"
+    finally:
+        cache.delete(LOCK_KEY)

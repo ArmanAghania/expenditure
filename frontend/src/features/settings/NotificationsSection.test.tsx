@@ -44,6 +44,7 @@ function createMockFetch(state: MockState) {
 
 function Harness({ formDirty = false, defaults }: { formDirty?: boolean; defaults?: Partial<SettingsFormValues> }) {
   const { control } = useForm<SettingsFormValues>({
+    mode: "onChange",
     defaultValues: {
       calendar_pref: "jalali",
       default_currency: "IRR",
@@ -106,9 +107,9 @@ describe("NotificationsSection", () => {
 
   it("renders three channel toggles (In-app, Email, Telegram)", async () => {
     renderSection();
-    expect(await screen.findByRole("checkbox", { name: /in-app/i })).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: /email/i })).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: /telegram/i })).toBeInTheDocument();
+    expect(await screen.findByRole("switch", { name: /in-app/i })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /email/i })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /telegram/i })).toBeInTheDocument();
   });
 
   it("normalizes Persian digits in the lead-time field", async () => {
@@ -131,7 +132,7 @@ describe("NotificationsSection", () => {
 
   it("not-configured: Telegram switch + Connect disabled, caption shown, no chip", async () => {
     renderSection({ telegram: { configured: false, linked: false } });
-    await waitFor(() => expect(screen.getByRole("checkbox", { name: /telegram/i })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("switch", { name: /telegram/i })).toBeDisabled());
     expect(screen.getByRole("button", { name: /connect telegram/i })).toBeDisabled();
     expect(screen.getByText(/aren't set up on this server/i)).toBeInTheDocument();
     expect(screen.queryByText("Not linked")).not.toBeInTheDocument();
@@ -161,7 +162,10 @@ describe("NotificationsSection", () => {
     vi.spyOn(window, "open").mockReturnValue(null);
     const { queryClient, state } = renderSection({ telegram: { configured: true, linked: false } });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /connect telegram/i }));
+    await screen.findByText("Not linked");
+    const connect = screen.getByRole("button", { name: /connect telegram/i });
+    expect(connect).toBeEnabled();
+    await user.click(connect);
     await screen.findByText(/waiting for you to tap start/i);
 
     // Simulate the 5s poll landing after the user tapped Start in Telegram.

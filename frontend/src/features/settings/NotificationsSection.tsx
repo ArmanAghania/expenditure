@@ -33,7 +33,7 @@ import type { ApiMutationError } from "../../lib/api/client";
 // actions that live OUTSIDE the form and never trip its dirty state.
 export type SettingsFormValues = {
   calendar_pref: "jalali" | "gregorian";
-  default_currency: string;
+  default_currency: "IRR" | "USD" | "EUR" | "XAU";
   in_app_enabled: boolean;
   email_enabled: boolean;
   telegram_enabled: boolean;

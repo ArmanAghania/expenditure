@@ -527,19 +527,12 @@ export function useUnreadNotificationCount() {
 | A4 | `celery -A config inspect active_queues` is the right live check that the worker consumes the notifications queue | Pitfall 3 | Trivial — executor verifies command live; alternative checks exist (worker startup banner lists queues). |
 | A5 | Rendering message copy per-user-locale from a Python-side en/fa string registry (rather than Django i18n/gettext) is the appropriate weight for 1-2 event types | Pattern 1, structure | Low — swap to gettext later without changing the dispatcher contract; copy itself comes from the UI-SPEC copywriting contract either way. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Bell placement & dropdown UX details (RTL mirroring, empty state, mark-all-read?)**
-   - What we know: D-04 fixes bell-in-AppBar + badge + dropdown + click-to-read, authenticated only; AppBar currently renders `LanguageToggle` then hamburger menu.
-   - What's unclear: exact slot order and dropdown affordances (mark-all-read button? "showing latest 10" footer?).
-   - Recommendation: resolve in this phase's UI-SPEC step (the established Phase 2-4 process), not in plans directly; default to bell between LanguageToggle and menu, latest 10, per-item mark-read only (smallest D-04-compliant surface).
-2. **Does the live bot token's bot have a prior webhook set?**
-   - What we know: `getUpdates` fails while a webhook is set (official docs). A fresh @BotFather bot has none.
-   - What's unclear: user's actual bot state at live-verification time.
-   - Recommendation: the live-verification plan step includes a one-time `getWebhookInfo`/`deleteWebhook` check via curl before the E2E; not product code.
-3. **`NotificationEvent.dedupe_key` enforcement level this phase**
-   - What we know: field is architecture-specified; real semantics matter in Phase 6 when scans re-fire; Claude's-discretion item.
-   - Recommendation: nullable `CharField` + conditional `UniqueConstraint(fields=["owner", "dedupe_key"], condition=Q(dedupe_key__isnull=False))`; producers may pass null (the test button always does — every click must fire). Phase 6 defines key construction.
+1. **Bell placement & dropdown UX details** — **RESOLVED in the approved 05-UI-SPEC.md §1** (checker 6/6): bell between `LanguageToggle` and the hamburger (auto-mirrors under RTL), latest 10, per-item mark-read only, no mark-all — exactly the recommended smallest D-04-compliant surface.
+   - What we knew: D-04 fixes bell-in-AppBar + badge + dropdown + click-to-read, authenticated only.
+2. **Does the live bot token's bot have a prior webhook set?** — **RESOLVED: handled operationally in Plan 05-09 Task 1 step 4** — one-time `getWebhookInfo`/`deleteWebhook` check before the live E2E; not product code, exactly as recommended.
+3. **`NotificationEvent.dedupe_key` enforcement level this phase** — **RESOLVED: adopted verbatim in Plan 05-01** — nullable `CharField` + conditional `UniqueConstraint(fields=["owner", "dedupe_key"], condition=Q(dedupe_key__isnull=False))`; the test button always passes null (every click fires). Phase 6 defines key construction.
 
 ## Environment Availability
 

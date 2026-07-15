@@ -12,6 +12,7 @@ from apps.accounting.viewsets import (
     TransferViewSet,
 )
 from apps.core.viewsets import ExampleOwnedRecordViewSet
+from apps.notifications.views import NotificationPreferenceView
 from apps.notifications.viewsets import NotificationViewSet
 from apps.users.views import UserSettingsView
 
@@ -36,4 +37,9 @@ router.register("notifications", NotificationViewSet, basename="notification")
 # ahead of the greedy {pk} detail route.
 urlpatterns = [
     path("users/me/settings/", UserSettingsView.as_view(), name="user-settings"),
+    path(
+        "notifications/preferences/",
+        NotificationPreferenceView.as_view(),
+        name="notification-preferences",
+    ),
 ] + router.urls

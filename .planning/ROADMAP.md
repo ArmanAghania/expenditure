@@ -159,7 +159,32 @@ Cross-cutting constraints:
   2. User receives an email notification for the same event.
   3. User receives a Telegram bot notification for the same event.
   4. User can configure notification preferences (which channels, how much lead time), and preferences take effect on the next generated event.
-**Plans**: TBD
+**Plans**: 9 plans (4 waves)
+Plans:
+
+**Wave 1**
+- [ ] 05-01-PLAN.md — Backend: apps.notifications skeleton, 6 models, preference auto-create signal + backfill, admin
+- [ ] 05-02-PLAN.md — Infra: celery-worker -Q queue fix (live-verified) + httpx promotion to base.txt + .env docs
+- [ ] 05-06-PLAN.md — Frontend: notifications i18n namespace + useNotifications/useNotificationPreferences hooks
+
+**Wave 2** *(depends on Wave 1)*
+- [ ] 05-03-PLAN.md — Backend: TelegramClient (raw sync httpx) + en/fa message registry + 3 channel adapters
+- [ ] 05-04-PLAN.md — Backend: notifications/preferences/telegram-linking/test-send API surface
+- [ ] 05-07-PLAN.md — Frontend: relativeTime util + NotificationBell (badge/dropdown) + AppBar insertion
+- [ ] 05-08-PLAN.md — Frontend: Settings NotificationsSection (toggles, lead time, Connect Telegram, test button)
+
+**Wave 3** *(depends on 05-03)*
+- [ ] 05-05-PLAN.md — Backend: idempotent dispatch task + on_commit signal + Telegram polling task + beat schedule + live queue round-trip
+
+**Wave 4** *(depends on all — final wire, NOT autonomous)*
+- [ ] 05-09-PLAN.md — Live three-channel E2E (real Chrome + Mailpit + REAL Telegram bot; human-action tap-Start + human-verify device-receipt checkpoints; bot-token gate) + REQUIREMENTS.md completion
+
+Cross-cutting constraints:
+- Producers only ever create a NotificationEvent — views/models never call channel code; all external I/O (Telegram, SMTP) lives in Celery tasks only (05-03, 05-04, 05-05).
+- Dispatch is queued via transaction.on_commit and is idempotent per channel via DeliveryLog status checks before any retry — no double-sends (05-05).
+- The Telegram bot token is confined to telegram.py, never logged, never committed; chat_id is never client-writable — linking happens only via the server-side atomic one-time-code claim (05-03, 05-04, 05-05).
+- Single poller enforced by cache lock with short-poll timeout=0; getUpdates offset persisted only after processing (05-05).
+- NOTIF-01..04 flip in REQUIREMENTS.md only after the full live three-channel pass (05-09).
 
 ### Phase 6: Cheques & Recurring Bills/Installments
 **Goal**: Users can track Iranian post-dated cheques and recurring bills/installments end-to-end, with reminders flowing through the shared notification pipeline.

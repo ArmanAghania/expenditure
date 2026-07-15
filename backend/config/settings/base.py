@@ -221,11 +221,20 @@ CELERY_TASK_ROUTES = {
 # unaffected. TELEGRAM_BOT_TOKEN is a secret -- never committed, never logged (RESEARCH
 # Pitfall 5); token interpolation is confined to apps/notifications/telegram.py (05-03).
 # TELEGRAM_BOT_USERNAME builds the t.me/<username>?start=<code> deep link with no
-# request-path API call. CELERY_BEAT_SCHEDULE (the 30s poll task) is deliberately NOT
-# declared here -- it lands in Plan 05-05 alongside the task it references, so beat does
-# not fire an unregistered task every 30s in the interim.
+# request-path API call.
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 TELEGRAM_BOT_USERNAME = env("TELEGRAM_BOT_USERNAME", default="")
+
+# D-02: poll Telegram getUpdates every 30s (Plan 05-05). DatabaseScheduler syncs this
+# entry into a PeriodicTask DB row on beat startup, tunable in admin afterward. Pitfall 8:
+# the entry name `poll-telegram-updates` is STABLE -- entries removed from this dict are
+# NOT auto-deleted from the DB and must be dropped explicitly (admin/migration).
+CELERY_BEAT_SCHEDULE = {
+    "poll-telegram-updates": {
+        "task": "apps.notifications.tasks.poll_telegram_updates",
+        "schedule": 30.0,  # seconds
+    },
+}
 
 # --- Email (D-07: Mailpit in dev, D-08: env-var-driven real SMTP in prod) ---
 # Fully env-var-driven so Mailpit (dev) and a real SMTP provider (prod, provider

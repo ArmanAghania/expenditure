@@ -14,3 +14,8 @@ argon2-cffi==25.1.0
 django-environ==0.14.0
 redis==5.2.1
 jdatetime==5.3.0
+# Sync HTTP client for the Telegram Bot API (getMe/sendMessage/getUpdates).
+# Promoted from dev.txt to base so it's baked into the celery-worker/celery-beat
+# production images (Phase 5): PTB v20+/aiogram are asyncio-only — the wrong shape
+# for Celery's synchronous prefork workers, so a raw sync httpx.Client is the fit.
+httpx==0.28.1

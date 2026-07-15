@@ -87,7 +87,13 @@ services:
 
   celery-worker:
     build: { context: ./backend }
-    command: ["celery", "-A", "config", "worker", "-l", "info"]
+    # -Q celery,notifications: CELERY_TASK_ROUTES already routes
+    # apps.notifications.tasks.* to the `notifications` queue (base.py). Without
+    # consuming it here the worker would take only the default `celery` queue and
+    # every dispatch task would enqueue successfully yet never run — silent total
+    # failure (05-RESEARCH Pitfall 3). Verify live: celery -A config inspect
+    # active_queues must list BOTH queues.
+    command: ["celery", "-A", "config", "worker", "-l", "info", "-Q", "celery,notifications"]
     env_file: .env
     depends_on:
       db: { condition: service_healthy }

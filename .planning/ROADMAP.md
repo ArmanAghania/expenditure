@@ -205,7 +205,7 @@ Plans:
 - [x] 06-01-PLAN.md — Backend foundation: django-fsm-2 dep + apps.cheques/apps.recurring in INSTALLED_APPS + Asia/Tehran CELERY_TIMEZONE + beat entries + the 7 notification event-type templates with body interpolation (crash gate closed first)
 
 **Wave 2** *(depends on 06-01)*
-- [ ] 06-02-PLAN.md — Cheques app: Cheque model + 4-state FSM (django-fsm-2) + cash_cheque atomic service + per-transition @action → 409
+- [x] 06-02-PLAN.md — Cheques app: Cheque model + 4-state FSM (django-fsm-2) + cash_cheque atomic service + per-transition @action → 409
 - [ ] 06-03-PLAN.md — Recurring app: RecurringItem + Occurrence models + pay_occurrence atomic service + CRUD
 
 **Wave 3** *(depends on Wave 2)*
@@ -312,7 +312,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 3. Accounts & Categories | 6/6 | Complete | 2026-07-13 |
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
-| 6. Cheques & Recurring Bills/Installments | 1/12 | In progress | - |
+| 6. Cheques & Recurring Bills/Installments | 2/12 | In progress | - |
 | 7. Document Attachments & Receipt Storage | 0/TBD | Not started | - |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |

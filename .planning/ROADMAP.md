@@ -213,7 +213,7 @@ Plans:
 - [x] 06-05-PLAN.md — Recurring tasks: Jalali-month cadence + materialize occurrences + escalating dispatch_due_reminders (Tehran boundary, dedupe, {due} context key)
 
 **Wave 4** *(depends on Wave 3)*
-- [ ] 06-06-PLAN.md — Frontend: 3 i18n namespaces (en+fa) + nav labels
+- [x] 06-06-PLAN.md — Frontend: 3 i18n namespaces (en+fa) + nav labels
 - [ ] 06-07-PLAN.md — Frontend: typed hooks (useCheques/useRecurring/useUpcoming) + ledger invalidation + 409 typing
 
 **Wave 5** *(depends on 06-06/06-07)*
@@ -312,7 +312,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 3. Accounts & Categories | 6/6 | Complete | 2026-07-13 |
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
-| 6. Cheques & Recurring Bills/Installments | 5/12 | In progress | - |
+| 6. Cheques & Recurring Bills/Installments | 6/12 | In progress | - |
 | 7. Document Attachments & Receipt Storage | 0/TBD | Not started | - |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |

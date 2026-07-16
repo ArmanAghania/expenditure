@@ -222,7 +222,7 @@ Plans:
 **Wave 6** *(depends on 06-08)*
 - [x] 06-09-PLAN.md — Frontend: Cheques screen (issued/received Tabs, status chips, Cash/Bounce/Cancel)
 - [x] 06-10-PLAN.md — Frontend: Recurring screen (Accordion occurrences, installment progress, Mark paid)
-- [ ] 06-11-PLAN.md — Frontend: combined Upcoming/Due dashboard (Expected strip + overdue/upcoming)
+- [x] 06-11-PLAN.md — Frontend: combined Upcoming/Due dashboard (Expected strip + overdue/upcoming)
 
 **Wave 7** *(depends on Wave 6, final wire — includes live E2E)*
 - [ ] 06-12-PLAN.md — Router/AppBar wiring + live real-Chrome E2E + REQUIREMENTS.md completion
@@ -312,7 +312,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 3. Accounts & Categories | 6/6 | Complete | 2026-07-13 |
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
-| 6. Cheques & Recurring Bills/Installments | 10/12 | In progress | - |
+| 6. Cheques & Recurring Bills/Installments | 11/12 | In progress | - |
 | 7. Document Attachments & Receipt Storage | 0/TBD | Not started | - |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |

@@ -11,6 +11,7 @@ from apps.accounting.viewsets import (
     TransactionViewSet,
     TransferViewSet,
 )
+from apps.cheques.viewsets import ChequeViewSet
 from apps.core.viewsets import ExampleOwnedRecordViewSet
 from apps.notifications.views import (
     NotificationPreferenceView,
@@ -20,6 +21,8 @@ from apps.notifications.views import (
     TestNotificationView,
 )
 from apps.notifications.viewsets import NotificationViewSet
+from apps.recurring.upcoming import UpcomingView
+from apps.recurring.viewsets import OccurrenceViewSet, RecurringItemViewSet
 from apps.users.views import UserSettingsView
 
 router = DefaultRouter()
@@ -34,6 +37,9 @@ router.register("income-sources", IncomeSourceViewSet, basename="income-source")
 router.register("transactions", TransactionViewSet, basename="transaction")
 router.register("transfers", TransferViewSet, basename="transfer")
 router.register("notifications", NotificationViewSet, basename="notification")
+router.register("cheques", ChequeViewSet, basename="cheque")
+router.register("recurring-items", RecurringItemViewSet, basename="recurring-item")
+router.register("occurrences", OccurrenceViewSet, basename="occurrence")
 
 # CAUTION: DRF's detail-route regex `[^/.]+` matches literal strings like
 # "preferences"/"telegram"/"test", so these literal notification sub-paths MUST be
@@ -64,4 +70,7 @@ urlpatterns = [
         name="telegram-unlink",
     ),
     path("notifications/test/", TestNotificationView.as_view(), name="notification-test"),
+    # upcoming/ is a literal path; keep it before router.urls by convention (it
+    # is not shadowed by any {pk} detail route, but the ordering rule is uniform).
+    path("upcoming/", UpcomingView.as_view(), name="upcoming"),
 ] + router.urls

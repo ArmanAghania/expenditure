@@ -190,7 +190,18 @@ def poll_telegram_updates():
         _check_bot_username_once(client)
         max_id = None
         for update in payload["result"]:
-            handle_update(update, client)
+            # Per-update isolation (Pitfall 6 / REVIEW WR-01): a failing reply or a
+            # malformed update must NOT abort the batch or drop the offset — otherwise the
+            # whole batch is re-polled and already-answered /start messages get a DUPLICATE
+            # reply (the two stateless replies are not idempotent). Advance max_id even on
+            # failure: re-sending a failed reply on the next beat is the very duplication
+            # being avoided (the single-use link-code claim already protects link_success).
+            try:
+                handle_update(update, client)
+            except httpx.HTTPError as exc:
+                logger.warning("telegram reply unreachable: %s", type(exc).__name__)
+            except Exception as exc:  # noqa: BLE001 — one bad update must not drop the batch
+                logger.warning("telegram update skipped: %s", type(exc).__name__)
             max_id = update["update_id"]
         if max_id is not None:
             state.set_last_update_id(max_id)  # persist AFTER processing (Pitfall 6)

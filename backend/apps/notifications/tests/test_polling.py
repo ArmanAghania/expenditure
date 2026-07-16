@@ -13,6 +13,7 @@ never the real network. conftest's autouse ``_clear_cache`` isolates the poll lo
 """
 from datetime import timedelta
 
+import httpx
 import pytest
 from django.core.cache import cache
 from django.utils import timezone
@@ -203,15 +204,72 @@ class TestOffsetAndErrors:
         assert result == "error:409"
         assert cache.get(LOCK_KEY) is None  # released in finally
 
-    def test_lock_released_on_exception(self, settings, monkeypatch):
+    def test_reply_failure_does_not_abort_batch_or_lose_offset(
+        self, settings, monkeypatch
+    ):
+        """REVIEW WR-01: a reply that raises mid-batch must NOT abort the poll or drop the
+        offset. The task degrades gracefully (no propagated exception), still releases the
+        lock, and persists the offset so the failing update is NOT re-polled/re-replied."""
         settings.TELEGRAM_BOT_TOKEN = "T"
         stub = _StubClient(
             updates_payload={"ok": True, "result": [_start_update(1, 1, None)]},
-            send_exc=RuntimeError("boom"),
+            send_exc=httpx.ConnectError("boom"),
         )
         _patch_client(monkeypatch, stub)
 
-        with pytest.raises(RuntimeError):
-            poll_telegram_updates()
+        # No exception propagates now — the batch is processed to completion.
+        result = poll_telegram_updates()
 
-        assert cache.get(LOCK_KEY) is None
+        assert result == "processed:1"
+        assert cache.get(LOCK_KEY) is None  # lock still released in finally
+        state = TelegramBotState.load()
+        assert state.last_update_id == 1  # offset advanced past the failed update
+        assert state.next_offset() == 2
+
+    def test_mid_batch_failure_does_not_re_reply_processed_update(
+        self, settings, monkeypatch
+    ):
+        """REVIEW WR-01: if the first update's reply fails but the second succeeds, the
+        offset advances past BOTH so the already-processed first update is never re-polled
+        and never gets a duplicate reply on the next beat."""
+        settings.TELEGRAM_BOT_TOKEN = "T"
+
+        class _PerCallStub(_StubClient):
+            def __init__(self):
+                super().__init__(
+                    updates_payload={
+                        "ok": True,
+                        "result": [
+                            _start_update(10, 111, None),
+                            _start_update(11, 222, None),
+                        ],
+                    }
+                )
+                self._first = True
+
+            def send_message(self, chat_id, text):
+                self.sent.append((chat_id, text))
+                if self._first:
+                    self._first = False
+                    raise httpx.ConnectError("boom")  # first reply fails mid-batch
+                return {"ok": True}
+
+        stub = _PerCallStub()
+        _patch_client(monkeypatch, stub)
+
+        result = poll_telegram_updates()
+
+        assert result == "processed:2"
+        # Both updates were attempted; the offset advanced past the failed first one.
+        assert [chat for chat, _ in stub.sent] == ["111", "222"]
+        state = TelegramBotState.load()
+        assert state.last_update_id == 11
+        assert state.next_offset() == 12
+
+        # Simulate the next beat: Telegram delivers nothing new because both updates are
+        # confirmed. The failed-reply update (111) is NEVER re-delivered → no re-reply.
+        stub2 = _StubClient(updates_payload={"ok": True, "result": []})
+        _patch_client(monkeypatch, stub2)
+        poll_telegram_updates()
+        assert stub2.offsets == [12]
+        assert stub2.sent == []

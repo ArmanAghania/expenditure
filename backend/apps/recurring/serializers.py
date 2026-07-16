@@ -78,6 +78,15 @@ class RecurringItemSerializer(serializers.ModelSerializer):
         _validate_expense_category(category)
         return attrs
 
+    def create(self, validated_data):
+        # next_due_date is server-managed (read-only over the wire) but the model
+        # requires it: a brand-new item's first due date IS its start_date, and
+        # the 06-05 materialize task rolls it forward one Jalali month at a time
+        # from there. Seed it here so a client never has to supply (or can spoof)
+        # the cadence anchor.
+        validated_data.setdefault("next_due_date", validated_data["start_date"])
+        return super().create(validated_data)
+
 
 class OccurrenceSerializer(serializers.ModelSerializer):
     """Read-only view of occurrences: they are materialized by the beat task and

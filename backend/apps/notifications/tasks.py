@@ -79,9 +79,17 @@ def dispatch_notification(self, event_id):
             _log_once(event, name, status="skipped")
             continue
         if NotificationDeliveryLog.objects.filter(
-            event=event, channel=name, status="sent"
+            event=event,
+            channel=name,
+            status__in=("sent", "failed_permanent", "not_configured"),
         ).exists():
-            continue  # idempotency: never re-send a succeeded channel (Pitfall 2)
+            # Idempotency (Pitfall 2 / REVIEW WR-02): never re-invoke a channel that
+            # already reached a TERMINAL outcome for this event. `sent` succeeded;
+            # `failed_permanent` (e.g. Telegram 403 blocked bot) and `not_configured`
+            # (no token / no linked chat) cannot flip to success on a retry — re-sending
+            # would just burn a Bot API round-trip against a known-dead chat and pile up
+            # duplicate log rows each time ANOTHER channel's transient failure retries.
+            continue
         result = channel.send(event.owner, message, event)
         NotificationDeliveryLog.objects.create(
             event=event,

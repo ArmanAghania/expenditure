@@ -178,6 +178,50 @@ class TestOnCommitSignal:
         log = NotificationDeliveryLog.objects.get(event=event, channel="telegram")
         assert log.status == "failed_permanent"
 
+    def test_failed_permanent_channel_not_resent_on_retry(
+        self, alice, settings, monkeypatch
+    ):
+        """REVIEW WR-02: a channel that already recorded a terminal ``failed_permanent``
+        (Telegram 403 blocked bot) must NOT be re-invoked when a DIFFERENT channel's
+        transient failure triggers a task retry. Telegram returns 403 (permanent) and
+        email fails transiently → the task retries; on the retry telegram must be
+        skipped by the idempotency gate, not sent again."""
+        settings.TELEGRAM_BOT_TOKEN = "TESTTOKEN"
+        # A broken SMTP host makes the real (autouse) SMTP backend raise → email `failed`
+        # (transient), which is what triggers the retry alongside telegram's 403.
+        settings.EMAIL_HOST = "127.0.0.1"
+        settings.EMAIL_PORT = 1  # nothing listening → send_mail raises → transient failed
+        _link_telegram(alice)
+        fake = _FakeClient(response={"ok": False, "error_code": 403})
+        monkeypatch.setattr(channels_module, "telegram_client", lambda: fake)
+
+        event = NotificationEvent.objects.create(owner=alice, event_type="test")
+
+        # First attempt: telegram → failed_permanent (403), email → failed (transient).
+        with pytest.raises(Retry):
+            dispatch_notification(event.pk)
+
+        assert len(fake.calls) == 1
+        assert (
+            NotificationDeliveryLog.objects.get(
+                event=event, channel="telegram"
+            ).status
+            == "failed_permanent"
+        )
+
+        # Retry attempt: telegram is terminal → must be skipped (no second sendMessage,
+        # no duplicate failed_permanent row). Email still transiently fails → retries.
+        with pytest.raises(Retry):
+            dispatch_notification(event.pk)
+
+        assert len(fake.calls) == 1  # telegram NOT re-invoked
+        assert (
+            NotificationDeliveryLog.objects.filter(
+                event=event, channel="telegram"
+            ).count()
+            == 1  # no duplicate failed_permanent row
+        )
+
     def test_locale_respected(self, alice, settings, monkeypatch):
         settings.TELEGRAM_BOT_TOKEN = ""  # telegram → not_configured, no client built
         settings.EMAIL_BACKEND = LOCMEM

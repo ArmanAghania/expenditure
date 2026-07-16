@@ -220,7 +220,7 @@ Plans:
 - [x] 06-08-PLAN.md — Frontend: shared MarkCashedPaidDialog (D-02 prefilled confirm, D-12 income-source picker)
 
 **Wave 6** *(depends on 06-08)*
-- [ ] 06-09-PLAN.md — Frontend: Cheques screen (issued/received Tabs, status chips, Cash/Bounce/Cancel)
+- [x] 06-09-PLAN.md — Frontend: Cheques screen (issued/received Tabs, status chips, Cash/Bounce/Cancel)
 - [ ] 06-10-PLAN.md — Frontend: Recurring screen (Accordion occurrences, installment progress, Mark paid)
 - [ ] 06-11-PLAN.md — Frontend: combined Upcoming/Due dashboard (Expected strip + overdue/upcoming)
 
@@ -312,7 +312,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 3. Accounts & Categories | 6/6 | Complete | 2026-07-13 |
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
-| 6. Cheques & Recurring Bills/Installments | 8/12 | In progress | - |
+| 6. Cheques & Recurring Bills/Installments | 9/12 | In progress | - |
 | 7. Document Attachments & Receipt Storage | 0/TBD | Not started | - |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |

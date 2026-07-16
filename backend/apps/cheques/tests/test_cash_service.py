@@ -84,9 +84,13 @@ class TestCashChequeService:
         assert txn.category == alice_expense_cat
         assert txn.income_source is None
 
-        result.refresh_from_db()
-        assert result.status == "cashed"
-        assert result.transaction_id == txn.id
+        # Re-fetch via a fresh query rather than refresh_from_db(): Django's
+        # refresh_from_db does a direct setattr which a protected FSMField
+        # rejects (django-fsm-2 quirk) -- production code never refreshes a
+        # protected field, it serializes the in-memory instance.
+        persisted = Cheque.objects.get(pk=result.pk)
+        assert persisted.status == "cashed"
+        assert persisted.transaction_id == txn.id
 
     def test_received_cheque_cashes_to_positive_income_with_source(
         self, alice, alice_account, alice_income_cat, alice_source
@@ -105,8 +109,7 @@ class TestCashChequeService:
         assert txn.kind == "income"
         assert txn.amount == Decimal("2000.000")  # signed positive
         assert txn.income_source == alice_source
-        cheque.refresh_from_db()
-        assert cheque.status == "cashed"
+        assert Cheque.objects.get(pk=cheque.pk).status == "cashed"
 
     def test_cash_is_atomic_zero_orphans_on_mid_block_failure(
         self, alice, alice_account, alice_expense_cat
@@ -131,9 +134,9 @@ class TestCashChequeService:
                 )
 
         assert Transaction.objects.count() == 0  # zero orphans
-        cheque.refresh_from_db()
-        assert cheque.status == "pending"
-        assert cheque.transaction_id is None
+        persisted = Cheque.objects.get(pk=cheque.pk)
+        assert persisted.status == "pending"
+        assert persisted.transaction_id is None
 
 
 @pytest.mark.django_db

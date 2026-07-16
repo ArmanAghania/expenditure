@@ -9,6 +9,9 @@ import enAccounts from "./locales/en/accounts.json";
 import enCategories from "./locales/en/categories.json";
 import enTransactions from "./locales/en/transactions.json";
 import enNotifications from "./locales/en/notifications.json";
+import enCheques from "./locales/en/cheques.json";
+import enRecurring from "./locales/en/recurring.json";
+import enDashboard from "./locales/en/dashboard.json";
 import faCommon from "./locales/fa/common.json";
 import faSettings from "./locales/fa/settings.json";
 import faAuth from "./locales/fa/auth.json";
@@ -16,6 +19,9 @@ import faAccounts from "./locales/fa/accounts.json";
 import faCategories from "./locales/fa/categories.json";
 import faTransactions from "./locales/fa/transactions.json";
 import faNotifications from "./locales/fa/notifications.json";
+import faCheques from "./locales/fa/cheques.json";
+import faRecurring from "./locales/fa/recurring.json";
+import faDashboard from "./locales/fa/dashboard.json";
 
 i18n
   .use(LanguageDetector)
@@ -30,6 +36,9 @@ i18n
         categories: enCategories,
         transactions: enTransactions,
         notifications: enNotifications,
+        cheques: enCheques,
+        recurring: enRecurring,
+        dashboard: enDashboard,
       },
       fa: {
         common: faCommon,
@@ -39,10 +48,13 @@ i18n
         categories: faCategories,
         transactions: faTransactions,
         notifications: faNotifications,
+        cheques: faCheques,
+        recurring: faRecurring,
+        dashboard: faDashboard,
       },
     },
     fallbackLng: "en",
-    ns: ["common", "settings", "auth", "accounts", "categories", "transactions", "notifications"],
+    ns: ["common", "settings", "auth", "accounts", "categories", "transactions", "notifications", "cheques", "recurring", "dashboard"],
     defaultNS: "common",
     detection: {
       // D-02's precedence: an explicit prior user choice (localStorage) wins over

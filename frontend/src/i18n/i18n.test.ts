@@ -50,4 +50,38 @@ describe("i18n resources", () => {
       "انتقال به Savings",
     );
   });
+
+  it("resolves the cheques/recurring/dashboard namespaces in English", () => {
+    expect(i18n.t("cheques:statusCashed")).toBe("Cashed");
+    expect(i18n.t("recurring:occurrenceOverdue")).toBe("Overdue");
+    expect(i18n.t("dashboard:expectedHeading")).toBe("Expected");
+  });
+
+  it("resolves the cheques/recurring/dashboard namespaces in Persian", async () => {
+    await i18n.changeLanguage("fa");
+    expect(i18n.t("cheques:statusCashed")).toBe("وصول‌شده");
+    expect(i18n.t("recurring:occurrenceOverdue")).toBe("معوق");
+    expect(i18n.t("dashboard:expectedHeading")).toBe("مورد انتظار");
+  });
+
+  it("resolves the new nav labels in common in both locales", async () => {
+    expect(i18n.t("common:dashboardMenuItem")).toBe("Dashboard");
+    expect(i18n.t("common:chequesMenuItem")).toBe("Cheques");
+    expect(i18n.t("common:recurringMenuItem")).toBe("Recurring");
+    await i18n.changeLanguage("fa");
+    expect(i18n.t("common:dashboardMenuItem")).toBe("داشبورد");
+    expect(i18n.t("common:chequesMenuItem")).toBe("چک‌ها");
+    expect(i18n.t("common:recurringMenuItem")).toBe("تکرارشونده");
+  });
+
+  it("uses i18next plurals for dashboard relative-time count keys", async () => {
+    await i18n.changeLanguage("en");
+    expect(i18n.t("dashboard:relativeInDays", { count: 1 })).toBe("in 1 day");
+    expect(i18n.t("dashboard:relativeInDays", { count: 3 })).toBe("in 3 days");
+    // Persian resolves to its single form for both plural categories; digit
+    // localization is a display-layer concern (i18next interpolates the raw count).
+    await i18n.changeLanguage("fa");
+    expect(i18n.t("dashboard:relativeInDays", { count: 1 })).toBe("1 روز دیگر");
+    expect(i18n.t("dashboard:relativeInDays", { count: 3 })).toBe("3 روز دیگر");
+  });
 });

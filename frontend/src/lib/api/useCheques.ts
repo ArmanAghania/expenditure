@@ -69,7 +69,7 @@ const CHEQUES_PATH = "/api/cheques/";
 export function toChequeQueryString(filters: ChequeFilters): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
-    if (value === undefined || value === "") continue;
+    if (value === undefined) continue;
     params.set(key, String(value));
   }
   return params.toString();

@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Locale, Calendar & RTL Foundation** - Bilingual Persian/English UI with correct RTL/LTR rendering and Jalali/Gregorian calendar toggle, before feature UI is built — completed 2026-07-12
 - [x] **Phase 3: Accounts & Categories** - Users set up accounts (with currency) and the category structure everything else attaches to — completed 2026-07-13
 - [x] **Phase 4: Transactions, Transfers, Income & Reporting** - Users record expenses/income/transfers/income sources and see spend-by-category reporting — completed 2026-07-14
-- [ ] **Phase 5: Notification Dispatcher Skeleton** - One reusable in-app/email/Telegram notification pipeline that every later reminder feature plugs into
+- [x] **Phase 5: Notification Dispatcher Skeleton** - One reusable in-app/email/Telegram notification pipeline that every later reminder feature plugs into — completed 2026-07-16
 - [ ] **Phase 6: Cheques & Recurring Bills/Installments** - Users track issued/received cheques and recurring bills/installments with due-date reminders
 - [ ] **Phase 7: Document Attachments & Receipt Storage** - Users attach receipt/document images to transactions and cheques, stored in self-hosted object storage
 - [ ] **Phase 8: Asset Foundation — Manual Valuation & Currency Holdings** - Users track manually-valued assets and currency holdings, with a stale-price indicator mechanism in place
@@ -186,6 +186,8 @@ Cross-cutting constraints:
 - Single poller enforced by cache lock with short-poll timeout=0; getUpdates offset persisted only after processing (05-05).
 - NOTIF-01..04 flip in REQUIREMENTS.md only after the full live three-channel pass (05-09).
 
+**Verification**: Passed 4/4 success criteria, 4/4 requirements — see `05-VERIFICATION.md`. The 05-09 live three-channel E2E was genuinely human-verified (user tapped Start on a real Telegram deep link and confirmed on their physical device that the linking message + both test notifications arrived, no duplicates; in-app badge + real Mailpit email + real bot message each with DeliveryLog `sent`; email-OFF preference gating proved `email=skipped`). Code review (Opus, 39 files) found 1 blocker + 2 warnings, all fixed and independently re-verified: CR-01 — the live Telegram bot token was leaking into celery-worker logs via httpx INFO request-line logging (no LOGGING config pinned httpx/httpcore above INFO); fixed with a base.py LOGGING block + behavioral test, confirmed WARNING-level inside the running container. WR-01 (poller offset now advanced per-update so a mid-batch send failure can't re-reply already-processed /start messages) and WR-02 (dispatch idempotency now skips `failed_permanent`/`not_configured`, not just `sent`). See `05-REVIEW.md`/`05-REVIEW-FIX.md`. **Ops note:** the live token already leaked into pre-fix worker logs — rotation via @BotFather is advisable.
+
 ### Phase 6: Cheques & Recurring Bills/Installments
 **Goal**: Users can track Iranian post-dated cheques and recurring bills/installments end-to-end, with reminders flowing through the shared notification pipeline.
 **Depends on**: Phase 3, Phase 5
@@ -275,7 +277,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 2. Locale, Calendar & RTL Foundation | 7/7 | Complete | 2026-07-12 |
 | 3. Accounts & Categories | 6/6 | Complete | 2026-07-13 |
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
-| 5. Notification Dispatcher Skeleton | 0/TBD | Not started | - |
+| 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
 | 6. Cheques & Recurring Bills/Installments | 0/TBD | Not started | - |
 | 7. Document Attachments & Receipt Storage | 0/TBD | Not started | - |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |

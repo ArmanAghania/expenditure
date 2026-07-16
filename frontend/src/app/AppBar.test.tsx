@@ -79,14 +79,19 @@ describe("AppBar", () => {
     expect(names.indexOf("Notifications")).toBeLessThan(names.indexOf("Open menu"));
   });
 
-  it("opening the nav menu shows all six items in the UI-SPEC §1 contract order", async () => {
+  it("opening the nav menu shows all items in the UI-SPEC §1 contract order", async () => {
     useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
     const user = userEvent.setup();
     renderAppBar();
     await user.click(screen.getByLabelText(/open menu/i));
     const items = screen.getAllByRole("menuitem").map((el) => el.textContent);
+    // Phase 6 (06-12) adds Dashboard (the authenticated landing surface) first,
+    // and Cheques + Recurring immediately after Transactions, per UI-SPEC §1.
     expect(items).toEqual([
+      "Dashboard",
       "Transactions",
+      "Cheques",
+      "Recurring",
       "Accounts",
       "Categories",
       "Income sources",

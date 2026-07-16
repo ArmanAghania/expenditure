@@ -40,8 +40,17 @@ export function AppBar() {
                 <MenuIcon />
               </IconButton>
               <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/"); }}>
+                  {t("dashboardMenuItem")}
+                </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/transactions"); }}>
                   {t("transactionsMenuItem")}
+                </MenuItem>
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/cheques"); }}>
+                  {t("chequesMenuItem")}
+                </MenuItem>
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/recurring"); }}>
+                  {t("recurringMenuItem")}
                 </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/accounts"); }}>
                   {t("accountsMenuItem")}

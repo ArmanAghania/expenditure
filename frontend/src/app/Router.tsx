@@ -8,6 +8,9 @@ import { AccountsPage } from "../features/accounts/AccountsPage";
 import { CategoriesPage } from "../features/categories/CategoriesPage";
 import { TransactionsPage } from "../features/transactions/TransactionsPage";
 import { IncomeSourcesPage } from "../features/income-sources/IncomeSourcesPage";
+import { UpcomingDuePage } from "../features/dashboard/UpcomingDuePage";
+import { ChequesPage } from "../features/cheques/ChequesPage";
+import { RecurringPage } from "../features/recurring/RecurringPage";
 import { AppBar } from "./AppBar";
 
 export function AppRouter() {
@@ -18,6 +21,18 @@ export function AppRouter() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route
+          path="/"
+          element={<ProtectedRoute><UpcomingDuePage /></ProtectedRoute>}
+        />
+        <Route
+          path="/cheques"
+          element={<ProtectedRoute><ChequesPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/recurring"
+          element={<ProtectedRoute><RecurringPage /></ProtectedRoute>}
+        />
         <Route
           path="/settings"
           element={<ProtectedRoute><SettingsPage /></ProtectedRoute>}

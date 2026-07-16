@@ -198,7 +198,41 @@ Cross-cutting constraints:
   3. User can record a cheque they've issued (payee, amount, due date, linked account) and one they've received (payer, amount, due date).
   4. User can track and update a cheque's status (pending, cashed, bounced, cancelled).
   5. User is reminded of upcoming cheque and installment due dates via the shared notification system.
-**Plans**: TBD
+**Plans**: 12 plans (7 waves)
+Plans:
+
+**Wave 1**
+- [ ] 06-01-PLAN.md — Backend foundation: django-fsm-2 dep + apps.cheques/apps.recurring in INSTALLED_APPS + Asia/Tehran CELERY_TIMEZONE + beat entries + the 7 notification event-type templates with body interpolation (crash gate closed first)
+
+**Wave 2** *(depends on 06-01)*
+- [ ] 06-02-PLAN.md — Cheques app: Cheque model + 4-state FSM (django-fsm-2) + cash_cheque atomic service + per-transition @action → 409
+- [ ] 06-03-PLAN.md — Recurring app: RecurringItem + Occurrence models + pay_occurrence atomic service + CRUD
+
+**Wave 3** *(depends on Wave 2)*
+- [ ] 06-04-PLAN.md — API routing + cross-app UpcomingView (Asia/Tehran boundary, per-currency Expected strip) + HTTP/isolation tests
+- [ ] 06-05-PLAN.md — Recurring tasks: Jalali-month cadence + materialize occurrences + escalating dispatch_due_reminders (Tehran boundary, dedupe, {due} context key)
+
+**Wave 4** *(depends on Wave 3)*
+- [ ] 06-06-PLAN.md — Frontend: 3 i18n namespaces (en+fa) + nav labels
+- [ ] 06-07-PLAN.md — Frontend: typed hooks (useCheques/useRecurring/useUpcoming) + ledger invalidation + 409 typing
+
+**Wave 5** *(depends on 06-06/06-07)*
+- [ ] 06-08-PLAN.md — Frontend: shared MarkCashedPaidDialog (D-02 prefilled confirm, D-12 income-source picker)
+
+**Wave 6** *(depends on 06-08)*
+- [ ] 06-09-PLAN.md — Frontend: Cheques screen (issued/received Tabs, status chips, Cash/Bounce/Cancel)
+- [ ] 06-10-PLAN.md — Frontend: Recurring screen (Accordion occurrences, installment progress, Mark paid)
+- [ ] 06-11-PLAN.md — Frontend: combined Upcoming/Due dashboard (Expected strip + overdue/upcoming)
+
+**Wave 7** *(depends on Wave 6, final wire — includes live E2E)*
+- [ ] 06-12-PLAN.md — Router/AppBar wiring + live real-Chrome E2E + REQUIREMENTS.md completion
+
+Cross-cutting constraints:
+- Producers only ever create a NotificationEvent — cheques/recurring never import channel code (the locked Event→Dispatcher→Channel boundary). The 7 reminder event types are registered in messages.py (06-01) before any producer emits them, or render_message ValueErrors and crashes the worker.
+- Marking a cheque cashed / an occurrence paid creates a REAL ledger Transaction in one transaction.atomic block (forced-mid-block-failure leaves zero orphan Transactions), via a prefilled confirmation dialog; frontend mutations invalidate the ["accounts"] query key (they move balances).
+- A pending cheque NEVER touches the real balance — shown only as a per-currency, never-blended "Expected" figure (D-03).
+- The dashboard (request path) and the reminder scan (Celery) both compute "today" in Asia/Tehran so the overdue/upcoming boundary agrees (the worker's TIME_ZONE is UTC; CELERY_TIMEZONE governs only the scheduler).
+- Monthly cadence steps by Jalali month (jdatetime), stored Gregorian, short-month clamped (D-11); dates entered/displayed via the Phase 4 calendar_pref convention.
 
 ### Phase 7: Document Attachments & Receipt Storage
 **Goal**: Users can attach visual proof (receipts/documents) to their financial records, backed by self-hosted object storage.

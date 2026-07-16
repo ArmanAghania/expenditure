@@ -2,6 +2,8 @@ import environ
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 env = environ.Env()
 environ.Env.read_env(BASE_DIR / ".env")
@@ -42,6 +44,8 @@ INSTALLED_APPS = [
     "apps.accounting",
     "apps.notifications",  # LOAD-BEARING name: CELERY_TASK_ROUTES below already routes
     # "apps.notifications.tasks.*" to the notifications queue (Phase 5, Plan 05-01).
+    "apps.cheques",
+    "apps.recurring",
 ]
 
 MIDDLEWARE = [
@@ -232,6 +236,14 @@ CELERY_TASK_ROUTES = {
     "apps.assets.tasks.*": {"queue": "pricing"},
 }
 
+# Phase 6 (Pitfall 4): anchor Celery's "due today"/"overdue" day-boundary math to the
+# user's day (Iran) rather than UTC. Django's TIME_ZONE stays "UTC" (all datetimes are
+# stored/computed in UTC); this only governs how crontab beat schedules and Celery's own
+# time reasoning interpret the local day. The reminder scan/overdue-flip tasks must
+# themselves compute "today" in this zone (06-04/06-05), since CELERY_TIMEZONE drives the
+# beat scheduler, not timezone.localdate() inside a worker.
+CELERY_TIMEZONE = "Asia/Tehran"
+
 # --- Telegram bot (Phase 5 notifications: D-01/D-03, RESEARCH Pattern 6) ---
 # Both read from env with empty-string defaults so the deployment degrades gracefully
 # when unset: the Telegram channel logs `not_configured` and every other channel is
@@ -250,6 +262,19 @@ CELERY_BEAT_SCHEDULE = {
     "poll-telegram-updates": {
         "task": "apps.notifications.tasks.poll_telegram_updates",
         "schedule": 30.0,  # seconds
+    },
+    # Phase 6 daily tasks (Pitfall 8: these entry names are STABLE — never rename them, or
+    # DatabaseScheduler leaves the old PeriodicTask row orphaned. The task modules are
+    # created in 06-05; a beat entry naming an as-yet-unregistered task is a startup
+    # warning, never a settings-load error). Both land on the default `celery` queue
+    # (no CELERY_TASK_ROUTES entry), which the worker already consumes via -Q celery,notifications.
+    "materialize-recurring-occurrences": {
+        "task": "apps.recurring.tasks.materialize_recurring_occurrences",
+        "schedule": crontab(hour=1, minute=0),
+    },
+    "dispatch-due-reminders": {
+        "task": "apps.recurring.tasks.dispatch_due_reminders",
+        "schedule": crontab(hour=8, minute=0),
     },
 }
 

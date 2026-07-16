@@ -19,3 +19,7 @@ jdatetime==5.3.0
 # production images (Phase 5): PTB v20+/aiogram are asyncio-only — the wrong shape
 # for Celery's synchronous prefork workers, so a raw sync httpx.Client is the fit.
 httpx==0.28.1
+# Finite-state-machine field for the Phase-6 cheque model (pending -> cashed|bounced
+# |cancelled). Import module is `django_fsm`; it ships no models of its own, so it is
+# deliberately NOT added to INSTALLED_APPS (06-RESEARCH.md).
+django-fsm-2==4.2.4

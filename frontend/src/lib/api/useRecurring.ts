@@ -19,6 +19,7 @@ export type RecurringItem = {
   name: string;
   amount: string; // Decimal serialized as a string -- never parse to Number
   currency: "IRR" | "USD" | "EUR" | "XAU";
+  linked_account: number; // FK to the account the generated expense posts to
   category: number;
   start_date: string; // "YYYY-MM-DD" (Gregorian on the wire)
   next_due_date: string; // server-managed (06-05 rolls it forward) -- read-only
@@ -44,6 +45,7 @@ export type RecurringItemCreatePayload = {
   name: string;
   amount: string; // POSITIVE decimal string on the wire -- never parse to Number
   currency: RecurringItem["currency"];
+  linked_account: number; // required by the serializer (06-04) -- where the pay posts
   category: number;
   start_date: string;
   installment_count?: number | null;

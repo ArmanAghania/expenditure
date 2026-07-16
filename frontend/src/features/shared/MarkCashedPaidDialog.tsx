@@ -165,7 +165,7 @@ export function MarkCashedPaidDialog({
     } else {
       const { occurrence, item } = source;
       reset({
-        account: "", // RecurringItem carries no linked account -- user picks
+        account: item.linked_account, // D-02 prefill: the item's linked account (editable)
         category: item.category, // prefilled from the item, editable
         income_source: "",
         amount: wireAmountToInput(occurrence.expected_amount),

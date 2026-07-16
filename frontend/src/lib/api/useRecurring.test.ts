@@ -29,6 +29,7 @@ const ITEM: RecurringItem = {
   name: "Rent",
   amount: "5000.000",
   currency: "IRR",
+  linked_account: 2,
   category: 3,
   start_date: "2026-07-01",
   next_due_date: "2026-08-01",
@@ -116,6 +117,7 @@ describe("useRecurring", () => {
           name: "Rent",
           amount: "5000.000",
           currency: "IRR",
+          linked_account: 2,
           category: 3,
           start_date: "2026-07-01",
         });

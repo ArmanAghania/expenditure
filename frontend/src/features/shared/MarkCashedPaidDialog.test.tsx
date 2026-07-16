@@ -168,6 +168,7 @@ function makeItem(overrides: Partial<RecurringItem>): RecurringItem {
     name: "Electricity",
     amount: "1200.000",
     currency: "IRR",
+    linked_account: 2,
     category: 10,
     start_date: "2025-01-01",
     next_due_date: "2025-03-21",

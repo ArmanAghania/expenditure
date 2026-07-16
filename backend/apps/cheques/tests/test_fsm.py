@@ -80,16 +80,26 @@ class TestChequeFSM:
         assert event.context["cheque_id"] == cheque.pk
         assert event.context["currency"] == "IRR"
 
-    def test_bounce_is_deduped_on_rerun(self, alice):
+    def test_bounce_dedupes_against_a_preexisting_event(self, alice):
+        # The FSM source="pending" guard means bounce() itself can only fire
+        # once. The dedupe guarantee `get_or_create` adds is defense against a
+        # NotificationEvent with the same dedupe_key ALREADY existing (e.g. from
+        # a prior partial run) -- it must reuse that row, never raise
+        # IntegrityError on the conditional unique constraint, and never create
+        # a duplicate.
         cheque = _make_cheque(alice)
-        cheque.bounce()
+        NotificationEvent.objects.create(
+            owner=alice,
+            event_type="cheque_bounced",
+            dedupe_key=f"cheque:{cheque.pk}:bounced",
+            context={"pre": "existing"},
+        )
+        cheque.bounce()  # must not raise IntegrityError
         cheque.save()
-        # A second bounce() (e.g. a re-run / idempotent retry) must not create a
-        # duplicate event -- get_or_create on the dedupe_key guards it.
-        cheque.bounce()
+        assert cheque.status == "bounced"
         assert (
             NotificationEvent.objects.filter(
-                owner=alice, event_type="cheque_bounced"
+                owner=alice, dedupe_key=f"cheque:{cheque.pk}:bounced"
             ).count()
             == 1
         )

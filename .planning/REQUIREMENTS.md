@@ -49,10 +49,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Notifications
 
-- [ ] **NOTIF-01**: User receives an in-app notification for upcoming bill, installment, or cheque due dates
-- [ ] **NOTIF-02**: User receives an email notification for the same events
-- [ ] **NOTIF-03**: User receives a Telegram bot notification for the same events
-- [ ] **NOTIF-04**: User can configure notification preferences (which channels, how much lead time)
+- [x] **NOTIF-01**: User receives an in-app notification for upcoming bill, installment, or cheque due dates
+- [x] **NOTIF-02**: User receives an email notification for the same events
+- [x] **NOTIF-03**: User receives a Telegram bot notification for the same events
+- [x] **NOTIF-04**: User can configure notification preferences (which channels, how much lead time)
 
 ### Cheques
 
@@ -163,10 +163,10 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | TXN-06 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
 | INCOME-01 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
 | INCOME-02 | Phase 4: Transactions, Transfers, Income & Reporting | Complete (Plan 04-10) |
-| NOTIF-01 | Phase 5: Notification Dispatcher Skeleton | Pending |
-| NOTIF-02 | Phase 5: Notification Dispatcher Skeleton | Pending |
-| NOTIF-03 | Phase 5: Notification Dispatcher Skeleton | Pending |
-| NOTIF-04 | Phase 5: Notification Dispatcher Skeleton | Pending |
+| NOTIF-01 | Phase 5: Notification Dispatcher Skeleton | Complete (Plan 05-09) |
+| NOTIF-02 | Phase 5: Notification Dispatcher Skeleton | Complete (Plan 05-09) |
+| NOTIF-03 | Phase 5: Notification Dispatcher Skeleton | Complete (Plan 05-09) |
+| NOTIF-04 | Phase 5: Notification Dispatcher Skeleton | Complete (Plan 05-09) |
 | RECUR-01 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
 | RECUR-02 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
 | CHEQ-01 | Phase 6: Cheques & Recurring Bills/Installments | Pending |

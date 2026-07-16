@@ -1,0 +1,77 @@
+"""Cheque HTTP surface (CHEQ-01/02/03, D-04).
+
+CRUD over pending cheques (owner-scoped by OwnedModelViewSet) plus one @action
+per FSM transition: cash / bounce / cancel. An illegal transition (e.g. cashing
+an already-cancelled cheque) raises django-fsm's TransitionNotAllowed, which
+each action maps to HTTP 409 CONFLICT (T-06-05). `cash` additionally validates a
+ConfirmedCashSerializer body and delegates to the atomic cash_cheque service.
+
+Route registration lives in 06-04 (backend/api/urls.py); HTTP-level
+isolation/409/balance proofs land there too. This module's own verification is
+`manage.py check` + the model/service tests.
+"""
+from django_fsm import TransitionNotAllowed
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from apps.core.viewsets import OwnedModelViewSet
+
+from . import services
+from .filters import ChequeFilterSet
+from .models import Cheque
+from .serializers import ChequeSerializer, ConfirmedCashSerializer
+
+
+class ChequeViewSet(OwnedModelViewSet):
+    queryset = Cheque.objects.all()
+    serializer_class = ChequeSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = ChequeFilterSet
+
+    @action(detail=True, methods=["post"])
+    def cash(self, request, pk=None):
+        """Mark a pending cheque cashed: validate the confirmed payload, then
+        create the ledger Transaction + advance the FSM atomically. The
+        cheque's direction is passed into serializer context so income_source is
+        required for a received cheque and forbidden for an issued one."""
+        cheque = self.get_object()  # owner-scoped -> 404 (not 403) for cross-owner
+        serializer = ConfirmedCashSerializer(
+            data=request.data,
+            context={"request": request, "direction": cheque.direction},
+        )
+        serializer.is_valid(raise_exception=True)
+        try:
+            cheque = services.cash_cheque(
+                cheque=cheque, owner=request.user, **serializer.validated_data
+            )
+        except TransitionNotAllowed:
+            return Response(
+                {"detail": "invalid_transition"}, status=status.HTTP_409_CONFLICT
+            )
+        return Response(ChequeSerializer(cheque).data)
+
+    @action(detail=True, methods=["post"])
+    def bounce(self, request, pk=None):
+        cheque = self.get_object()
+        try:
+            cheque.bounce()  # emits one deduped cheque_bounced NotificationEvent
+            cheque.save()
+        except TransitionNotAllowed:
+            return Response(
+                {"detail": "invalid_transition"}, status=status.HTTP_409_CONFLICT
+            )
+        return Response(ChequeSerializer(cheque).data)
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        cheque = self.get_object()
+        try:
+            cheque.cancel()
+            cheque.save()
+        except TransitionNotAllowed:
+            return Response(
+                {"detail": "invalid_transition"}, status=status.HTTP_409_CONFLICT
+            )
+        return Response(ChequeSerializer(cheque).data)

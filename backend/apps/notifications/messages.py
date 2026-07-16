@@ -50,12 +50,97 @@ MESSAGES: dict[str, dict[str, dict[str, str]]] = {
             ),
         },
     },
+    # --- Phase 6 reminder + bounce event types (06-UI-SPEC.md §6 [backend] rows) ---
+    # Copy is VERBATIM from the UI-SPEC, with ONE required, deliberate conversion: the
+    # UI-SPEC writes placeholders in i18next double-brace form for the frontend, but the
+    # STORED backend templates MUST use single-brace str.format form ({amount}) so
+    # render_message's format_map substitutes them. Storing the double-brace form would,
+    # under str.format, escape to the literal text {amount} and NEVER substitute — the
+    # exact silent-content defect this registry closes. Titles are STATIC (no placeholders).
+    # Copy is DIRECTION-NEUTRAL for cheques (one set serves issued + received).
+    "cheque_due_soon": {
+        "en": {
+            "title": "Cheque due soon",
+            "body": "A cheque of {amount} ({counterparty}) is due on {due}.",
+        },
+        "fa": {
+            "title": "چک نزدیک به سررسید",
+            "body": "چکی به مبلغ {amount} ({counterparty}) در تاریخ {due} سررسید می‌شود.",
+        },
+    },
+    "cheque_due_today": {
+        "en": {
+            "title": "Cheque due today",
+            "body": "A cheque of {amount} ({counterparty}) is due today.",
+        },
+        "fa": {
+            "title": "چک سررسید امروز",
+            "body": "چکی به مبلغ {amount} ({counterparty}) امروز سررسید می‌شود.",
+        },
+    },
+    "cheque_overdue": {
+        "en": {
+            "title": "Cheque overdue",
+            "body": "A cheque of {amount} ({counterparty}) was due on {due} and is still pending.",
+        },
+        "fa": {
+            "title": "چک معوق",
+            "body": "چکی به مبلغ {amount} ({counterparty}) در تاریخ {due} سررسید شده و هنوز تعیین‌تکلیف نشده است.",
+        },
+    },
+    "cheque_bounced": {
+        "en": {
+            "title": "Cheque bounced",
+            "body": "The cheque of {amount} ({counterparty}) bounced. Follow up to resolve it.",
+        },
+        "fa": {
+            "title": "چک برگشت خورد",
+            "body": "چک به مبلغ {amount} ({counterparty}) برگشت خورد. برای رفع آن پیگیری کنید.",
+        },
+    },
+    "occurrence_due_soon": {
+        "en": {
+            "title": "Payment due soon",
+            "body": "{name} — {amount} is due on {due}.",
+        },
+        "fa": {
+            "title": "پرداخت نزدیک به سررسید",
+            "body": "{name} — {amount} در تاریخ {due} سررسید می‌شود.",
+        },
+    },
+    "occurrence_due_today": {
+        "en": {
+            "title": "Payment due today",
+            "body": "{name} — {amount} is due today.",
+        },
+        "fa": {
+            "title": "پرداخت سررسید امروز",
+            "body": "{name} — {amount} امروز سررسید می‌شود.",
+        },
+    },
+    "occurrence_overdue": {
+        "en": {
+            "title": "Payment overdue",
+            "body": "{name} — {amount} was due on {due} and is still unpaid.",
+        },
+        "fa": {
+            "title": "پرداخت معوق",
+            "body": "{name} — {amount} در تاریخ {due} سررسید شده و هنوز پرداخت نشده است.",
+        },
+    },
 }
 
-# Optional per-event deep link. The test event has none (UI-SPEC §3); Phase 6 event
-# types will populate this with client-route strings.
+# Optional per-event deep link. The test event has none (UI-SPEC §3). Phase 6 cheque
+# events deep-link to /cheques, occurrence events to /recurring (06-UI-SPEC.md §6 table).
 LINKS: dict[str, str | None] = {
     "test": None,
+    "cheque_due_soon": "/cheques",
+    "cheque_due_today": "/cheques",
+    "cheque_overdue": "/cheques",
+    "cheque_bounced": "/cheques",
+    "occurrence_due_soon": "/recurring",
+    "occurrence_due_today": "/recurring",
+    "occurrence_overdue": "/recurring",
 }
 
 # Telegram bot replies (Plan 05-05 poll task), VERBATIM from 05-UI-SPEC.md's Copywriting
@@ -87,14 +172,34 @@ BOT_REPLIES: dict[str, object] = {
 }
 
 
+class _SafeFormatDict(dict):
+    """A ``str.format_map`` mapping whose ``__missing__`` returns the literal ``{key}``
+    instead of raising ``KeyError``. A template referencing a context key the producer
+    did not supply therefore degrades to a visible token (e.g. a literal ``{due}``) rather
+    than crashing the dispatch worker mid-fan-out (threat T-06-01b). Keys the template
+    never references (e.g. the ignored ``stage``) are simply unused — harmless."""
+
+    def __missing__(self, key):
+        return "{" + key + "}"
+
+
 def render_message(event, locale: str) -> RenderedMessage:
-    """Render ``event``'s copy in ``locale``.
+    """Render ``event``'s copy in ``locale``, interpolating the body from ``event.context``.
 
     Unknown ``event_type`` raises ``ValueError`` naming the type — a producer created an
     event this phase has no template for, which is a bug worth surfacing loudly (the
     signal-created event_id is always server-side, never client input). Unknown/unsupported
     ``locale`` falls back to English rather than crashing a dispatch (a missing locale must
     never silently drop a user's notification).
+
+    The BODY is substituted from ``event.context`` via a missing-key-safe single-brace
+    ``str.format`` map, so Phase-6 reminder bodies render their real amount/counterparty/
+    name/due — never a literal ``{amount}`` — and a template/context key mismatch can never
+    KeyError-crash the worker. The context-key contract the producer (06-05) satisfies:
+    cheque_* supply ``amount`` (str)/``counterparty``/``due``; occurrence_* supply
+    ``name``/``amount`` (str)/``due``; extra keys (e.g. ``stage``) are ignored. The TITLE
+    stays static (Phase-6 titles carry no placeholders). The interpolation lands here —
+    not in the channels — so all three channels receive the already-substituted body.
     """
     per_locale = MESSAGES.get(event.event_type)
     if per_locale is None:
@@ -102,8 +207,10 @@ def render_message(event, locale: str) -> RenderedMessage:
             f"No message template for event_type {event.event_type!r}"
         )
     strings = per_locale.get(locale) or per_locale[DEFAULT_LOCALE]
+    context = getattr(event, "context", None) or {}
+    body = strings["body"].format_map(_SafeFormatDict(context))
     return RenderedMessage(
         title=strings["title"],
-        body=strings["body"],
+        body=body,
         link=LINKS.get(event.event_type),
     )

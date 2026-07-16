@@ -72,12 +72,15 @@ def materialize_recurring_occurrences():
                 item.save(update_fields=["is_active"])
                 break
             period = jdatetime.date.fromgregorian(date=due).strftime("%Y-%m")
+            # `due` is deterministic per period (same Jalali day each month), so
+            # keeping it in the lookup keeps re-runs idempotent while the uniq
+            # (recurring_item, period) constraint remains the dedupe key.
             Occurrence.objects.get_or_create(  # uniq (item, period) => no dup
                 recurring_item=item,
                 period=period,
+                due_date=due,
                 defaults={
                     "owner": item.owner,
-                    "due_date": due,
                     "expected_amount": item.amount,
                     "status": "unpaid",
                 },
@@ -97,3 +100,74 @@ def materialize_recurring_occurrences():
     Occurrence.objects.filter(status="unpaid", due_date__lt=today).update(
         status="overdue"
     )
+
+
+def _stage_for(due_date, today, lead):
+    """The escalation stage for `due_date` on `today` given a `lead`-day window
+    (D-08): overdue (before today) -> due (today) -> lead (within the next `lead`
+    days). None when the item is not yet in any window."""
+    if due_date < today:
+        return "overdue"
+    if due_date == today:
+        return "due"
+    if today < due_date <= today + timedelta(days=lead):
+        return "lead"
+    return None
+
+
+def _emit(user, *, domain, obj, period, stage):
+    """Produce (at most once per {domain}:{pk}:{period}:{stage}) the per-stage
+    NotificationEvent. PRODUCER BOUNDARY: creates a NotificationEvent row and
+    nothing else -- never imports/invokes a channel adapter.
+
+    The context supplies EXACTLY the keys the 06-01 templates consume so
+    render_message leaves no residual placeholder: `amount` (str -- money rule,
+    JSONField coerces float), `due` (the due-date ISO string; key is `due`, NOT
+    `due_date`, matching the `{due}` placeholder), and `counterparty` (cheque) /
+    `name` (occurrence). `stage` is internal (ignored by the templates)."""
+    if domain == "cheque":
+        amount = obj.amount
+        context = {"amount": str(amount), "due": obj.due_date.isoformat(),
+                   "counterparty": obj.counterparty, "stage": stage}
+    else:  # occurrence
+        amount = obj.expected_amount
+        context = {"amount": str(amount), "due": obj.due_date.isoformat(),
+                   "name": obj.recurring_item.name, "stage": stage}
+    NotificationEvent.objects.get_or_create(  # dedupe: at most once per stage
+        owner=user,
+        dedupe_key=f"{domain}:{obj.pk}:{period}:{stage}",
+        defaults={
+            "event_type": f"{domain}_{_STAGE_SUFFIX[stage]}",
+            "context": context,
+        },
+    )
+
+
+@shared_task
+def dispatch_due_reminders():
+    """Daily escalating reminder scan (D-07/D-08, CHEQ-04). For each user, using
+    their lead_time_days window, emits per-stage deduped NotificationEvents for
+    pending cheques + unpaid/overdue occurrences against an Asia/Tehran `today`
+    identical to 06-04's dashboard and the overdue flip above."""
+    today = timezone.now().astimezone(ZoneInfo("Asia/Tehran")).date()
+    for pref in NotificationPreference.objects.select_related("user"):
+        user = pref.user
+        lead = pref.lead_time_days  # Phase-5 field, first consumer
+        for cheque in Cheque.objects.for_user(user).filter(status="pending"):
+            stage = _stage_for(cheque.due_date, today, lead)
+            if stage:
+                _emit(user, domain="cheque", obj=cheque,
+                      period=cheque.due_date.isoformat(), stage=stage)
+        occurrences = (
+            Occurrence.objects.for_user(user)
+            .filter(status__in=["unpaid", "overdue"])
+            .select_related("recurring_item")
+        )
+        for occ in occurrences:
+            stage = _stage_for(occ.due_date, today, lead)
+            if stage:
+                if stage == "overdue" and occ.status != "overdue":
+                    occ.status = "overdue"
+                    occ.save(update_fields=["status"])
+                _emit(user, domain="occurrence", obj=occ, period=occ.period,
+                      stage=stage)

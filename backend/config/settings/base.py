@@ -173,6 +173,23 @@ USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# --- Logging (SECURITY: RESEARCH Pitfall 5 / threat T-05-07) ---
+# httpx logs the full request URL at INFO on every call ("HTTP Request: POST <url> ..."),
+# and the Telegram Bot API carries the bot token in the URL PATH
+# (https://api.telegram.org/bot<token>/...). With the celery worker running at `-l info`
+# and no LOGGING config, that INFO line would write the live token into
+# `docker compose logs` on every poll (~30s) and every send. Pinning the httpx/httpcore
+# loggers to WARNING suppresses the request line regardless of the worker's `-l` flag.
+# `disable_existing_loggers: False` keeps Django's own and all app loggers intact.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "loggers": {
+        "httpx": {"level": "WARNING"},
+        "httpcore": {"level": "WARNING"},
+    },
+}
+
 # DEFAULT_AUTHENTICATION_CLASSES is JWT-only for /api/*. DRF's session-cookie-based
 # auth class is deliberately never added to this list — allauth's own headless views
 # handle their session/CSRF auth internally at /_allauth/*; mixing that auth class into

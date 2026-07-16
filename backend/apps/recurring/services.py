@@ -1,6 +1,6 @@
 """Occurrence pay operation (D-01/D-02).
 
-Mirrors apps/cheques/services.py's cash_cheque atomic boundary: paying an
+Mirrors the cheques app's cash_cheque atomic boundary: paying an
 occurrence creates a REAL Phase-4 ledger `Transaction` (so balances and reports
 move), links it back to the occurrence, and flips its status to "paid" -- all
 inside ONE database transaction. A mid-block failure rolls the whole thing back:

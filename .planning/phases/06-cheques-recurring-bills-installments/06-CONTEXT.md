@@ -37,10 +37,18 @@ Users can track Iranian post-dated cheques (issued and received) through their f
 ### Dates
 - **D-10:** Due dates follow the exact Phase 4 convention: stored Gregorian, entered/displayed via `react-multi-date-picker` in the user's `calendar_pref`, Persian digits in `fa`, conversion at the picker boundary via the existing `apiDate` utility. No new date decision — reuse.
 
+### Monthly Cadence Basis (resolved post-research, 06-RESEARCH.md open question A-CADENCE)
+- **D-11:** "Monthly" cadence steps forward by one **Jalali month** (computed via `jdatetime`, already a project dependency), not one Gregorian month — the due date is still STORED as Gregorian per D-10, but the next-due computation advances the Jalali month and converts back. This matches how an Iranian user schedules "the 15th of every month" and keeps recurring due dates stable against the calendar they actually read (a Gregorian step would drift the Jalali date over a year). Edge cases (a due day like Esfand 30/31 that doesn't exist in a shorter Jalali month) clamp to the last valid day of the target Jalali month. The `materialize_recurring_occurrences` task implements this.
+
+### Received-Cheque Income Source (resolved post-research, 06-RESEARCH.md gap)
+- **D-12:** When a received cheque is marked **cashed**, the income `Transaction` it creates needs an Income Source (Phase 4 requires income transactions to carry one). The mark-cashed confirmation dialog (D-02) includes an **Income Source picker**, prefilled/suggested from the cheque's payer name when a matching `IncomeSource` already exists, otherwise the user picks or creates one inline. This keeps INCOME-02 reporting consistent without auto-spawning near-duplicate sources. The mark-cashed endpoint therefore accepts an `income_source` in its confirmed payload (issued cheques, being expenses, take a category instead — no income source).
+
 ### Claude's Discretion
 - Exact `dedupe_key` construction for escalating reminders (one per item × stage × period), following Phase 5's pattern.
 - Combined dashboard grouping/sorting (by due date, by type, overdue-first) and whether it's the authenticated landing route.
 - Cheque model fields beyond the essentials (cheque/serial number, SAYAD ID, bank name, note) — include a cheque-number field; the SAYAD-based bounce credit-rating system is explicitly NOT in scope (research confirms the personal app doesn't need it).
+- Esfand/short-Jalali-month day-clamping specifics for D-11's cadence stepping (last-valid-day clamp is the rule; exact implementation is the planner's).
+- `CELERY_TIMEZONE` — research recommends setting it to `Asia/Tehran` so the daily materialize/reminder scans compute "due today / overdue" against the user's local day boundary rather than UTC (planner's call, but honor the intent).
 - Bounced-cheque follow-up reminder copy and cadence.
 - `materialize_recurring_occurrences` task timing / how far ahead occurrences are materialized.
 - Whether cheques carry their own currency field or inherit the linked account's currency (lean: cheques have an explicit amount + currency, since a received cheque may not have a linked account of matching currency — but reuse `CURRENCY_CHOICES`, no new enum).

@@ -280,7 +280,7 @@ Cross-cutting constraints:
   2. User can track manually-valued assets (real estate, vehicles) with user-updated valuations.
   3. System shows a visible "stale" indicator when a price source is unavailable, instead of failing silently or breaking.
 **Plans**: 8 plans across 5 waves
-  - [ ] 08-01-PLAN.md — Backend foundation: apps.assets + unscoped price catalog + owner-scoped Asset/ValuationSnapshot + catalog service + admin (D-07 override) [W1]
+  - [x] 08-01-PLAN.md — Backend foundation: apps.assets + unscoped price catalog + owner-scoped Asset/ValuationSnapshot + catalog service + admin (D-07 override) [W1]
   - [ ] 08-02-PLAN.md — Frontend foundation: useAssets hooks + `assets` i18n namespace (en/fa) [W1]
   - [ ] 08-03-PLAN.md — FX adapter + per-source refresh Celery task + beat + BLOCKING pricing-queue `-Q` fix [W2]
   - [ ] 08-04-PLAN.md — Serializers + AssetViewSet + routing (value resolution, append-only valuations, isolation) [W2]
@@ -349,7 +349,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
 | 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
 | 7. Document Attachments & Receipt Storage | 8/8 | Complete | 2026-07-17 |
-| 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
+| 8. Asset Foundation — Manual Valuation & Currency Holdings | 1/8 | In progress | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |
 | 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |
 | 11. Goals & Spend Prediction | 0/TBD | Not started | - |

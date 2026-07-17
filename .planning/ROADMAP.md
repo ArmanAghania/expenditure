@@ -300,7 +300,7 @@ Cross-cutting constraints:
   4. If one price source fails, only its own assets show the stale indicator from Phase 8 — the rest of the app is unaffected.
 **Plans**: 8 plans across 4 waves
 Plans:
-- [ ] 09-01-PLAN.md — backend foundation: gold/crypto/tse kinds + widen symbol (insCode) + unscoped TseInstrument index + instruments.py constant + catalog ignore_age (market-hours) + migration applied live
+- [x] 09-01-PLAN.md — backend foundation: gold/crypto/tse kinds + widen symbol (insCode) + unscoped TseInstrument index + instruments.py constant + catalog ignore_age (market-hours) + migration applied live
 - [ ] 09-02-PLAN.md — frontend foundation: useAssets AssetKind/display fields + useResolveTicker hook + assets i18n en/fa Phase-9 keys
 - [ ] 09-03-PLAN.md — three fragile-scraper adapters (gold ×10 / crypto ×1 / tse ×1 + browser UA + search) + factories; the D-12 landmine pinned both ways
 - [ ] 09-04-PLAN.md — serializer KIND_SLUG value/staleness (tse ignore_age) + per-kind display metadata + local-only tse/resolve @action + isolation
@@ -359,7 +359,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
 | 7. Document Attachments & Receipt Storage | 8/8 | Complete | 2026-07-17 |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
-| 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |
+| 9. Live Market Pricing — Gold, Crypto & TSE | 1/8 | In progress | - |
 | 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |
 | 11. Goals & Spend Prediction | 0/TBD | Not started | - |
 | 12. Gamification | 0/TBD | Not started | - |

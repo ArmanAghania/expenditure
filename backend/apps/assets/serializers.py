@@ -37,11 +37,10 @@ def money_str(value):
     if value is None:
         return None
     normalized = value.quantize(MONEY_QUANTUM).normalize()
-    # A large integral Decimal normalizes to exponent form (e.g. 4.5E+9); expand
-    # it back to a plain integer string so the wire value reads "4500000000".
-    if normalized == normalized.to_integral_value():
-        return str(normalized.to_integral_value())
-    # Fractional money (a non-IRR display pivot): fixed-point, no exponent.
+    # normalize() can yield exponent form for large integral values (4.5E+9) or
+    # small ones (5E+3); the "f" format spec expands it back to a plain,
+    # non-scientific decimal string ("4500000000" / "5000") with no trailing
+    # zeros. str() pins the result to a plain wire string (never float — D-13).
     return str(f"{normalized:f}")
 
 

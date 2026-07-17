@@ -35,7 +35,13 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
     // silently drops every entry when a caller passes a Headers instance or
     // tuple array, since spreading only copies own-enumerable properties.
     const headers = new Headers(init.headers);
-    headers.set("Content-Type", "application/json");
+    // A FormData body must NOT carry an explicit Content-Type: the browser sets
+    // `multipart/form-data; boundary=...` itself, and a hard-coded
+    // `application/json` strips the boundary so Django's MultiPartParser sees no
+    // files (07-RESEARCH Pitfall 1). Only stamp JSON on non-FormData bodies.
+    if (!(init.body instanceof FormData)) {
+      headers.set("Content-Type", "application/json");
+    }
     if (token) headers.set("Authorization", `Bearer ${token}`);
     return {
       ...init,

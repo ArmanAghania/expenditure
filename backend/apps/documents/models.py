@@ -15,6 +15,7 @@ NEVER contain the client filename -- a path-traversal / collision defense
 (T-07-05). The original filename is kept only as the `original_filename`
 metadata column.
 """
+import os
 import uuid
 
 from django.db import models
@@ -25,7 +26,13 @@ from apps.core.models import OwnedModel
 def _attachment_key(instance, filename):
     # UUID key partitioned by owner -- never uses the client filename in the S3
     # key (path-traversal / collision defense). Original name is metadata only.
-    return f"attachments/{instance.owner_id}/{uuid.uuid4().hex}/original"
+    # The extension is carried over from the SERVER-chosen storage filename
+    # (original.jpg / <uuid>.pdf, never the client name) so django-storages'
+    # mimetypes.guess_type(key) derives a Content-Type that matches the
+    # authoritative `content_type` column, instead of application/octet-stream
+    # (WR-02) -- and, for PDFs, forces application/pdf on write (CR-02).
+    ext = os.path.splitext(filename)[1].lower()
+    return f"attachments/{instance.owner_id}/{uuid.uuid4().hex}/original{ext}"
 
 
 def _thumbnail_key(instance, filename):

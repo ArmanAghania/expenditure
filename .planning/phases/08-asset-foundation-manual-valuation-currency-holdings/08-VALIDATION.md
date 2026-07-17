@@ -91,6 +91,6 @@ Requirement-anchored (task IDs provisional — planner assigns final `{08}-{plan
 - [ ] Wave 0 covers all MISSING references
 - [ ] No watch-mode flags
 - [ ] Feedback latency < 120s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-07-17 (plan-check PASSED — every load-bearing truth maps to a plan-created automated test)

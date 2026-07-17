@@ -512,21 +512,26 @@ export function useUpdateValuation() { /* POST /api/assets/{id}/valuations/ ; in
 | A5 | `pricing` queue must be added to the worker `-Q` (task routing already declares it) | Runtime State / Pitfall 1 | If not addressed, the refresh task silently never runs — hence flagged BLOCKING. |
 | A6 | gain/loss is most meaningful as `value_irr − cost_basis_in_IRR` with `cost_currency` defaulting to IRR | Pattern 3 / Open Q1 | If the user expects foreign-cost FX-gain semantics, needs a purchase-rate snapshot — see Open Question 1. |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+*All three resolved during planning; resolutions are encoded in the 08-*-PLAN.md frontmatter and cited below.*
 
 1. **gain/loss semantics when `cost_currency` ≠ IRR.**
    - What we know: 08-UI-SPEC renders gain only when a cost basis exists; the user's mental model (CONTEXT specifics) is rial appreciation ("my $5,000 is now worth X, up Y").
    - What's unclear: if a USD holding stores a USD cost basis, converting cost→IRR at the *current* rate makes FX gain ~invisible; showing real rial appreciation needs the *purchase-time* rate.
    - Recommendation: default `cost_currency` to IRR (the rial actually spent) → `gain = value_irr − cost_basis`, clean and snapshot-safe, no purchase-rate needed. Treat foreign-cost-currency FX-gain (needing a purchase-rate snapshot) as a deferred nuance; confirm with the planner.
+   - **RESOLVED:** 08-04 defaults `cost_currency` to IRR (truth: "cost_currency defaults to IRR (Open Q1 resolution)"); foreign-cost-currency FX-gain via a purchase-rate snapshot is deferred as a future refinement.
 
 2. **Specific FX source + parse shape.**
    - What we know: bonbast (token-then-`/json` POST), tgju (embedded JSON/HTML), and api.priceto.day (`/v1/latest/irr/usd`, JSON) are the live candidates.
    - What's unclear: which is most stable/legal long-term; exact response keys for USD/EUR *free-market* sell rate.
    - Recommendation: implement the adapter interface first; pick the source at plan/implementation time and keep it swappable in one file. priceto.day is the least brittle (real JSON) but daily-granularity; bonbast/tgju are the truest free-market intraday numbers. Manual override de-risks whichever is chosen.
+   - **RESOLVED:** 08-03 implements a single-file swappable `FreeMarketFxAdapter` behind the source-adapter interface; the concrete source is selected at implementation time and the manual-override path de-risks it.
 
 3. **Manual-asset value in a non-IRR currency + stale FX.**
    - What we know: 08-UI-SPEC says a manual asset valued in IRR and shown in IRR is never stale; but a manual asset valued in USD shown in an IRR default needs an FX rate to display-convert → could be stale.
    - Recommendation: apply the same `is_stale` flag when a manual asset's display conversion depends on a stale catalog rate (UI-SPEC §2b already anticipates this). Confirm the serializer surfaces it.
+   - **RESOLVED:** 08-04 `get_is_stale` surfaces the stale flag when a manual asset's display conversion depends on a stale catalog rate.
 
 ## Environment Availability
 

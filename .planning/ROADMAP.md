@@ -17,7 +17,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Accounts & Categories** - Users set up accounts (with currency) and the category structure everything else attaches to — completed 2026-07-13
 - [x] **Phase 4: Transactions, Transfers, Income & Reporting** - Users record expenses/income/transfers/income sources and see spend-by-category reporting — completed 2026-07-14
 - [x] **Phase 5: Notification Dispatcher Skeleton** - One reusable in-app/email/Telegram notification pipeline that every later reminder feature plugs into — completed 2026-07-16
-- [ ] **Phase 6: Cheques & Recurring Bills/Installments** - Users track issued/received cheques and recurring bills/installments with due-date reminders
+- [x] **Phase 6: Cheques & Recurring Bills/Installments** - Users track issued/received cheques and recurring bills/installments with due-date reminders
 - [ ] **Phase 7: Document Attachments & Receipt Storage** - Users attach receipt/document images to transactions and cheques, stored in self-hosted object storage
 - [ ] **Phase 8: Asset Foundation — Manual Valuation & Currency Holdings** - Users track manually-valued assets and currency holdings, with a stale-price indicator mechanism in place
 - [ ] **Phase 9: Live Market Pricing — Gold, Crypto & TSE** - Users track gold, crypto, and Iran stock market holdings with periodically-refreshed, gracefully-degrading pricing
@@ -225,7 +225,7 @@ Plans:
 - [x] 06-11-PLAN.md — Frontend: combined Upcoming/Due dashboard (Expected strip + overdue/upcoming)
 
 **Wave 7** *(depends on Wave 6, final wire — includes live E2E)*
-- [ ] 06-12-PLAN.md — Router/AppBar wiring + live real-Chrome E2E + REQUIREMENTS.md completion
+- [x] 06-12-PLAN.md — Router/AppBar wiring + live real-Chrome E2E + REQUIREMENTS.md completion
 
 Cross-cutting constraints:
 - Producers only ever create a NotificationEvent — cheques/recurring never import channel code (the locked Event→Dispatcher→Channel boundary). The 7 reminder event types are registered in messages.py (06-01) before any producer emits them, or render_message ValueErrors and crashes the worker.
@@ -312,7 +312,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 3. Accounts & Categories | 6/6 | Complete | 2026-07-13 |
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
-| 6. Cheques & Recurring Bills/Installments | 11/12 | In progress | - |
+| 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
 | 7. Document Attachments & Receipt Storage | 0/TBD | Not started | - |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |

@@ -285,7 +285,7 @@ Cross-cutting constraints:
   - [x] 08-03-PLAN.md — FX adapter + per-source refresh Celery task + beat + BLOCKING pricing-queue `-Q` fix [W2]
   - [x] 08-04-PLAN.md — Serializers + AssetViewSet + routing (value resolution, append-only valuations, isolation) [W2]
   - [x] 08-05-PLAN.md — Reusable generic StalePriceBadge + relative-time helper (ASSET-06) [W2]
-  - [ ] 08-06-PLAN.md — AssetsPage (unified kind-badged list, 4 states, currency rows, Undo delete) + type-adaptive AddAssetDialog [W3]
+  - [x] 08-06-PLAN.md — AssetsPage (unified kind-badged list, 4 states, currency rows, Undo delete) + type-adaptive AddAssetDialog [W3]
   - [ ] 08-07-PLAN.md — ManualAssetAccordion (append-only valuation history) + UpdateValuationDialog + neutral DeleteAssetConfirm [W4]
   - [ ] 08-08-PLAN.md — Route + nav wiring + full-suite gate + live real-Chrome E2E + REQUIREMENTS completion [W5]
 

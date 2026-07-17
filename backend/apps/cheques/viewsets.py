@@ -10,6 +10,7 @@ Route registration lives in 06-04 (backend/api/urls.py); HTTP-level
 isolation/409/balance proofs land there too. This module's own verification is
 `manage.py check` + the model/service tests.
 """
+from django.db import transaction
 from django_fsm import TransitionNotAllowed
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status
@@ -58,10 +59,18 @@ class ChequeViewSet(OwnedModelViewSet):
 
     @action(detail=True, methods=["post"])
     def bounce(self, request, pk=None):
+        """Mark a pending cheque bounced. WR-01: the NotificationEvent
+        `bounce()` creates and the status advance `save()` persists MUST commit
+        together -- otherwise (in autocommit mode) the event's on_commit dispatch
+        would fire the "bounced" notification even if the subsequent save failed,
+        notifying the user of a bounce that never persisted. Wrapping both in one
+        atomic block binds the on_commit dispatch to the same commit as the
+        status change (mirrors the atomic cash_cheque service)."""
         cheque = self.get_object()
         try:
-            cheque.bounce()  # emits one deduped cheque_bounced NotificationEvent
-            cheque.save()
+            with transaction.atomic():
+                cheque.bounce()  # emits one deduped cheque_bounced NotificationEvent
+                cheque.save()
         except TransitionNotAllowed:
             return Response(
                 {"detail": "invalid_transition"}, status=status.HTTP_409_CONFLICT

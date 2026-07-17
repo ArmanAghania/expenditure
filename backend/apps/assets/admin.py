@@ -46,7 +46,7 @@ class FxRateSnapshotAdmin(admin.ModelAdmin):
     list_filter = ("source", "is_manual")
 
     def save_model(self, request, obj, form, change):
-        catalog.upsert_rate(
+        snapshot = catalog.upsert_rate(
             slug=obj.source.slug,
             symbol=obj.symbol,
             rate=obj.rate,
@@ -54,6 +54,13 @@ class FxRateSnapshotAdmin(admin.ModelAdmin):
             source_timestamp=obj.source_timestamp,
             is_manual=True,
         )
+        # WR-03: bind the canonical (bucketed) snapshot back onto `obj` so the
+        # admin's LogEntry (object_id) and post-save redirect resolve to a REAL
+        # row. Without this obj.pk stays None -> object_id="None" and a 404 on
+        # "Save and continue editing" / "Save and add another".
+        obj.pk = snapshot.pk
+        obj.id = snapshot.pk
+        obj.fetched_at = snapshot.fetched_at
 
 
 admin_site.register(Asset, AssetAdmin)

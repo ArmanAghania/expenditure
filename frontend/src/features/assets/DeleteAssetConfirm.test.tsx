@@ -39,6 +39,9 @@ function makeAsset(overrides: Partial<Asset> = {}): Asset {
     gain: null,
     is_stale: false,
     last_successful_fetch_at: null,
+    display_name: null,
+    unit: null,
+    resolved_name: null,
     valuations: [],
     ...overrides,
   };

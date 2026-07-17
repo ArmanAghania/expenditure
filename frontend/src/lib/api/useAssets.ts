@@ -10,8 +10,11 @@ import { apiFetch, apiMutationError } from "./client";
 // the same module they consume (mirrors useCheques re-export of ApiMutationError).
 export type { ApiMutationError } from "./client";
 
-export type AssetKind = "currency" | "manual";
-// "" for currency holdings; the manual-asset discriminator otherwise.
+// Live-priced kinds (currency/gold/crypto/tse) resolve their value from the
+// shared price catalog; "manual" carries an append-only valuation history.
+// Phase-9 adds gold/crypto/tse with NO schema change (constant-list only).
+export type AssetKind = "currency" | "gold" | "crypto" | "tse" | "manual";
+// "" for currency/gold/crypto/tse holdings; the manual-asset discriminator otherwise.
 export type AssetSubtype = "" | "real_estate" | "vehicle" | "other";
 
 // A dated, append-only valuation snapshot for a manual asset (D-11). Money is a
@@ -41,9 +44,28 @@ export type Asset = {
   gain: string | null; // signed decimal string vs. cost basis -- never Number
   is_stale: boolean; // drives StalePriceBadge (D-09)
   last_successful_fetch_at: string | null; // ISO -- feeds StalePriceBadge (D-10)
+  // Read-only display metadata SUPPLIED BY the 09-04 serializer (never a
+  // bilingual dict -- always a plain string or null). The row localizes
+  // gold/crypto rows client-side via the instrument.*/coin.* i18n keys and
+  // reads these for the tse resolved company name (UI-SPEC 1b serializer note).
+  // display_name: gold instrument name / crypto coin name / tse resolved company;
+  // the row's primary label source. unit: gold "gram"/"coin", crypto coin symbol,
+  // tse "share" -- drives the quantity unit token. resolved_name: tse company name
+  // if distinct from the ticker (may equal display_name). null for plain currency.
+  display_name: string | null;
+  unit: string | null;
+  resolved_name: string | null;
   // Manual assets embed their append-only valuation history (D-11). Additive;
   // absent on create/update responses, so kept optional.
   valuations?: ValuationSnapshot[];
+};
+
+// The LOCAL tse ticker-resolve result (09-04 @action). ins_code is the resolved
+// 17-digit TSETMC insCode carried as a STRING (byte-identical, never a Number);
+// name is the resolved Persian company name. On a miss the hook throws instead.
+export type ResolvedTicker = {
+  ins_code: string;
+  name: string;
 };
 
 export type AssetFilters = {
@@ -186,5 +208,22 @@ export function useUpdateValuation() {
       return res.json();
     },
     onSuccess: () => invalidateAssets(queryClient),
+  });
+}
+
+// Resolves a Persian بورس ticker to a TSETMC instrument against the LOCAL index
+// (the 09-04 GET resolve @action -- NEVER hits TSETMC in the request path;
+// external fetches only ever run in Celery). Modeled as a mutation
+// (not a query) so the AddAssetDialog fires it explicitly on debounce/blur and
+// reads .mutateAsync/.status. A non-ok (e.g. a 400 miss) is thrown as a typed
+// apiMutationError carrying status so the dialog branches to its not-found state
+// instead of silently swallowing the miss. Mirrors useUpdateValuation's shape.
+export function useResolveTicker() {
+  return useMutation({
+    mutationFn: async (q: string): Promise<ResolvedTicker> => {
+      const res = await apiFetch(`/api/assets/tse/resolve?q=${encodeURIComponent(q)}`);
+      if (!res.ok) throw await apiMutationError("Failed to resolve ticker", res);
+      return res.json();
+    },
   });
 }

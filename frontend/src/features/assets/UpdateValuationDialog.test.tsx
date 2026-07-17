@@ -48,6 +48,9 @@ function makeAsset(overrides: Partial<Asset> = {}): Asset {
     gain: null,
     is_stale: false,
     last_successful_fetch_at: null,
+    display_name: null,
+    unit: null,
+    resolved_name: null,
     valuations: [
       { id: 9, value: "1000000000", currency: "USD", as_of_date: "2026-05-01", note: "" },
     ],

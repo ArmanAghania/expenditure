@@ -27,10 +27,17 @@ from rest_framework import serializers
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024  # D-06 ~10 MB per-file cap
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP", "HEIF"}  # HEIF == HEIC; converted to JPEG on save
 
-# Decompression-bomb guard (07-RESEARCH Pitfall 2): pin the pixel ceiling well
-# below Pillow's ~178 MP default so a huge-grid header raises DecompressionBombError
-# (which the try/except around verify() catches → 400) instead of OOMing a worker.
-Image.MAX_IMAGE_PIXELS = 50_000_000
+# Hard decompression-bomb ceiling (07-RESEARCH Pitfall 2, D-06). Pillow's own
+# MAX_IMAGE_PIXELS is NOT a hard reject: it raises DecompressionBombError only
+# above 2x its value and merely emits a non-fatal DecompressionBombWarning
+# between 1x and 2x. Relying on it alone let a 50-100 MP grid pass verify() and
+# then be FULLY decoded in process_upload (Image.open(...).convert("RGB")),
+# allocating hundreds of MB per request -- the exact OOM the guard exists to
+# prevent (WR-01). We therefore check the header dimensions EXPLICITLY below and
+# reject at exactly HARD_PIXEL_CAP, before any full decode. MAX_IMAGE_PIXELS is
+# kept as a redundant backstop.
+HARD_PIXEL_CAP = 50_000_000
+Image.MAX_IMAGE_PIXELS = HARD_PIXEL_CAP
 
 
 def sniff_and_validate(upload):
@@ -59,7 +66,15 @@ def sniff_and_validate(upload):
 
     try:
         img = Image.open(upload)
+        # Header dimensions are known right after open() (no full decode yet).
+        # Reject an over-ceiling pixel grid HERE so a 50-100 MP image -- which
+        # Pillow's MAX_IMAGE_PIXELS only WARNS about, not raises -- cannot slip
+        # through verify() and get fully decoded downstream (WR-01).
+        if img.width * img.height > HARD_PIXEL_CAP:
+            raise serializers.ValidationError({"detail": "unsupported_type"})
         img.verify()  # content-based: catches truncation/spoofing/decompression bombs
+    except serializers.ValidationError:
+        raise
     except Exception:
         raise serializers.ValidationError({"detail": "unsupported_type"})
     finally:

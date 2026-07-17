@@ -17,10 +17,10 @@ from rest_framework import serializers
 from apps.documents.validators import MAX_ATTACHMENT_BYTES, sniff_and_validate
 
 
-def _bomb_png_bytes():
-    """A minimal-but-valid PNG whose IHDR falsely claims a 60000x60000 grid
-    (3.6e9 px) — well past Image.MAX_IMAGE_PIXELS, so Pillow raises
-    DecompressionBombError on open. Only 98 bytes on the wire (a real bomb)."""
+def _png_claiming(width, height):
+    """A minimal valid PNG whose IHDR falsely claims a ``width x height`` grid
+    (tiny on the wire). Used to probe the decompression-bomb ceiling by header
+    dimensions, before any full decode."""
     from io import BytesIO
 
     from PIL import Image
@@ -29,9 +29,15 @@ def _bomb_png_bytes():
     Image.new("RGB", (32, 32), (1, 2, 3)).save(buf, format="PNG")
     data = bytearray(buf.getvalue())
     # IHDR width @ byte 16, height @ byte 20; recompute the IHDR CRC (bytes 12..29).
-    struct.pack_into(">II", data, 16, 60000, 60000)
+    struct.pack_into(">II", data, 16, width, height)
     struct.pack_into(">I", data, 29, zlib.crc32(bytes(data[12:29])))
     return bytes(data)
+
+
+def _bomb_png_bytes():
+    """A PNG whose IHDR claims a 60000x60000 grid (3.6e9 px) — well past the
+    ceiling. Only ~98 bytes on the wire (a real bomb)."""
+    return _png_claiming(60000, 60000)
 
 
 def test_accepts_pdf_by_magic(sample_upload):
@@ -86,4 +92,17 @@ def test_rejects_decompression_bomb():
     )
     with pytest.raises(serializers.ValidationError) as exc:
         sniff_and_validate(bomb)
+    assert "unsupported_type" in str(exc.value)
+
+
+def test_rejects_pixel_grid_over_ceiling():
+    # 8000x8000 = 64 MP: above the 50 MP HARD_PIXEL_CAP but BELOW Pillow's own
+    # 2x DecompressionBombError threshold, so pre-WR-01 it slipped through
+    # verify() on a mere warning and was then fully decoded (OOM risk). The
+    # explicit header-dimension check must now reject it before any decode.
+    over = SimpleUploadedFile(
+        "wide.png", _png_claiming(8000, 8000), content_type="image/png"
+    )
+    with pytest.raises(serializers.ValidationError) as exc:
+        sniff_and_validate(over)
     assert "unsupported_type" in str(exc.value)

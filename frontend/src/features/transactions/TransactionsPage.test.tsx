@@ -34,7 +34,26 @@ const h = vi.hoisted(() => ({
   filterBarProps: null as Record<string, unknown> | null,
   summaryProps: null as Record<string, unknown> | null,
   dialogProps: null as Record<string, unknown> | null,
+  indicatorProps: [] as { target: { type: string; id: number }; summary: unknown[] }[],
 }));
+
+vi.mock("../shared/AttachmentIndicator", async () => {
+  const { createElement } = await import("react");
+  return {
+    AttachmentIndicator: (props: {
+      target: { type: string; id: number };
+      summary: unknown[];
+    }) => {
+      h.indicatorProps.push(props);
+      return createElement("div", {
+        "data-testid": "attachment-indicator",
+        "data-type": props.target.type,
+        "data-id": String(props.target.id),
+        "data-count": String(props.summary.length),
+      });
+    },
+  };
+});
 
 vi.mock("./FilterBar", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./FilterBar")>();
@@ -294,6 +313,7 @@ describe("TransactionsPage", () => {
     h.filterBarProps = null;
     h.summaryProps = null;
     h.dialogProps = null;
+    h.indicatorProps = [];
   });
 
   afterEach(() => {
@@ -567,6 +587,46 @@ describe("TransactionsPage", () => {
     expect(
       await screen.findByText(/couldn't save this transaction\. please try again\./i),
     ).toBeInTheDocument();
+  });
+
+  it("renders an AttachmentIndicator in each row from the embedded attachments summary (D-09)", () => {
+    const withAtt = makeTransaction({
+      id: 201,
+      kind: "expense",
+      account: 1,
+      category: 10,
+      amount: "-100.000",
+      attachments: [{ id: 5, thumbnail_url: "http://x/t.jpg", content_type: "image/jpeg" }],
+    });
+    const withoutAtt = makeTransaction({
+      id: 202,
+      kind: "expense",
+      account: 1,
+      category: 10,
+      amount: "-200.000",
+      attachments: [],
+    });
+    h.listReturn = listReturn({
+      data: { pages: [page([withAtt, withoutAtt])], pageParams: [null] },
+    });
+    renderPage();
+
+    const indicators = screen.getAllByTestId("attachment-indicator");
+    expect(indicators).toHaveLength(2);
+
+    // A row WITH a summary shows the populated variant (count 1); the target is
+    // this row's own id (T-07-08: never a mis-scoped id).
+    const populated = indicators.find((n) => n.getAttribute("data-id") === "201")!;
+    expect(populated).toHaveAttribute("data-type", "transaction");
+    expect(populated).toHaveAttribute("data-count", "1");
+
+    // A row WITHOUT attachments shows the empty/attach affordance (count 0).
+    const empty = indicators.find((n) => n.getAttribute("data-id") === "202")!;
+    expect(empty).toHaveAttribute("data-count", "0");
+
+    // The indicator receives the row's OWN embedded summary array by reference.
+    const populatedProps = h.indicatorProps.find((p) => p.target.id === 201)!;
+    expect(populatedProps.summary).toBe(withAtt.attachments);
   });
 
   it("colors income amounts success.main and transfer-leg amounts text.secondary", () => {

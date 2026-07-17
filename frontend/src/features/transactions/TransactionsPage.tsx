@@ -39,6 +39,7 @@ import { useLocale } from "../locale/LocaleProvider";
 import { FilterBar, filtersEqual } from "./FilterBar";
 import { SummarySection } from "./SummarySection";
 import { AddTransactionDialog } from "./AddTransactionDialog";
+import { AttachmentIndicator } from "../shared/AttachmentIndicator";
 
 // D-09: the phase's single combined daily-use surface -- heading+CTA, filter
 // bar (TXN-06), per-currency reporting summary (TXN-05/INCOME-02), infinite
@@ -301,6 +302,13 @@ export function TransactionsPage() {
                 </bdi>
               </Typography>
             )}
+            {/* D-09: the post-hoc attach entry point, derived from the row's
+                embedded attachments summary (07-04) — opens the AttachmentsDialog. */}
+            <AttachmentIndicator
+              target={{ type: "transaction", id: row.id }}
+              summary={row.attachments ?? []}
+              subtitle={primary}
+            />
             <Tooltip title={t("transactions:editTooltip")}>
               <IconButton
                 aria-label={t("transactions:editTooltip")}

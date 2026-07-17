@@ -26,6 +26,15 @@ export type Attachment = {
   created_at: string;
 };
 
+// The lightweight per-row summary embedded on each Transaction/Cheque LIST row
+// by the 07-04 serializers (deliberately NO file_url — the row indicator only
+// needs the thumbnail + count). Consumed by AttachmentIndicator (D-09).
+export type AttachmentSummary = {
+  id: number;
+  thumbnail_url: string | null;
+  content_type: string;
+};
+
 // The host record an attachment hangs off. The `type` discriminator drives both
 // the FormData field name (transaction|cheque) and the invalidation set below,
 // so a single implementation serves the Transactions and Cheques surfaces

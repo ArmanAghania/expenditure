@@ -26,7 +26,26 @@ const h = vi.hoisted(() => ({
   markCashedProps: null as Record<string, unknown> | null,
   transitionProps: null as Record<string, unknown> | null,
   addProps: null as Record<string, unknown> | null,
+  indicatorProps: [] as { target: { type: string; id: number }; summary: unknown[] }[],
 }));
+
+vi.mock("../shared/AttachmentIndicator", async () => {
+  const { createElement } = await import("react");
+  return {
+    AttachmentIndicator: (props: {
+      target: { type: string; id: number };
+      summary: unknown[];
+    }) => {
+      h.indicatorProps.push(props);
+      return createElement("div", {
+        "data-testid": "attachment-indicator",
+        "data-type": props.target.type,
+        "data-id": String(props.target.id),
+        "data-count": String(props.summary.length),
+      });
+    },
+  };
+});
 
 vi.mock("../../lib/api/useCheques", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../lib/api/useCheques")>();
@@ -125,6 +144,7 @@ describe("ChequesPage", () => {
     h.markCashedProps = null;
     h.transitionProps = null;
     h.addProps = null;
+    h.indicatorProps = [];
     h.deleteCheque.mockReset().mockResolvedValue(undefined);
     h.createCheque.mockReset().mockResolvedValue(undefined);
     h.refetch.mockReset();
@@ -188,6 +208,28 @@ describe("ChequesPage", () => {
     await waitFor(() => expect(h.deleteCheque).toHaveBeenCalledWith(1));
     expect(await screen.findByText(/cheque deleted/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /undo/i })).toBeInTheDocument();
+  });
+
+  it("renders an AttachmentIndicator per cheque row from the embedded attachments summary (D-09)", () => {
+    h.issued = [
+      makeCheque({
+        id: 41,
+        status: "pending",
+        attachments: [{ id: 9, thumbnail_url: null, content_type: "application/pdf" }],
+      }),
+      makeCheque({ id: 42, status: "cashed", attachments: [] }),
+    ];
+    renderPage();
+
+    const indicators = screen.getAllByTestId("attachment-indicator");
+    expect(indicators).toHaveLength(2);
+
+    const populated = indicators.find((n) => n.getAttribute("data-id") === "41")!;
+    expect(populated).toHaveAttribute("data-type", "cheque");
+    expect(populated).toHaveAttribute("data-count", "1");
+
+    const empty = indicators.find((n) => n.getAttribute("data-id") === "42")!;
+    expect(empty).toHaveAttribute("data-count", "0");
   });
 
   it("renders the direction-empty copy when the tab has no cheques", () => {

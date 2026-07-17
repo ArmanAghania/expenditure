@@ -5,6 +5,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { apiFetch, apiMutationError } from "./client";
+import type { AttachmentSummary } from "./useAttachments";
 
 // Re-exported so the cheque dialogs can inspect err.status===409 /
 // err.body.detail==="invalid_transition" off the same module they consume.
@@ -29,6 +30,9 @@ export type Cheque = {
   owner: number;
   created_at: string;
   updated_at: string;
+  // Read-only per-row attachments summary embedded by the 07-04 LIST serializer
+  // (D-09). Additive; absent on create/update responses, so kept optional.
+  attachments?: AttachmentSummary[];
 };
 
 export type ChequeFilters = {

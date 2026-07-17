@@ -38,6 +38,7 @@ import { useLocale } from "../locale/LocaleProvider";
 import { AddChequeDialog } from "./AddChequeDialog";
 import { ChequeTransitionDialog, type ChequeTransitionKind } from "./ChequeTransitionDialogs";
 import { MarkCashedPaidDialog } from "../shared/MarkCashedPaidDialog";
+import { AttachmentIndicator } from "../shared/AttachmentIndicator";
 
 // Cheques management screen (UI-SPEC §3). A Tabs split of Issued/Received --
 // content-heavy rows (counterparty + amount + due date + status chip + up to
@@ -245,6 +246,13 @@ export function ChequesPage() {
                   </Button>
                 </>
               )}
+              {/* D-09: post-hoc attach entry point from the row's embedded
+                  attachments summary (07-04) — opens the AttachmentsDialog. */}
+              <AttachmentIndicator
+                target={{ type: "cheque", id: cheque.id }}
+                summary={cheque.attachments ?? []}
+                subtitle={counterpartyText(cheque)}
+              />
               <Tooltip title={t("transactions:editTooltip")}>
                 <IconButton
                   aria-label={t("transactions:editTooltip")}

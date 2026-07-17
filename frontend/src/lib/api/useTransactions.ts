@@ -6,6 +6,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { apiFetch, apiMutationError } from "./client";
+import type { AttachmentSummary } from "./useAttachments";
 
 // Re-exported so existing consumers (AddTransactionDialog) keep importing the
 // error shape from the hook module they already depend on.
@@ -27,6 +28,9 @@ export type Transaction = {
   owner: number;
   created_at: string;
   updated_at: string;
+  // Read-only per-row attachments summary embedded by the 07-04 LIST serializer
+  // (D-09). Additive; absent on create/update responses, so kept optional.
+  attachments?: AttachmentSummary[];
 };
 
 export type TransactionFilters = {

@@ -11,7 +11,13 @@ from decimal import Decimal
 import pytest
 from django.utils import timezone
 
-from apps.assets.models import Asset, FxRateSnapshot, PriceSource, ValuationSnapshot
+from apps.assets.models import (
+    Asset,
+    FxRateSnapshot,
+    PriceSource,
+    TseInstrument,
+    ValuationSnapshot,
+)
 
 
 @pytest.fixture
@@ -25,6 +31,58 @@ def price_source(db):
         last_successful_fetch_at=timezone.now(),
         last_attempt_at=timezone.now(),
         last_attempt_ok=True,
+    )
+
+
+@pytest.fixture
+def gold_source(db):
+    """A seeded, healthy gold catalog health row (18k gram -> IRR)."""
+    return PriceSource.objects.create(
+        slug="gold",
+        symbol="gold18k",
+        quote_currency="IRR",
+        last_price=Decimal("70000000"),
+        last_successful_fetch_at=timezone.now(),
+        last_attempt_at=timezone.now(),
+        last_attempt_ok=True,
+    )
+
+
+@pytest.fixture
+def crypto_source(db):
+    """A seeded, healthy crypto catalog health row (BTC -> IRR)."""
+    return PriceSource.objects.create(
+        slug="crypto",
+        symbol="BTC",
+        quote_currency="IRR",
+        last_price=Decimal("60000000000"),
+        last_successful_fetch_at=timezone.now(),
+        last_attempt_at=timezone.now(),
+        last_attempt_ok=True,
+    )
+
+
+@pytest.fixture
+def tse_source(db):
+    """A seeded, healthy TSE catalog health row keyed by a 17-digit insCode."""
+    return PriceSource.objects.create(
+        slug="tse",
+        symbol="35425587644337450",
+        quote_currency="IRR",
+        last_price=Decimal("8000"),
+        last_successful_fetch_at=timezone.now(),
+        last_attempt_at=timezone.now(),
+        last_attempt_ok=True,
+    )
+
+
+@pytest.fixture
+def tse_instrument(db):
+    """A seeded local TSETMC index row (فولاد — Foolad Mobarakeh)."""
+    return TseInstrument.objects.create(
+        ins_code="35425587644337450",
+        ticker_l18="فولاد",
+        name_l30="فولاد مبارکه اصفهان",
     )
 
 

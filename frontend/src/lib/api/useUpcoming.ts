@@ -6,6 +6,10 @@ export type UpcomingRow = {
   type: "cheque" | "occurrence";
   kind: string; // cheque direction ("issued"|"received") or recurring kind ("bill"|"installment")
   id: number;
+  // WR-02: present ONLY on occurrence rows -- the parent RecurringItem id, so the
+  // dashboard resolves occurrence -> item by id (occurrence ids are global)
+  // instead of by name (which collided when two items shared a name).
+  recurring_item?: number;
   name: string;
   amount: string; // Decimal serialized as a string -- never parse to Number
   currency: string;

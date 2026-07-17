@@ -78,11 +78,10 @@ function ChequeMarkLauncher({
 }
 
 // Resolves an occurrence row into its full Occurrence + parent RecurringItem.
-// The /api/upcoming/ row shape (06-04) carries the occurrence id + the item
-// NAME but NOT the recurring_item id, so the parent item is matched by name and
-// the occurrence is then looked up within that item's occurrences by id. (If a
-// future contract adds recurring_item to the row, this becomes an id match --
-// see the SUMMARY scope note.)
+// WR-02: the /api/upcoming/ occurrence row carries `recurring_item` (the parent
+// item id), so the item is matched by id -- two items sharing a name no longer
+// collide into the first match (which left the second item's "Mark paid" a dead
+// control, since occurrence ids are global and missed within the wrong item).
 function OccurrenceMarkLauncher({
   row,
   onClose,
@@ -90,7 +89,7 @@ function OccurrenceMarkLauncher({
   onError,
 }: { row: UpcomingRow; onClose: () => void } & MarkResult) {
   const { data: items = [] } = useRecurringItemsQuery();
-  const item = items.find((i) => i.name === row.name);
+  const item = items.find((i) => i.id === row.recurring_item);
   const { data: occurrences = [] } = useOccurrencesQuery(item?.id ?? -1);
   const occurrence = occurrences.find((o) => o.id === row.id);
   if (!item || !occurrence) return null; // caches not ready yet.

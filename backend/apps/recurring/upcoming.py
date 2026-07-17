@@ -130,6 +130,11 @@ class UpcomingView(APIView):
             "type": "occurrence",
             "kind": item.kind,
             "id": occurrence.id,
+            # WR-02: carry the parent item id so the dashboard resolves the
+            # occurrence -> item by id (occurrence ids are global) instead of by
+            # name -- two items sharing a name no longer collide into a dead
+            # "Mark paid" control.
+            "recurring_item": item.id,
             "name": item.name,
             "amount": str(occurrence.expected_amount),
             "currency": item.currency,

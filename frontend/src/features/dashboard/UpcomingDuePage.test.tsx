@@ -257,6 +257,65 @@ describe("UpcomingDuePage", () => {
     expect(h.navigate).toHaveBeenCalledWith("/cheques");
   });
 
+  it("resolves an occurrence row to its parent item by id, not name (WR-02)", async () => {
+    const user = userEvent.setup();
+    // Two items share the name "Rent"; the row points at the SECOND one by id.
+    const makeItem = (id: number): RecurringItem => ({
+      id,
+      kind: "bill",
+      name: "Rent",
+      amount: "1500.000",
+      currency: "IRR",
+      linked_account: 1,
+      category: 1,
+      start_date: "2026-07-01",
+      next_due_date: "2026-08-01",
+      installment_count: null,
+      is_active: true,
+      owner: 1,
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    });
+    h.items = [makeItem(1), makeItem(2)];
+    h.occurrences = [
+      {
+        id: 55,
+        recurring_item: 2,
+        period: "1405-05",
+        due_date: "2026-08-01",
+        expected_amount: "1500.000",
+        status: "unpaid",
+        transaction: null,
+      },
+    ];
+    h.upcoming = {
+      expected: {},
+      overdue: [],
+      upcoming: [
+        {
+          type: "occurrence",
+          kind: "bill",
+          id: 55,
+          recurring_item: 2,
+          name: "Rent",
+          amount: "1500.000",
+          currency: "IRR",
+          due_date: "2026-08-01",
+          status: "unpaid",
+        },
+      ],
+    };
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: /mark paid/i }));
+
+    expect(await screen.findByTestId("mark-dialog")).toBeInTheDocument();
+    const source = h.markProps?.source as { type: string; item: RecurringItem };
+    expect(source.type).toBe("occurrence");
+    // Matched the SECOND item (id 2) via row.recurring_item, not the first by name.
+    expect(source.item.id).toBe(2);
+  });
+
   it("renders the positive 'all caught up' empty state when nothing is overdue or upcoming", () => {
     h.upcoming = { expected: {}, overdue: [], upcoming: [] };
     renderPage();

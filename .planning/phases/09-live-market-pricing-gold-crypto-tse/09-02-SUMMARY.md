@@ -138,6 +138,10 @@ None — no external service configuration.
 ## Known Stubs
 None — all keys resolve real copy and the hook targets the defined 09-04 contract (contract-first, mockable, exactly like 08-02).
 
+## Self-Check: PASSED
+- SUMMARY.md exists at the expected path.
+- Task commits verified in git log: `3f0bd6b` (T1 RED), `9b22ed7` (T1 GREEN), `3d07ee8` (T2 i18n).
+
 ---
 *Phase: 09-live-market-pricing-gold-crypto-tse*
 *Completed: 2026-07-18*

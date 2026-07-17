@@ -127,6 +127,12 @@ None — no external service configuration required.
 - The three interface-first components are ready to be consumed by 07-06 (AttachmentsDialog + delete-confirm + row indicator) and 07-07 (inline attach wiring, which drives `uploadStaged` after the parent save).
 - DOCS-01 remains Pending; it flips to Complete only after the 07-08 live real-browser E2E (real HEIC+PDF → transaction + cheque, presigned lightbox, delete, cascade).
 
+## Self-Check: PASSED
+
+- All three components present on disk (AttachmentUploader/Gallery/Lightbox.tsx)
+- Feat commits verified in git log: `5aed50f` (Lightbox), `37485fa` (Gallery)
+- 17/17 component tests + full frontend suite 359/359 + `tsc --noEmit` clean
+
 ---
 *Phase: 07-document-attachments-receipt-storage*
 *Completed: 2026-07-17*

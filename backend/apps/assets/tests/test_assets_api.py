@@ -140,3 +140,46 @@ class TestAssetValueResolution:
         assert resp.data["value_irr"] == "4500000000"  # canonical IRR figure
         # 4500000000 IRR / 900000 (USD->IRR) = 5000 USD display value.
         assert resp.data["value"] == "5000"
+
+    def test_currency_stale_when_display_currency_rate_stale(
+        self, api_client, alice, price_source, fx_snapshot
+    ):
+        # WR-01: a fresh EUR holding shown in a USD display currency whose USD->IRR
+        # rate is stale must surface is_stale=True — the shown figure divides by the
+        # stale USD rate. `price_source`/`fx_snapshot` seed a FRESH USD source.
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.assets.models import FxRateSnapshot, PriceSource
+
+        # A FRESH EUR source so the holding's OWN axis is not stale.
+        eur_source = PriceSource.objects.create(
+            slug="freemarket_fx",
+            symbol="EUR",
+            quote_currency="IRR",
+            last_price=Decimal("1000000"),
+            last_successful_fetch_at=timezone.now(),
+            last_attempt_at=timezone.now(),
+            last_attempt_ok=True,
+        )
+        FxRateSnapshot.objects.create(
+            source=eur_source, symbol="EUR", rate=Decimal("1000000"), fetched_at=timezone.now()
+        )
+        # Age the USD (display-currency) source past the staleness window.
+        aged = timezone.now() - timedelta(hours=48)
+        PriceSource.objects.filter(slug="freemarket_fx", symbol="USD").update(
+            last_successful_fetch_at=aged, last_attempt_at=aged, last_attempt_ok=True
+        )
+        eur_asset = Asset.objects.create(
+            owner=alice, kind="currency", symbol="EUR", quantity=Decimal("100"), name="EUR"
+        )
+        alice.settings.default_currency = "USD"
+        alice.settings.save()
+        api_client.force_authenticate(alice)
+        resp = api_client.get(detail_url(eur_asset.id))
+        assert resp.status_code == 200
+        # EUR axis is fresh but the USD display pivot is stale -> stale overall.
+        assert resp.data["is_stale"] is True
+        # last_successful_fetch_at reflects the OLDEST (stale USD) input.
+        assert resp.data["last_successful_fetch_at"] == aged.isoformat()

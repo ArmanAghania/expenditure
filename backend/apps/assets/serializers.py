@@ -183,6 +183,27 @@ class AssetSerializer(serializers.ModelSerializer):
             return None
         return value_irr / rate
 
+    def _value_source_symbols(self, obj):
+        """The non-IRR catalog symbols the DISPLAYED value depends on (WR-01).
+
+        A shown figure is only as fresh as its stalest input, and the display
+        pivot divides by the `default_currency` symbol->IRR rate. So staleness /
+        last-fetch attribution must cover BOTH the asset's own rate symbol AND —
+        when the user's display currency is a non-IRR currency — the
+        `default_currency` pivot rate. IRR needs no catalog rate (identity)."""
+        symbols = set()
+        if obj.kind == "currency":
+            if obj.symbol and obj.symbol != "IRR":
+                symbols.add(obj.symbol)
+        else:
+            snapshot = self._latest_snapshot(obj)
+            if snapshot is not None and snapshot.currency != "IRR":
+                symbols.add(snapshot.currency)
+        default_currency = self._default_currency()
+        if default_currency != "IRR":
+            symbols.add(default_currency)
+        return symbols
+
     # ------------------------------------------------------------ method fields
     def get_value_irr(self, obj):
         return money_str(self._value_irr(obj))
@@ -204,35 +225,27 @@ class AssetSerializer(serializers.ModelSerializer):
         return money_str(value_irr - obj.cost_basis * rate)
 
     def get_is_stale(self, obj):
-        # Currency: staleness of the holding's own symbol->IRR source.
-        if obj.kind == "currency":
-            return catalog.catalog_is_stale(slug=FX_SLUG, symbol=obj.symbol)
-        # Manual: stale ONLY when a display conversion actually depends on a
-        # catalog rate — an IRR-valued asset shown in IRR is never stale (Open Q3).
-        default_currency = self._default_currency()
-        snapshot = self._latest_snapshot(obj)
-        if snapshot is not None and snapshot.currency != "IRR":
-            if catalog.catalog_is_stale(slug=FX_SLUG, symbol=snapshot.currency):
-                return True
-        if default_currency != "IRR":
-            if catalog.catalog_is_stale(slug=FX_SLUG, symbol=default_currency):
-                return True
-        return False
+        # Stale when ANY catalog rate the shown value depends on is stale — the
+        # asset's own symbol AND the non-IRR display-currency pivot (WR-01). An
+        # IRR-only asset shown in IRR depends on no catalog rate and is never
+        # stale (Open Q3): _value_source_symbols is empty -> any([]) is False.
+        return any(
+            catalog.catalog_is_stale(slug=FX_SLUG, symbol=symbol)
+            for symbol in self._value_source_symbols(obj)
+        )
 
     def get_last_successful_fetch_at(self, obj):
-        # The health timestamp of the source the value depends on (ISO), or None
-        # for an IRR-only asset that needs no catalog rate.
-        if obj.kind == "currency":
-            symbol = obj.symbol
-        else:
-            snapshot = self._latest_snapshot(obj)
-            symbol = snapshot.currency if snapshot is not None else None
-        if not symbol or symbol == "IRR":
+        # The OLDEST successful-fetch timestamp across every source the shown
+        # value depends on (ISO) — the figure is only as fresh as its stalest
+        # input (WR-01). None for an IRR-only asset that needs no catalog rate.
+        timestamps = []
+        for symbol in self._value_source_symbols(obj):
+            source = PriceSource.objects.filter(slug=FX_SLUG, symbol=symbol).first()
+            if source is not None and source.last_successful_fetch_at is not None:
+                timestamps.append(source.last_successful_fetch_at)
+        if not timestamps:
             return None
-        source = PriceSource.objects.filter(slug=FX_SLUG, symbol=symbol).first()
-        if source is None or source.last_successful_fetch_at is None:
-            return None
-        return source.last_successful_fetch_at.isoformat()
+        return min(timestamps).isoformat()
 
     # ------------------------------------------------------------------ writes
     def validate(self, attrs):

@@ -87,13 +87,14 @@ services:
 
   celery-worker:
     build: { context: ./backend }
-    # -Q celery,notifications: CELERY_TASK_ROUTES already routes
-    # apps.notifications.tasks.* to the `notifications` queue (base.py). Without
-    # consuming it here the worker would take only the default `celery` queue and
-    # every dispatch task would enqueue successfully yet never run — silent total
-    # failure (05-RESEARCH Pitfall 3). Verify live: celery -A config inspect
-    # active_queues must list BOTH queues.
-    command: ["celery", "-A", "config", "worker", "-l", "info", "-Q", "celery,notifications"]
+    # The worker -Q must list every routed queue. CELERY_TASK_ROUTES routes
+    # apps.notifications.tasks.* -> `notifications` and apps.assets.tasks.* -> `pricing`
+    # (base.py). Without consuming a routed queue here the worker takes only the queues
+    # listed and any task routed elsewhere enqueues successfully yet NEVER runs — silent
+    # total failure (05-RESEARCH Pitfall 3 / 08 Pitfall 1: the pricing queue was routed
+    # but not consumed, so refresh_fx_rates never ran). Verify live: celery -A config
+    # inspect active_queues must list ALL THREE queues.
+    command: ["celery", "-A", "config", "worker", "-l", "info", "-Q", "celery,notifications,pricing"]
     env_file: .env
     depends_on:
       db: { condition: service_healthy }

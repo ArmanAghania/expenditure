@@ -290,6 +290,15 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.recurring.tasks.dispatch_due_reminders",
         "schedule": crontab(hour=8, minute=0),
     },
+    # Phase 8 (D-08/Pitfall 8): hourly free-market FX refresh. The entry name below is
+    # STABLE — never rename it or DatabaseScheduler orphans the old PeriodicTask row.
+    # ~Hourly is ample given the 24h stale threshold; the free-market rate moves intraday.
+    # Routed to the `pricing` queue (CELERY_TASK_ROUTES) which the worker now consumes in
+    # its -Q list (docker-compose.yml, 08-03).
+    "refresh-fx-rates": {
+        "task": "apps.assets.tasks.refresh_fx_rates",
+        "schedule": crontab(minute=0),
+    },
 }
 
 # --- Email (D-07: Mailpit in dev, D-08: env-var-driven real SMTP in prod) ---

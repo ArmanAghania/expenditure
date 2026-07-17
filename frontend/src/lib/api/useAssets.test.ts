@@ -8,7 +8,9 @@ import {
   useUpdateAsset,
   useDeleteAsset,
   useUpdateValuation,
+  useResolveTicker,
   type Asset,
+  type ResolvedTicker,
 } from "./useAssets";
 import { useAuthStore } from "../../auth/authStore";
 
@@ -35,6 +37,33 @@ const CURRENCY_ASSET: Asset = {
   gain: "250000000.000",
   is_stale: false,
   last_successful_fetch_at: "2026-07-17T09:00:00Z",
+  // Serializer-supplied display metadata (09-04). Null for a plain currency
+  // holding (the row already labels itself from name/symbol).
+  display_name: null,
+  unit: null,
+  resolved_name: null,
+};
+
+// A gold holding priced live from the curated catalog (09-04). The serializer
+// supplies the bilingual instrument display_name + the natural unit; quantity
+// stays a decimal STRING (grams here) -- never a JS number (D-13).
+const GOLD_ASSET: Asset = {
+  id: 3,
+  kind: "gold",
+  subtype: "",
+  name: "gold18k",
+  symbol: "gold18k",
+  quantity: "12.50000000",
+  value: "8750000000.000",
+  value_irr: "8750000000.000",
+  cost_basis: null,
+  cost_currency: "",
+  gain: null,
+  is_stale: false,
+  last_successful_fetch_at: "2026-07-17T09:00:00Z",
+  display_name: "18k gold (per gram)",
+  unit: "gram",
+  resolved_name: null,
 };
 
 const MANUAL_ASSET: Asset = {
@@ -51,6 +80,9 @@ const MANUAL_ASSET: Asset = {
   gain: null,
   is_stale: false,
   last_successful_fetch_at: null,
+  display_name: null,
+  unit: null,
+  resolved_name: null,
   valuations: [
     { id: 10, value: "12000000000.000", currency: "IRR", as_of_date: "2026-07-01", note: "" },
   ],
@@ -261,6 +293,55 @@ describe("useAssets", () => {
           }),
         ).rejects.toMatchObject({ status: 400 });
       });
+    });
+  });
+
+  describe("useResolveTicker (LOCAL tse ticker resolve, 09-04)", () => {
+    it("GETs /api/assets/tse/resolve?q=… and returns {ins_code, name} on a hit", async () => {
+      const hit: ResolvedTicker = { ins_code: "46348559193224090", name: "فولاد مبارکه اصفهان" };
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response(JSON.stringify(hit), { status: 200 }));
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useResolveTicker(), { wrapper });
+
+      let resolved: ResolvedTicker | undefined;
+      await act(async () => {
+        resolved = await result.current.mutateAsync("فولاد");
+      });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/assets/tse/resolve?q=%D9%81%D9%88%D9%84%D8%A7%D8%AF",
+        expect.anything(),
+      );
+      expect(resolved).toEqual(hit);
+    });
+
+    it("throws a typed apiMutationError carrying status 400 on a miss (dialog branches to not-found)", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(JSON.stringify({ detail: "No stock found with this ticker." }), {
+          status: 400,
+        }),
+      );
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useResolveTicker(), { wrapper });
+
+      await act(async () => {
+        await expect(result.current.mutateAsync("ناموجود")).rejects.toMatchObject({
+          status: 400,
+        });
+      });
+    });
+
+    it("type-checks a gold Asset fixture carrying display_name + unit (strings only)", () => {
+      // A compile-time assertion: the gold fixture satisfies the extended Asset
+      // type with the serializer-supplied display metadata and string quantity.
+      expect(GOLD_ASSET.kind).toBe("gold");
+      expect(typeof GOLD_ASSET.quantity).toBe("string");
+      expect(GOLD_ASSET.display_name).toBe("18k gold (per gram)");
+      expect(GOLD_ASSET.unit).toBe("gram");
     });
   });
 });

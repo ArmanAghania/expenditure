@@ -103,6 +103,22 @@ describe("AttachmentUploader", () => {
     );
   });
 
+  it("staged mode hides the inline Retry link on an errored row (WR-05)", async () => {
+    // A staged upload has no concrete target until the parent record saves, so a
+    // per-row Retry would be a no-op. It must not be shown; the parent re-submit
+    // (uploadStaged) re-sends errored staged rows instead.
+    h.uploadMutate.mockRejectedValue(new Error("boom"));
+    const ref = createRef<AttachmentUploaderHandle>();
+    const { input } = renderUploader({ mode: "staged", ref });
+    const ok = makeFile("receipt.webp", "image/webp", 4096);
+    selectFiles(input, [ok]);
+    await ref.current!.uploadStaged({ type: "cheque", id: 42 });
+    // The row is in the error state...
+    expect(await screen.findByText("Upload failed.")).toBeInTheDocument();
+    // ...but NO inline Retry affordance is offered in staged mode.
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
   it("staged mode lists an accepted file but does NOT upload until uploadStaged is invoked", async () => {
     const ref = createRef<AttachmentUploaderHandle>();
     const { input } = renderUploader({ mode: "staged", ref });

@@ -328,7 +328,12 @@ export const AttachmentUploader = forwardRef<AttachmentUploaderHandle, Props>(
                     {label}
                   </Typography>
                 )}
-                {row.status === "error" && (
+                {/* Inline Retry only in immediate mode, where a concrete `target`
+                    exists. In staged mode the target id is not minted until the
+                    parent record saves, so a per-row retry would be a no-op --
+                    errored staged rows are re-sent by the parent's uploadStaged
+                    on dialog re-submit instead (WR-05). */}
+                {row.status === "error" && mode === "immediate" && (
                   <Link
                     component="button"
                     type="button"

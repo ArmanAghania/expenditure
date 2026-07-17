@@ -1,8 +1,8 @@
 ---
 phase: 8
 slug: 08-asset-foundation-manual-valuation-currency-holdings
-status: draft
-nyquist_compliant: false
+status: planned
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-07-17
 ---

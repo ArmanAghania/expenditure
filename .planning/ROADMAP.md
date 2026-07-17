@@ -279,7 +279,15 @@ Cross-cutting constraints:
   1. User can track foreign currency holdings with periodically-refreshed exchange rates.
   2. User can track manually-valued assets (real estate, vehicles) with user-updated valuations.
   3. System shows a visible "stale" indicator when a price source is unavailable, instead of failing silently or breaking.
-**Plans**: TBD
+**Plans**: 8 plans across 5 waves
+  - [ ] 08-01-PLAN.md — Backend foundation: apps.assets + unscoped price catalog + owner-scoped Asset/ValuationSnapshot + catalog service + admin (D-07 override) [W1]
+  - [ ] 08-02-PLAN.md — Frontend foundation: useAssets hooks + `assets` i18n namespace (en/fa) [W1]
+  - [ ] 08-03-PLAN.md — FX adapter + per-source refresh Celery task + beat + BLOCKING pricing-queue `-Q` fix [W2]
+  - [ ] 08-04-PLAN.md — Serializers + AssetViewSet + routing (value resolution, append-only valuations, isolation) [W2]
+  - [ ] 08-05-PLAN.md — Reusable generic StalePriceBadge + relative-time helper (ASSET-06) [W2]
+  - [ ] 08-06-PLAN.md — AssetsPage (unified kind-badged list, 4 states, currency rows, Undo delete) + type-adaptive AddAssetDialog [W3]
+  - [ ] 08-07-PLAN.md — ManualAssetAccordion (append-only valuation history) + UpdateValuationDialog + neutral DeleteAssetConfirm [W4]
+  - [ ] 08-08-PLAN.md — Route + nav wiring + full-suite gate + live real-Chrome E2E + REQUIREMENTS completion [W5]
 
 ### Phase 9: Live Market Pricing — Gold, Crypto & TSE
 **Goal**: Users can track the highest-risk, live-priced assets (gold, crypto, Iran stock market/بورس) with independent periodic refresh and graceful per-source degradation.

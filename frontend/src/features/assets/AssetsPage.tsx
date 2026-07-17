@@ -40,6 +40,9 @@ import { toPersianDigits } from "../../lib/date/persianDigits";
 import { useLocale } from "../locale/LocaleProvider";
 import { StalePriceBadge } from "./StalePriceBadge";
 import { AddAssetDialog } from "./AddAssetDialog";
+import { ManualAssetAccordion } from "./ManualAssetAccordion";
+import { UpdateValuationDialog } from "./UpdateValuationDialog";
+import { DeleteAssetConfirm } from "./DeleteAssetConfirm";
 import {
   absDecimal,
   divideDecimals,
@@ -92,6 +95,11 @@ export function AssetsPage() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Asset | null>(null);
+  // Manual-asset dialogs (08-07): Update-valuation APPENDS a dated snapshot;
+  // Delete is a NEUTRAL confirm gate (no Undo -- the append-only history can't be
+  // faithfully re-created, §5 / Notes #4), unlike the reversible currency delete.
+  const [valuationTarget, setValuationTarget] = useState<Asset | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Asset | null>(null);
   const [snackbar, setSnackbar] = useState<SnackbarState>({
     open: false,
     message: "",
@@ -249,6 +257,20 @@ export function AssetsPage() {
   };
 
   const renderRow = (asset: Asset) => {
+    // Manual assets render as an Accordion (append-only valuation history +
+    // Update-valuation + neutral confirm-delete); currency holdings stay the
+    // 08-06 row. The one unified list renders both row types (§2b).
+    if (asset.kind === "manual") {
+      return (
+        <ManualAssetAccordion
+          key={asset.id}
+          asset={asset}
+          onEdit={openEditDialog}
+          onUpdateValuation={setValuationTarget}
+          onDelete={setDeleteTarget}
+        />
+      );
+    }
     const { label: badgeLabel, Glyph } = kindBadge(asset);
     return (
       <ListItem key={asset.id} disablePadding sx={{ mb: 1 }}>
@@ -410,6 +432,37 @@ export function AssetsPage() {
         onSaved={() => notify(t("assets:feedback.saved"))}
         onError={() => notify(t("assets:feedback.saveError"), "error")}
       />
+
+      {valuationTarget && (
+        <UpdateValuationDialog
+          open={valuationTarget !== null}
+          onClose={() => setValuationTarget(null)}
+          asset={valuationTarget}
+          onUpdated={() => {
+            setValuationTarget(null);
+            notify(t("assets:feedback.valuationUpdated"));
+          }}
+          onError={() => notify(t("assets:feedback.valuationUpdateError"), "error")}
+        />
+      )}
+
+      {deleteTarget && (
+        <DeleteAssetConfirm
+          open={deleteTarget !== null}
+          onClose={() => setDeleteTarget(null)}
+          asset={deleteTarget}
+          onDeleted={() => {
+            setDeleteTarget(null);
+            // Manual delete: a plain no-Undo confirmation Snackbar (the history
+            // is gone; there is no reversal affordance, §5).
+            notify(t("assets:feedback.deleted"));
+          }}
+          onError={() => {
+            setDeleteTarget(null);
+            notify(t("assets:feedback.deleteError"), "error");
+          }}
+        />
+      )}
 
       <Snackbar open={snackbar.open} autoHideDuration={5000} onClose={closeSnackbar}>
         <Alert

@@ -86,12 +86,23 @@ def latest_rate(*, slug: str, symbol: str) -> Decimal | None:
     return snapshot.rate if snapshot is not None else None
 
 
-def catalog_is_stale(*, slug: str, symbol: str) -> bool:
+def catalog_is_stale(*, slug: str, symbol: str, ignore_age: bool = False) -> bool:
     """D-09: True when the source is missing, was never successfully fetched, its
-    last attempt failed, OR its last success is older than FX_STALE_THRESHOLD_HOURS."""
+    last attempt failed, OR (default) its last success is older than
+    FX_STALE_THRESHOLD_HOURS.
+
+    `ignore_age` is the market-hours-aware axis for the `tse` class (D-06):
+    بورس only trades Sat–Wed ~9:00–12:30 Tehran and the refresh beat only fires
+    in those hours, so a weekend/evening last-close is the legitimately-current
+    price — NOT stale. With `ignore_age=True` the age comparison is dropped and
+    only a missing / never-fetched source or a FAILED in-hours attempt marks the
+    source stale. The default-currency FX display-pivot check stays
+    `ignore_age=False` (age-based) — no change for existing callers."""
     source = PriceSource.objects.filter(slug=slug, symbol=symbol).first()
     if source is None or source.last_successful_fetch_at is None:
-        return True  # missing / never fetched => stale
+        return True  # missing / never fetched => stale (works for tse too)
     if not source.last_attempt_ok:
-        return True  # last attempt failed => stale (D-09)
+        return True  # last attempt failed => stale (D-09; in-hours failure for tse)
+    if ignore_age:
+        return False  # tse: a weekend/evening last-close is legitimate (D-06)
     return timezone.now() - source.last_successful_fetch_at > STALE_THRESHOLD()

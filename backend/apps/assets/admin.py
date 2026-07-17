@@ -4,7 +4,13 @@ from django.utils import timezone
 from apps.core.admin import OwnedModelAdmin, admin_site
 
 from . import catalog
-from .models import Asset, FxRateSnapshot, PriceSource, ValuationSnapshot
+from .models import (
+    Asset,
+    FxRateSnapshot,
+    PriceSource,
+    TseInstrument,
+    ValuationSnapshot,
+)
 
 
 class AssetAdmin(OwnedModelAdmin):
@@ -63,7 +69,16 @@ class FxRateSnapshotAdmin(admin.ModelAdmin):
         obj.fetched_at = snapshot.fetched_at
 
 
+class TseInstrumentAdmin(admin.ModelAdmin):
+    """UNSCOPED by design — the local TSETMC index holds only public market
+    metadata (ticker / insCode / company), no owner data (plain ModelAdmin)."""
+
+    list_display = ("ticker_l18", "ins_code", "name_l30", "updated_at")
+    search_fields = ("ticker_l18", "ins_code", "name_l30")
+
+
 admin_site.register(Asset, AssetAdmin)
 admin_site.register(ValuationSnapshot, ValuationSnapshotAdmin)
 admin_site.register(PriceSource, PriceSourceAdmin)
 admin_site.register(FxRateSnapshot, FxRateSnapshotAdmin)
+admin_site.register(TseInstrument, TseInstrumentAdmin)

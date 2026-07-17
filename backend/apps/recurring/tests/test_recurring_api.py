@@ -179,6 +179,29 @@ class TestOccurrencePay:
         second = self.client.post(pay_url(self.occurrence.id), payload, format="json")
         assert second.status_code == 409  # T-06-10 double-pay guard
 
+    def test_pay_into_mismatched_currency_account_rejected(self):
+        # CR-02: an IRR occurrence paid from a USD account is rejected 400 (no
+        # Transaction created) -- a Transaction is denominated by its account, so
+        # allowing this would book the magnitude in the wrong currency.
+        usd_account = Account.objects.create(
+            owner=self.user, name="USD Wallet", currency="USD", opening_balance="0"
+        )
+        resp = self.client.post(
+            pay_url(self.occurrence.id),
+            {
+                "account": usd_account.id,
+                "category": self.category.id,
+                "amount": "80.000",
+                "date": "2026-07-01",
+            },
+            format="json",
+        )
+        assert resp.status_code == 400
+        assert "account" in resp.data
+        occ = Occurrence.objects.get(pk=self.occurrence.id)
+        assert occ.status == "unpaid"
+        assert occ.transaction_id is None
+
 
 @pytest.mark.django_db
 class TestRecurringIsolation:

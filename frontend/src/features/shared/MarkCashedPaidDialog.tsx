@@ -185,12 +185,23 @@ export function MarkCashedPaidDialog({
   const accountById = (id: number | ""): Account | undefined =>
     typeof id === "number" ? accounts.find((a) => a.id === id) : undefined;
 
-  const activeAccounts = accounts.filter((a) => !a.is_archived);
+  // CR-02: only accounts in the cheque/item currency are selectable -- a
+  // Transaction is denominated by its account (no own currency field), so
+  // cashing/paying into a mismatched-currency account would book the magnitude
+  // in the wrong currency and silently corrupt that balance (the server also
+  // rejects the mismatch authoritatively).
+  const currencyAccounts = accounts.filter((a) => a.currency === currencyCode);
+  const activeAccounts = currencyAccounts.filter((a) => !a.is_archived);
   // Keep a prefilled-but-archived account selectable (labeled) so a cheque
-  // linked to an archived account can still be confirmed.
+  // linked to an archived account can still be confirmed -- but only when it
+  // matches the currency (an off-currency prefill would just 400 on submit).
   const accountOptions = (() => {
     const referenced = accountById(watchedAccount);
-    if (referenced?.is_archived && !activeAccounts.some((a) => a.id === referenced.id)) {
+    if (
+      referenced?.is_archived &&
+      referenced.currency === currencyCode &&
+      !activeAccounts.some((a) => a.id === referenced.id)
+    ) {
       return [...activeAccounts, referenced];
     }
     return activeAccounts;

@@ -129,6 +129,25 @@ class TestChequeCrud:
         assert resp.status_code == 200
         assert Cheque.objects.get(pk=cheque.id).status == "pending"
 
+    def test_issued_cheque_currency_must_match_linked_account(self):
+        # CR-02: an issued USD cheque cannot be linked to an IRR account at
+        # create time -- cashing it later would book USD magnitude into the IRR
+        # account. Rejected 400 before any cheque row exists.
+        resp = self.client.post(
+            LIST_URL,
+            {
+                "direction": "issued",
+                "counterparty": "Acme Ltd",
+                "amount": "500.000",
+                "currency": "USD",
+                "due_date": "2026-08-01",
+                "linked_account": self.account.id,  # IRR account
+            },
+            format="json",
+        )
+        assert resp.status_code == 400
+        assert "linked_account" in resp.data
+
 
 @pytest.mark.django_db
 class TestChequeBalanceEffect:

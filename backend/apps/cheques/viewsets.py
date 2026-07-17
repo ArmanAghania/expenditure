@@ -39,7 +39,11 @@ class ChequeViewSet(OwnedModelViewSet):
         cheque = self.get_object()  # owner-scoped -> 404 (not 403) for cross-owner
         serializer = ConfirmedCashSerializer(
             data=request.data,
-            context={"request": request, "direction": cheque.direction},
+            context={
+                "request": request,
+                "direction": cheque.direction,
+                "currency": cheque.currency,  # CR-02: enforce account/cheque currency match
+            },
         )
         serializer.is_valid(raise_exception=True)
         try:

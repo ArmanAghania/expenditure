@@ -177,3 +177,27 @@ class TestChequeTransitions:
         )
         resp = self.client.post(cancel_url(cheque.id))
         assert resp.status_code == 409
+
+    def test_cash_into_mismatched_currency_account_rejected(self):
+        # CR-02: an issued IRR cheque cashed into a USD account is rejected 400,
+        # the cheque stays pending and no Transaction is created -- a Transaction
+        # is denominated by its account, so this would corrupt the USD balance.
+        usd_account = Account.objects.create(
+            owner=self.user, name="USD Wallet", currency="USD", opening_balance="0"
+        )
+        cheque = self._issued()  # IRR
+        resp = self.client.post(
+            cash_url(cheque.id),
+            {
+                "account": usd_account.id,
+                "category": self.expense_category.id,
+                "amount": "250.000",
+                "date": "2026-08-01",
+            },
+            format="json",
+        )
+        assert resp.status_code == 400
+        assert "account" in resp.data
+        cheque = Cheque.objects.get(pk=cheque.id)
+        assert cheque.status == "pending"
+        assert cheque.transaction_id is None

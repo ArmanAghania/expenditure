@@ -60,7 +60,12 @@ class OccurrenceViewSet(OwnedModelViewSet):
         already-paid occurrence raises ValueError -> HTTP 409 (T-06-10)."""
         occurrence = self.get_object()  # owner-scoped -> 404 for cross-owner
         serializer = ConfirmedPaySerializer(
-            data=request.data, context={"request": request}
+            data=request.data,
+            context={
+                "request": request,
+                # CR-02: enforce account/item currency match server-side.
+                "currency": occurrence.recurring_item.currency,
+            },
         )
         serializer.is_valid(raise_exception=True)
         try:

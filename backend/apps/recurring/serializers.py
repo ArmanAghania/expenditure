@@ -128,4 +128,15 @@ class ConfirmedPaySerializer(serializers.Serializer):
 
     def validate(self, attrs):
         _validate_expense_category(attrs.get("category"))
+        # CR-02: the chosen account MUST be in the occurrence's (item's)
+        # currency. A Transaction is denominated by its account (no own currency
+        # field), so paying e.g. a USD installment from an IRR account would book
+        # the magnitude as IRR and silently corrupt the balance. The viewset
+        # supplies the item currency via context.
+        account = attrs["account"]
+        currency = self.context.get("currency")
+        if currency is not None and account.currency != currency:
+            raise serializers.ValidationError(
+                {"account": ["The account currency must match the item currency."]}
+            )
         return attrs

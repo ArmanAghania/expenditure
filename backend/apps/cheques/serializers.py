@@ -71,6 +71,18 @@ class ChequeSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"linked_account": ["An issued cheque requires a linked account."]}
             )
+        # CR-02: a Transaction is denominated by its account's currency (it has
+        # no own currency field), so a cheque linked to a mismatched-currency
+        # account would, on cash, book the cheque's magnitude in the WRONG
+        # currency and silently corrupt that account's balance. Reject the
+        # mismatch at CREATE time so an issued cheque can never be linked to an
+        # off-currency account. (Received cheques usually have no link at create;
+        # if one is provided it must still match.)
+        currency = attrs.get("currency") or getattr(instance, "currency", None)
+        if linked_account is not None and linked_account.currency != currency:
+            raise serializers.ValidationError(
+                {"linked_account": ["The account currency must match the cheque currency."]}
+            )
         return attrs
 
 
@@ -97,6 +109,17 @@ class ConfirmedCashSerializer(serializers.Serializer):
     )
 
     def validate(self, attrs):
+        # CR-02: the chosen account MUST be in the cheque's currency. A
+        # Transaction is denominated by its account (no own currency field), so
+        # cashing e.g. a USD cheque into an IRR account would book the magnitude
+        # as IRR and silently corrupt the balance. The viewset supplies the
+        # cheque's currency via context (mirroring the `direction` wiring).
+        account = attrs["account"]
+        currency = self.context.get("currency")
+        if currency is not None and account.currency != currency:
+            raise serializers.ValidationError(
+                {"account": ["The account currency must match the cheque currency."]}
+            )
         direction = self.context.get("direction")
         income_source = attrs.get("income_source")
         if direction == "received" and income_source is None:

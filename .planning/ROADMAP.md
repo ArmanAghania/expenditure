@@ -340,7 +340,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
 | 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
-| 7. Document Attachments & Receipt Storage | 2/8 | In progress | - |
+| 7. Document Attachments & Receipt Storage | 3/8 | In progress | - |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |
 | 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |

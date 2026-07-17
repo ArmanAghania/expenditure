@@ -1,7 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { createRef } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import i18n from "../../i18n";
@@ -32,6 +31,13 @@ function makeFile(name: string, type: string, size = 1024): File {
   // Override size WITHOUT allocating the real byte buffer (10MB+ files).
   Object.defineProperty(file, "size", { value: size });
   return file;
+}
+
+// Drive the hidden input directly (fireEvent.change) rather than user.upload,
+// which silently drops files failing the input's own `accept` filter — we must
+// exercise the component's OWN client pre-validation on rejected types.
+function selectFiles(input: HTMLInputElement, files: File[]) {
+  fireEvent.change(input, { target: { files } });
 }
 
 function renderUploader(props: {
@@ -72,40 +78,36 @@ describe("AttachmentUploader", () => {
   });
 
   it("rejects a >10 MB file as an inline error row and never uploads it", async () => {
-    const user = userEvent.setup();
     const { input } = renderUploader({ mode: "immediate", target: { type: "transaction", id: 5 } });
     const big = makeFile("huge.jpg", "image/jpeg", 11 * 1024 * 1024);
-    await user.upload(input, big);
+    selectFiles(input, [big]);
     expect(await screen.findByText("This file is larger than 10 MB.")).toBeInTheDocument();
     expect(h.uploadMutate).not.toHaveBeenCalled();
   });
 
   it("rejects an unsupported file type as an inline error row and never uploads it", async () => {
-    const user = userEvent.setup();
     const { input } = renderUploader({ mode: "immediate", target: { type: "transaction", id: 5 } });
     const bad = makeFile("notes.txt", "text/plain", 2048);
-    await user.upload(input, bad);
+    selectFiles(input, [bad]);
     expect(await screen.findByText("This file type isn't supported.")).toBeInTheDocument();
     expect(h.uploadMutate).not.toHaveBeenCalled();
   });
 
   it("immediate mode uploads an accepted image at once via useUploadAttachment", async () => {
-    const user = userEvent.setup();
     const target: AttachmentTarget = { type: "transaction", id: 7 };
     const { input } = renderUploader({ mode: "immediate", target });
     const ok = makeFile("receipt.png", "image/png", 4096);
-    await user.upload(input, ok);
+    selectFiles(input, [ok]);
     await waitFor(() =>
       expect(h.uploadMutate).toHaveBeenCalledWith({ target, file: ok }),
     );
   });
 
   it("staged mode lists an accepted file but does NOT upload until uploadStaged is invoked", async () => {
-    const user = userEvent.setup();
     const ref = createRef<AttachmentUploaderHandle>();
     const { input } = renderUploader({ mode: "staged", ref });
     const ok = makeFile("receipt.webp", "image/webp", 4096);
-    await user.upload(input, ok);
+    selectFiles(input, [ok]);
     // Listed (filename visible) but not uploaded.
     expect(screen.getByText("receipt.webp")).toBeInTheDocument();
     expect(h.uploadMutate).not.toHaveBeenCalled();

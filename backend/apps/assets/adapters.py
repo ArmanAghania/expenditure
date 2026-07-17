@@ -260,3 +260,94 @@ def gold_adapter() -> GoldAdapter:
     """The ONE construction seam the ``refresh_gold_rates`` task calls and tests
     monkeypatch (mirrors ``fx_adapter()``)."""
     return GoldAdapter()
+
+
+# ---------------------------------------------------------------------------
+# Crypto — Nobitex market/stats -rls pairs, ALREADY Rial → ×1 (D-12 INVERSE landmine)
+# ---------------------------------------------------------------------------
+
+# FIXED source URL — a module constant, never derived from an argument (no SSRF).
+_NOBITEX_BASE_URL = "https://api.nobitex.ir"
+
+# Nobitex -rls prices are ALREADY Rial — store ×1. NEVER multiply (RESEARCH Pitfall 1
+# inverse). There is DELIBERATELY no _TOMAN_TO_RIAL here: copying the gold ×10 onto
+# crypto is the inverse landmine (makes every crypto valuation 10× too high, D-12).
+
+# Crypto -> IRR sanity band. Spans a cheap coin (USDT ~1e6 IRR) to BTC (~6e10 IRR);
+# rejects 0 / negative / absurd so a tampered "latest" can never poison the catalog.
+_MIN_CRYPTO_IRR = Decimal("1000")  # 1e3
+_MAX_CRYPTO_IRR = Decimal("100000000000000")  # 1e14
+
+
+class CryptoAdapter(PriceAdapter):
+    """Fragile-scraper adapter for the curated crypto coins priced in Rial (ASSET-03,
+    D-03/D-04). Nobitex ``/market/stats`` returns every requested ``-rls`` pair in ONE
+    request; the price is ALREADY Rial so it is stored ×1 (the D-12 inverse landmine).
+    """
+
+    slug = "crypto"
+
+    def __init__(
+        self,
+        timeout: float = 10.0,
+        transport: httpx.BaseTransport | None = None,
+    ):
+        self._timeout = timeout
+        self._transport = transport
+
+    def fetch(self) -> list[RateResult]:
+        """Fetch all curated ``-rls`` pairs in a single ``/market/stats`` call and parse
+        each ``latest`` as Rial ×1.
+
+        Raises ``httpx.HTTPError`` on transport/status failure and ``ValueError`` on any
+        non-ok status, shape mismatch, missing coin, non-numeric, or out-of-band value —
+        the task degrades to stale (24/7 market; ``isClosed`` is informational only).
+        """
+        with httpx.Client(
+            base_url=_NOBITEX_BASE_URL,
+            timeout=self._timeout,
+            transport=self._transport,
+        ) as client:
+            reply = client.get(
+                "/market/stats",
+                params={
+                    "srcCurrency": ",".join(c.lower() for c in crypto_symbols()),
+                    "dstCurrency": "rls",
+                },
+            )
+            reply.raise_for_status()
+            try:
+                payload = reply.json()
+            except ValueError as exc:
+                raise ValueError("crypto: non-JSON payload") from exc
+            if not isinstance(payload, dict) or payload.get("status") != "ok":
+                raise ValueError("crypto: non-ok status or unexpected payload shape")
+            stats = payload.get("stats")
+            if not isinstance(stats, dict):
+                raise ValueError("crypto: missing stats block")
+            return [
+                RateResult(symbol, self._parse_rate(stats, meta["pair"]))
+                for symbol, meta in CRYPTO_COINS.items()
+            ]
+
+    def _parse_rate(self, stats: dict, pair: str) -> Decimal:
+        entry = stats.get(pair)
+        if not isinstance(entry, dict) or "latest" not in entry:
+            raise ValueError(f"crypto: missing pair {pair}")
+        raw = entry["latest"]
+        if isinstance(raw, bool) or not isinstance(raw, (str, int)):
+            raise ValueError(f"crypto: non-numeric value for {pair}")
+        try:
+            # ALREADY Rial — Decimal(str(x)) boundary parse, NO ×10 multiply (D-12 inverse).
+            rate = Decimal(str(raw).replace(",", "").strip())
+        except InvalidOperation as exc:
+            raise ValueError(f"crypto: unparseable value for {pair}") from exc
+        if not (_MIN_CRYPTO_IRR <= rate <= _MAX_CRYPTO_IRR):
+            raise ValueError(f"crypto: rate for {pair} outside sanity band")
+        return rate
+
+
+def crypto_adapter() -> CryptoAdapter:
+    """The ONE construction seam the ``refresh_crypto_rates`` task calls and tests
+    monkeypatch (mirrors ``fx_adapter()``)."""
+    return CryptoAdapter()

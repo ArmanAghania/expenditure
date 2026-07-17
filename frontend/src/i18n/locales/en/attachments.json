@@ -17,6 +17,8 @@
   "pdfHint": "PDF · opens in a new tab",
   "openPdf": "Open PDF",
   "galleryEmpty": "No attachments yet.",
+  "galleryDeleteLabel": "Delete",
+  "galleryError": "Couldn't load attachments. Please try again.",
   "deleteConfirmTitle": "Delete this attachment?",
   "deleteConfirmBody": "This permanently removes the file. It can't be undone.",
   "deleteConfirmButton": "Delete",

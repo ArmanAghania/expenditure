@@ -16,6 +16,8 @@
   "pdfHint": "PDF · در تب جدید باز می‌شود",
   "openPdf": "باز کردن PDF",
   "galleryEmpty": "هنوز پیوستی اضافه نشده است.",
+  "galleryDeleteLabel": "حذف",
+  "galleryError": "بارگذاری پیوست‌ها ممکن نشد. لطفاً دوباره تلاش کنید.",
   "deleteConfirmTitle": "این پیوست حذف شود؟",
   "deleteConfirmBody": "این فایل برای همیشه حذف می‌شود و قابل بازگشت نیست.",
   "deleteConfirmButton": "حذف",

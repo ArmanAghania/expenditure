@@ -64,6 +64,13 @@ def materialize_recurring_occurrences():
     horizon = today + timedelta(days=MATERIALIZE_AHEAD_DAYS)
 
     for item in RecurringItem.objects.filter(is_active=True):
+        # CR-01: derive the cadence anchor ONCE per item from start_date's Jalali
+        # day-of-month and thread it into every step, so a day-29/30/31 anchor
+        # clamps from the true anchor each period instead of from the previous
+        # clamped result (which permanently drifted the due date earlier once any
+        # short month forced a clamp). No stored field needed -- start_date is the
+        # authoritative anchor.
+        anchor_day = jdatetime.date.fromgregorian(date=item.start_date).day
         due = item.next_due_date
         while due <= horizon:
             # D-05: never materialize a period past a hard end_date.
@@ -90,7 +97,7 @@ def materialize_recurring_occurrences():
                 item.is_active = False
                 item.save(update_fields=["is_active"])
                 break
-            due = next_jalali_month(due)
+            due = next_jalali_month(due, anchor_day)
         item.next_due_date = due
         item.save(update_fields=["next_due_date"])
 

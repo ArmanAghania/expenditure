@@ -31,17 +31,27 @@ def _days_in_jalali_month(year: int, month: int) -> int:
     return jdatetime.date.fromgregorian(date=last_day).day
 
 
-def next_jalali_month(greg: dt.date) -> dt.date:
+def next_jalali_month(greg: dt.date, anchor_day: int | None = None) -> dt.date:
     """Advance a Gregorian date by ONE Jalali month, clamping the day to the
     target Jalali month's length, and return a Gregorian ``datetime.date``.
 
     Clamping handles the short-month cases (a day-31 anchor stepping into a
     30-day month -> 30; an Esfand step landing in a non-leap year -> 29). The
     month 12 -> 1 roll increments the Jalali year.
+
+    ``anchor_day`` is the INTENDED Jalali day-of-month to clamp from each period
+    (CR-01). Threading it lets the caller preserve the original anchor across a
+    run of short months: without it the day would be re-derived from the
+    incoming date -- which is itself the previously-clamped result -- so once any
+    short month forced a clamp (e.g. 31 -> Mehr's 30) the anchor would be lost
+    forever and never restored in a later 31-day month. When omitted it defaults
+    to the incoming date's Jalali day (backward-compatible single-step behavior).
     """
     j = jdatetime.date.fromgregorian(date=greg)
-    year, month, day = j.year, j.month + 1, j.day
+    year, month = j.year, j.month + 1
+    if anchor_day is None:
+        anchor_day = j.day
     if month > 12:
         year, month = year + 1, 1
-    day = min(day, _days_in_jalali_month(year, month))
+    day = min(anchor_day, _days_in_jalali_month(year, month))
     return jdatetime.date(year, month, day).togregorian()

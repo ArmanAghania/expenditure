@@ -104,8 +104,12 @@ def test_end_date_terminates_and_stops_materializing():
     # end_date one Jalali month out: only the first period materializes.
     start = dt.date(2026, 7, 17)
     end = next_jalali_month(start) - dt.timedelta(days=1)
+    # start_date must share next_due_date's day-of-month: the materialize task
+    # derives the cadence anchor from start_date (CR-01), and the serializer
+    # always seeds next_due_date == start_date on create, so the fixture mirrors
+    # that here rather than relying on the factory's unrelated default start_date.
     item = RecurringItemFactory(
-        next_due_date=start, installment_count=None, end_date=end
+        start_date=start, next_due_date=start, installment_count=None, end_date=end
     )
     with patch(
         "apps.recurring.tasks.timezone.now", return_value=_now_utc(2026, 7, 17)

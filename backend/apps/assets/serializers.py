@@ -21,10 +21,19 @@ from rest_framework import serializers
 from apps.users.models import CURRENCY_CHOICES
 
 from . import catalog
-from .models import Asset, PriceSource, ValuationSnapshot
+from .instruments import CRYPTO_COINS, GOLD_INSTRUMENTS
+from .models import Asset, PriceSource, TseInstrument, ValuationSnapshot
 
-# The shared FX catalog slug (08-01). All symbol->IRR rates live under it.
+# The shared FX catalog slug (08-01). All currency symbol->IRR rates live under
+# it AND it is the display-pivot slug for the default_currency conversion.
 FX_SLUG = "freemarket_fx"
+# Phase 9 (D-09): a price-kind asset resolves its own value/staleness against its
+# OWN catalog class slug (gold/crypto/tse are all quoted directly in IRR). The
+# single Phase-8 FX_SLUG branch generalizes into this kind->slug map so the value
+# chain — which already iterates symbol sets — extends with no shape change.
+KIND_SLUG = {"currency": FX_SLUG, "gold": "gold", "crypto": "crypto", "tse": "tse"}
+# The kinds whose value is quantity x a live catalog rate (vs manual snapshots).
+PRICE_KINDS = ("currency", "gold", "crypto", "tse")
 # Money ceiling shared with Account (20,3). Values are quantized to it before
 # stringification so the wire format is a stable, plain decimal string.
 MONEY_QUANTUM = Decimal("0.001")
@@ -85,6 +94,16 @@ class AssetSerializer(serializers.ModelSerializer):
     gain = serializers.SerializerMethodField()
     is_stale = serializers.SerializerMethodField()
     last_successful_fetch_at = serializers.SerializerMethodField()
+    # Per-kind display metadata the ROW reads so it never hardcodes names
+    # (UI-SPEC §1b). ALL three are a plain `str | None` — NEVER a bilingual
+    # {en,fa} dict: 09-02 types them `string | null` and 09-06 renders
+    # display_name as a plain label (an object would render `[object Object]`).
+    # tse = server-supplied Persian company name (a proper noun); gold/crypto
+    # return a locale-neutral English fallback (rows localize client-side via the
+    # instrument.*/coin.* i18n keys).
+    display_name = serializers.SerializerMethodField()
+    unit = serializers.SerializerMethodField()
+    resolved_name = serializers.SerializerMethodField()
     valuations = ValuationSnapshotSerializer(many=True, read_only=True)
 
     # Write-only seed for the atomic manual-create (ASSET-05). A manual asset is
@@ -116,6 +135,9 @@ class AssetSerializer(serializers.ModelSerializer):
             "gain",
             "is_stale",
             "last_successful_fetch_at",
+            "display_name",
+            "unit",
+            "resolved_name",
             "valuations",
             "initial_value",
             "initial_currency",
@@ -136,13 +158,15 @@ class AssetSerializer(serializers.ModelSerializer):
             return "IRR"
         return getattr(getattr(request.user, "settings", None), "default_currency", "IRR")
 
-    def _rate_to_irr(self, symbol):
-        """symbol -> IRR conversion rate. IRR passes through as 1 (an IRR value
-        needs no catalog rate — Open Q3). Returns None when the catalog has no
-        rate yet (never-fetched) so the caller degrades to null, never crashes."""
+    def _rate_to_irr(self, symbol, slug=FX_SLUG):
+        """symbol -> IRR conversion rate under `slug` (the FX slug by default; a
+        price-kind passes its own KIND_SLUG class). IRR passes through as 1 (an
+        IRR value needs no catalog rate — Open Q3). Returns None when the catalog
+        has no rate yet (never-fetched) so the caller degrades to null, never
+        crashes."""
         if not symbol or symbol == "IRR":
             return Decimal(1)
-        return catalog.latest_rate(slug=FX_SLUG, symbol=symbol)
+        return catalog.latest_rate(slug=slug, symbol=symbol)
 
     def _latest_snapshot(self, obj):
         """The latest ValuationSnapshot by as_of_date (Meta.ordering handles the
@@ -151,13 +175,15 @@ class AssetSerializer(serializers.ModelSerializer):
         return snapshots[0] if snapshots else None
 
     def _value_irr(self, obj):
-        """Canonical IRR value as a Decimal (or None). Currency: quantity x
-        latest symbol->IRR rate. Manual: latest snapshot value converted to IRR.
-        Returns None (never raises) when the required catalog rate is missing."""
-        if obj.kind == "currency":
+        """Canonical IRR value as a Decimal (or None). Price-kinds
+        (currency/gold/crypto/tse): quantity x latest symbol->IRR rate under the
+        kind's own catalog slug (gold/crypto/tse are all quoted directly in IRR —
+        D-09). Manual: latest snapshot value converted to IRR. Returns None (never
+        raises) when the required catalog rate is missing (ASSET-06 degrade)."""
+        if obj.kind in PRICE_KINDS:
             if obj.quantity is None:
                 return None
-            rate = self._rate_to_irr(obj.symbol)
+            rate = self._rate_to_irr(obj.symbol, KIND_SLUG[obj.kind])
             if rate is None:
                 return None  # never-fetched source -> last-known is null, no crash
             return obj.quantity * rate
@@ -184,25 +210,28 @@ class AssetSerializer(serializers.ModelSerializer):
         return value_irr / rate
 
     def _value_source_symbols(self, obj):
-        """The non-IRR catalog symbols the DISPLAYED value depends on (WR-01).
+        """The `(slug, symbol, ignore_age)` catalog triples the DISPLAYED value
+        depends on (WR-01/D-06).
 
         A shown figure is only as fresh as its stalest input, and the display
         pivot divides by the `default_currency` symbol->IRR rate. So staleness /
-        last-fetch attribution must cover BOTH the asset's own rate symbol AND —
-        when the user's display currency is a non-IRR currency — the
-        `default_currency` pivot rate. IRR needs no catalog rate (identity)."""
-        symbols = set()
-        if obj.kind == "currency":
+        last-fetch attribution must cover BOTH the asset's OWN rate symbol
+        (attributed to its own KIND_SLUG class, with `ignore_age=True` for tse so
+        a legitimate weekend last-close isn't falsely stale — D-06) AND — when the
+        display currency is non-IRR — the `default_currency` FX pivot rate
+        (always age-based, FX_SLUG). IRR needs no catalog rate (identity)."""
+        triples = set()
+        if obj.kind in PRICE_KINDS:
             if obj.symbol and obj.symbol != "IRR":
-                symbols.add(obj.symbol)
+                triples.add((KIND_SLUG[obj.kind], obj.symbol, obj.kind == "tse"))
         else:
             snapshot = self._latest_snapshot(obj)
             if snapshot is not None and snapshot.currency != "IRR":
-                symbols.add(snapshot.currency)
+                triples.add((FX_SLUG, snapshot.currency, False))
         default_currency = self._default_currency()
         if default_currency != "IRR":
-            symbols.add(default_currency)
-        return symbols
+            triples.add((FX_SLUG, default_currency, False))  # age-based FX pivot
+        return triples
 
     # ------------------------------------------------------------ method fields
     def get_value_irr(self, obj):
@@ -230,8 +259,8 @@ class AssetSerializer(serializers.ModelSerializer):
         # IRR-only asset shown in IRR depends on no catalog rate and is never
         # stale (Open Q3): _value_source_symbols is empty -> any([]) is False.
         return any(
-            catalog.catalog_is_stale(slug=FX_SLUG, symbol=symbol)
-            for symbol in self._value_source_symbols(obj)
+            catalog.catalog_is_stale(slug=slug, symbol=symbol, ignore_age=ignore_age)
+            for slug, symbol, ignore_age in self._value_source_symbols(obj)
         )
 
     def get_last_successful_fetch_at(self, obj):
@@ -239,13 +268,56 @@ class AssetSerializer(serializers.ModelSerializer):
         # value depends on (ISO) — the figure is only as fresh as its stalest
         # input (WR-01). None for an IRR-only asset that needs no catalog rate.
         timestamps = []
-        for symbol in self._value_source_symbols(obj):
-            source = PriceSource.objects.filter(slug=FX_SLUG, symbol=symbol).first()
+        for slug, symbol, _ignore_age in self._value_source_symbols(obj):
+            source = PriceSource.objects.filter(slug=slug, symbol=symbol).first()
             if source is not None and source.last_successful_fetch_at is not None:
                 timestamps.append(source.last_successful_fetch_at)
         if not timestamps:
             return None
         return min(timestamps).isoformat()
+
+    # ------------------------------------------------ per-kind display metadata
+    def _tse_company_name(self, obj):
+        """The resolved tse company name — a PLAIN single-language string (a
+        proper noun). Prefers the health row's `display_name` (homed there by the
+        refresh task, 09-05), falling back to the local `TseInstrument` index
+        (09-01). Returns None when neither is populated. NEVER a dict."""
+        source = PriceSource.objects.filter(slug="tse", symbol=obj.symbol).first()
+        if source is not None and source.display_name:
+            return source.display_name
+        instrument = TseInstrument.objects.filter(ins_code=obj.symbol).first()
+        if instrument is not None and instrument.name_l30:
+            return instrument.name_l30
+        return None
+
+    def get_display_name(self, obj):
+        # A plain str|None the row renders as a label — NEVER an {en,fa} dict.
+        if obj.kind == "tse":
+            return self._tse_company_name(obj)
+        if obj.kind == "gold":
+            meta = GOLD_INSTRUMENTS.get(obj.symbol)
+            return meta["name_en"] if meta else None  # locale-neutral fallback
+        if obj.kind == "crypto":
+            meta = CRYPTO_COINS.get(obj.symbol)
+            return meta["name_en"] if meta else None  # locale-neutral fallback
+        return None
+
+    def get_unit(self, obj):
+        # The natural quantity unit for the row (gram/coin/coin-symbol/share).
+        if obj.kind == "gold":
+            meta = GOLD_INSTRUMENTS.get(obj.symbol)
+            return meta["unit"] if meta else None
+        if obj.kind == "crypto":
+            return obj.symbol or None  # the coin symbol (BTC/ETH/USDT)
+        if obj.kind == "tse":
+            return "share"
+        return None
+
+    def get_resolved_name(self, obj):
+        # The tse company name specifically (None for every other kind).
+        if obj.kind == "tse":
+            return self._tse_company_name(obj)
+        return None
 
     # ------------------------------------------------------------------ writes
     def validate(self, attrs):
@@ -258,17 +330,19 @@ class AssetSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"initial_value": ["A manual asset requires an initial valuation."]}
                 )
-            if kind == "currency" and not attrs.get("symbol"):
+            if kind in PRICE_KINDS and not attrs.get("symbol"):
+                # The currency invariant extends to gold/crypto/tse — a price-kind
+                # holding is worthless without the catalog symbol it prices against.
                 raise serializers.ValidationError(
-                    {"symbol": ["A currency asset requires a symbol."]}
+                    {"symbol": ["A price-tracked asset requires a symbol."]}
                 )
-        # CR-01: a blank/omitted name is valid for a CURRENCY holding — default it
-        # to the symbol server-side so the UI's "optional name" contract holds.
+        # CR-01: a blank/omitted name is valid for a PRICE-KIND holding — default
+        # it to the symbol server-side so the UI's "optional name" contract holds.
         # A manual asset must still carry a name.
         if self.instance is None:
             if not (attrs.get("name") or "").strip():
-                if kind == "currency":
-                    # symbol is guaranteed non-blank for currency (checked above).
+                if kind in PRICE_KINDS:
+                    # symbol is guaranteed non-blank for price-kinds (checked above).
                     attrs["name"] = attrs.get("symbol") or ""
                 else:
                     raise serializers.ValidationError(
@@ -277,7 +351,7 @@ class AssetSerializer(serializers.ModelSerializer):
         elif "name" in attrs and not (attrs.get("name") or "").strip():
             # Update: only act when name is EXPLICITLY sent blank (a PATCH that
             # omits name leaves the stored name untouched).
-            if kind == "currency":
+            if kind in PRICE_KINDS:
                 attrs["name"] = self.instance.symbol or attrs.get("symbol") or self.instance.name
             else:
                 raise serializers.ValidationError(

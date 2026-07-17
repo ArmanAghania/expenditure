@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: Transactions, Transfers, Income & Reporting** - Users record expenses/income/transfers/income sources and see spend-by-category reporting — completed 2026-07-14
 - [x] **Phase 5: Notification Dispatcher Skeleton** - One reusable in-app/email/Telegram notification pipeline that every later reminder feature plugs into — completed 2026-07-16
 - [x] **Phase 6: Cheques & Recurring Bills/Installments** - Users track issued/received cheques and recurring bills/installments with due-date reminders
-- [ ] **Phase 7: Document Attachments & Receipt Storage** - Users attach receipt/document images to transactions and cheques, stored in self-hosted object storage
+- [x] **Phase 7: Document Attachments & Receipt Storage** - Users attach receipt/document images to transactions and cheques, stored in self-hosted object storage
 - [ ] **Phase 8: Asset Foundation — Manual Valuation & Currency Holdings** - Users track manually-valued assets and currency holdings, with a stale-price indicator mechanism in place
 - [ ] **Phase 9: Live Market Pricing — Gold, Crypto & TSE** - Users track gold, crypto, and Iran stock market holdings with periodically-refreshed, gracefully-degrading pricing
 - [ ] **Phase 10: Net Worth, Valuation & Data Export** - Users see unified net worth across all accounts/assets in their default currency, with history and CSV export
@@ -261,7 +261,7 @@ Plans:
 - [x] 07-07-PLAN.md — Wire inline attach into AddTransactionDialog + AddChequeDialog + list-row indicators into Transactions/Cheques pages
 
 **Wave 5** *(final wire — includes live E2E)*
-- [ ] 07-08-PLAN.md — Full-suite gate + live real-Chrome E2E (HEIC+PDF → transaction + cheque, presigned lightbox, delete, cascade) + REQUIREMENTS completion
+- [x] 07-08-PLAN.md — Full-suite gate + live real-Chrome E2E (HEIC+PDF → transaction + cheque, presigned lightbox, delete, cascade) + REQUIREMENTS completion
 
 Cross-cutting constraints:
 - File bytes live only in SeaweedFS (never Postgres); Django never proxies the body — it mints a short-lived (600s) presigned URL only after an owner check (D-11).
@@ -340,7 +340,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
 | 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
-| 7. Document Attachments & Receipt Storage | 7/8 | In progress | - |
+| 7. Document Attachments & Receipt Storage | 8/8 | Complete | 2026-07-17 |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |
 | 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |

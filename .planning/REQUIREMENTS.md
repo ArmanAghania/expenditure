@@ -95,8 +95,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Documents & Storage
 
-- [ ] **DOCS-01**: User can upload a receipt/document image and attach it to a transaction or cheque
-- [ ] **DOCS-02**: Uploaded images are stored via a self-hosted S3-compatible object storage service (not MinIO) running in Docker Compose
+- [x] **DOCS-01**: User can upload a receipt/document image and attach it to a transaction or cheque
+- [x] **DOCS-02**: Uploaded images are stored via a self-hosted S3-compatible object storage service (not MinIO) running in Docker Compose
 
 ### Data Export
 
@@ -173,8 +173,8 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | CHEQ-02 | Phase 6: Cheques & Recurring Bills/Installments | Complete (Plan 06-12) |
 | CHEQ-03 | Phase 6: Cheques & Recurring Bills/Installments | Complete (Plan 06-12) |
 | CHEQ-04 | Phase 6: Cheques & Recurring Bills/Installments | Complete (Plan 06-12) |
-| DOCS-01 | Phase 7: Document Attachments & Receipt Storage | Pending |
-| DOCS-02 | Phase 7: Document Attachments & Receipt Storage | Pending |
+| DOCS-01 | Phase 7: Document Attachments & Receipt Storage | Complete (Plan 07-08) |
+| DOCS-02 | Phase 7: Document Attachments & Receipt Storage | Complete (Plan 07-08) |
 | ASSET-02 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Pending |
 | ASSET-05 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Pending |
 | ASSET-06 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Pending |

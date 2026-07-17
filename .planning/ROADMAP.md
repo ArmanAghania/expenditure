@@ -250,7 +250,7 @@ Plans:
 - [x] 07-02-PLAN.md — Frontend foundation: apiFetch FormData fix + useAttachments hooks (double invalidation) + attachments i18n namespace (en+fa)
 
 **Wave 2** *(depends on Wave 1)*
-- [ ] 07-03-PLAN.md — Backend processing: content-sniff validators (type/size/bomb guard) + process_upload (HEIC→JPEG + EXIF thumbnail) + unit tests
+- [x] 07-03-PLAN.md — Backend processing: content-sniff validators (type/size/bomb guard) + process_upload (HEIC→JPEG + EXIF thumbnail) + unit tests
 - [x] 07-05-PLAN.md — Frontend components: AttachmentUploader (drag-drop, client pre-validation, staged/immediate) + AttachmentGallery + AttachmentLightbox (presigned viewer)
 
 **Wave 3** *(depends on Wave 2)*

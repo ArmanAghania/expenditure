@@ -108,9 +108,30 @@ def test_http_error_propagates_as_httpx_error():
 
 
 def test_base_url_is_constant():
-    # The client base URL is the module constant, not derived from any argument (no SSRF).
+    # Every request goes to the FIXED module-constant host, never one derived from
+    # an argument (no SSRF). The client is now built per fetch, so assert the host
+    # of the actual requests the adapter issues.
+    seen_hosts = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_hosts.append(request.url.host)
+        if request.url.path == "/":
+            return httpx.Response(200, text=_HOMEPAGE)
+        return httpx.Response(200, json={"usd1": 92000, "eur1": 99000})
+
+    adapter = FreeMarketFxAdapter(transport=httpx.MockTransport(handler))
+    adapter.fetch()
+    assert seen_hosts and all(h == "bonbast.com" for h in seen_hosts)
+    assert _FREEMARKET_BASE_URL == "https://bonbast.com"
+
+
+def test_no_persistent_client_retained():
+    # WR-02: the adapter holds no long-lived httpx.Client — the client is
+    # context-managed per fetch so its connection pool is always released.
     adapter = FreeMarketFxAdapter(transport=_transport({"usd1": 92000, "eur1": 99000}))
-    assert str(adapter._client.base_url).rstrip("/") == _FREEMARKET_BASE_URL.rstrip("/")
+    assert not hasattr(adapter, "_client")
+    adapter.fetch()
+    assert not hasattr(adapter, "_client")
 
 
 def test_factory_returns_adapter():

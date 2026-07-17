@@ -86,11 +86,11 @@ class FreeMarketFxAdapter(PriceAdapter):
         timeout: float = 10.0,
         transport: httpx.BaseTransport | None = None,
     ):
-        self._client = httpx.Client(
-            base_url=_FREEMARKET_BASE_URL,
-            timeout=timeout,
-            transport=transport,
-        )
+        # Store the timeout/transport seam only — NOT a persistent client. The
+        # client is context-managed per fetch (WR-02) so its connection pool is
+        # always released; a long-lived client leaked sockets/FDs per task run.
+        self._timeout = timeout
+        self._transport = transport
 
     def fetch(self) -> list[RateResult]:
         """Fetch + defensively parse the free-market USD/EUR sell rates.
@@ -98,23 +98,31 @@ class FreeMarketFxAdapter(PriceAdapter):
         Raises ``httpx.HTTPError`` on any transport / status failure and ``ValueError``
         on any shape mismatch, missing key, non-numeric, or out-of-sanity-range value —
         the task catches both and degrades to stale (never a partial/garbage rate).
-        """
-        token = self._fetch_token()
-        reply = self._client.post("/json", data={"param": token})
-        reply.raise_for_status()
-        try:
-            payload = reply.json()
-        except ValueError as exc:
-            raise ValueError("freemarket_fx: non-JSON payload") from exc
-        if not isinstance(payload, dict):
-            raise ValueError("freemarket_fx: unexpected payload shape")
-        return [
-            RateResult(symbol, self._parse_rate(payload, key))
-            for symbol, key in _SYMBOL_KEYS
-        ]
 
-    def _fetch_token(self) -> str:
-        page = self._client.get("/")
+        The httpx client is scoped to this single fetch via a context manager so its
+        connection pool is always closed, even on an exception (WR-02).
+        """
+        with httpx.Client(
+            base_url=_FREEMARKET_BASE_URL,
+            timeout=self._timeout,
+            transport=self._transport,
+        ) as client:
+            token = self._fetch_token(client)
+            reply = client.post("/json", data={"param": token})
+            reply.raise_for_status()
+            try:
+                payload = reply.json()
+            except ValueError as exc:
+                raise ValueError("freemarket_fx: non-JSON payload") from exc
+            if not isinstance(payload, dict):
+                raise ValueError("freemarket_fx: unexpected payload shape")
+            return [
+                RateResult(symbol, self._parse_rate(payload, key))
+                for symbol, key in _SYMBOL_KEYS
+            ]
+
+    def _fetch_token(self, client: httpx.Client) -> str:
+        page = client.get("/")
         page.raise_for_status()
         match = _TOKEN_RE.search(page.text)
         if match is None:

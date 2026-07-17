@@ -42,7 +42,18 @@ findings:
   warning: 4
   info: 2
   total: 8
-status: issues_found
+status: fixed
+fixed_at: 2026-07-17T00:00:00Z
+fixed:
+  - CR-01
+  - CR-02
+  - WR-01
+  - WR-02
+  - WR-03
+  - WR-04
+  - IN-02
+verified_non_issue:
+  - IN-01
 ---
 
 # Phase 6: Code Review Report
@@ -50,7 +61,7 @@ status: issues_found
 **Reviewed:** 2026-07-17
 **Depth:** standard
 **Files Reviewed:** 33
-**Status:** issues_found
+**Status:** fixed (7 findings fixed, IN-01 verified as a non-issue)
 
 ## Summary
 
@@ -82,6 +93,14 @@ two info items follow.
 ## Critical Issues
 
 ### CR-01: Jalali cadence stepper permanently drifts day-29/30/31 anchors
+
+**RESOLVED:** `next_jalali_month` now takes an `anchor_day` (defaulting to the
+incoming date's Jalali day for backward-compat); `materialize_recurring_occurrences`
+derives the anchor ONCE per item from `start_date`'s Jalali day-of-month and
+threads it into every step, so a day-31 anchor clamps from the true anchor each
+period instead of from the previous clamped result. Added a chained multi-month
+regression test (day-31 -> 30-day months -> non-leap Esfand 29 -> returns to 31).
+No model field / migration needed. Commit: `fix(06): CR-01 ...`.
 
 **File:** `backend/apps/recurring/cadence.py:34-47` (consumed by `backend/apps/recurring/tasks.py:93`)
 **Issue:** `next_jalali_month` derives the next period's day from `j.day` of the
@@ -129,6 +148,15 @@ that asserts the day returns to 31 in the following 31-day month.
 
 ### CR-02: No currency-match validation — cashing/paying into a mismatched-currency account corrupts balances
 
+**RESOLVED:** Server-side rejection added in `ConfirmedCashSerializer.validate`
+and `ConfirmedPaySerializer.validate` (cheque/item currency supplied via
+serializer context, mirroring the `direction` wiring); an issued cheque's
+`linked_account.currency` is also validated against the cheque currency at
+create time in `ChequeSerializer.validate`. Client-side, `MarkCashedPaidDialog`
+filters the account dropdown to `a.currency === currencyCode` (keeping the
+prefilled-archived exception, now also currency-gated). Rejection-path tests
+added for cash, pay, and create. Commit: `fix(06): CR-02 ...`.
+
 **File:** `backend/apps/cheques/services.py:26-47`, `backend/apps/recurring/services.py:22-43`, serializers `backend/apps/cheques/serializers.py:77-110` / `backend/apps/recurring/serializers.py:112-131`, dialog `frontend/src/features/shared/MarkCashedPaidDialog.tsx:191-197`
 **Issue:** `Transaction` has no `currency` field (`backend/apps/accounting/models.py:80-138`); a transaction's amount is denominated implicitly by its `account.currency`. A `Cheque`/`RecurringItem` carries its *own* `currency`, independent of the account. Nothing enforces `account.currency == cheque.currency` (or `== item.currency`):
 
@@ -155,6 +183,11 @@ and in `MarkCashedPaidDialog`, restrict `accountOptions` to `a.currency === curr
 
 ### WR-01: `bounce` @action is not atomic — notification side-effect can fire without the status persisting
 
+**RESOLVED:** The `bounce` @action now wraps `cheque.bounce()` + `cheque.save()`
+in `with transaction.atomic():`, so the NotificationEvent insert and the status
+advance commit together and the on_commit dispatch binds to that same commit
+(mirroring the atomic `cash_cheque` service). Commit: `fix(06): WR-01 ...`.
+
 **File:** `backend/apps/cheques/viewsets.py:55-65` (contract asserted in `backend/apps/cheques/models.py:89-117`)
 **Issue:** `Cheque.bounce()` `get_or_create`s a `NotificationEvent` (whose post_save signal dispatches via `transaction.on_commit`), then the viewset separately calls `cheque.save()`. The action is **not** wrapped in `@transaction.atomic`, and there is no `ATOMIC_REQUESTS` in `DATABASES`. In autocommit mode the event INSERT commits immediately and its on_commit dispatch fires *before* `cheque.save()` — so if the subsequent `save()` fails (connection drop, etc.) the user is notified the cheque "bounced" while it remains `pending`, and a re-try emits nothing (dedupe key already exists). This directly contradicts the model docstring's claim that "if the surrounding block rolls back the notification is cancelled too" — no surrounding block exists. Inconsistent with `cash_cheque`, which *is* atomic.
 **Fix:** Wrap the transition in an atomic block so the event and status advance commit together (and the on_commit dispatch is bound to that commit):
@@ -176,17 +209,35 @@ def bounce(self, request, pk=None):
 
 ### WR-02: Dashboard occurrence→parent-item matched by name; duplicate names silently break "Mark paid"
 
+**RESOLVED:** `_occurrence_row` now includes `recurring_item` (the parent item
+id), the `UpcomingRow` type carries an optional `recurring_item`, and
+`OccurrenceMarkLauncher` matches `items.find((i) => i.id === row.recurring_item)`
+instead of by name. Added a duplicate-name regression test proving id-based
+resolution. Commit: `fix(06): WR-02 ...`.
+
 **File:** `frontend/src/features/dashboard/UpcomingDuePage.tsx:86-106`
 **Issue:** The `/api/upcoming/` row carries the item *name* but not `recurring_item` id, so `OccurrenceMarkLauncher` does `items.find((i) => i.name === row.name)`. Two recurring items with the same name (e.g. two "Rent" bills) resolve to the *first* match; `useOccurrencesQuery(item.id)` then fetches only that item's occurrences and `occurrences.find((o) => o.id === row.id)` misses (occurrence ids are global), returning `null`. Result: the dashboard "Mark paid" button for the second item's occurrence opens no dialog and does nothing — a dead control with no error. (No wrong-data write occurs, since a mismatched id yields no occurrence, so severity is UX-breakage, not corruption.)
 **Fix:** Add `recurring_item` (the item id) to the `_occurrence_row` payload in `backend/apps/recurring/upcoming.py:126-138` and match by id in the launcher. This is the "future contract" the code comment already anticipates; ship it now rather than relying on name uniqueness.
 
 ### WR-03: Read-derived overdue chips use a UTC day boundary, contradicting the Asia/Tehran invariant
 
+**RESOLVED:** Added a shared `tehranToday()` helper
+(`frontend/src/lib/date/tehranToday.ts`) using
+`new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" })`; both
+`OccurrenceList` and `RecurringPage` now derive `today` from it so the read-side
+overdue chips share the backend's Asia/Tehran boundary and cannot drift. Added a
+helper test. Commit: `fix(06): WR-03 ...`.
+
 **File:** `frontend/src/features/recurring/OccurrenceList.tsx:59` and `frontend/src/features/recurring/RecurringPage.tsx:94`
 **Issue:** Both compute `today = new Date().toISOString().slice(0, 10)`, which is the **UTC** calendar day, then feed it to `isOccurrenceOverdue`. The backend (`upcoming.py`, `tasks.py`) deliberately anchors overdue/upcoming on `Asia/Tehran` (UTC+3:30) precisely so the dashboard, reminder scan, and overdue flip agree. For roughly the first 3.5 hours of each Tehran day the UTC date is still "yesterday," so an occurrence that is overdue by the Tehran boundary renders with the plain Unpaid chip (or vice-versa) on the Recurring page — a client-side disagreement with the very boundary this phase pins. (`dueRelativeTime` uses browser-local midnight, a third boundary, tolerable for a relative phrase but worth noting.)
 **Fix:** Derive `today` in Asia/Tehran on the client too, e.g. `new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date())` (yields `YYYY-MM-DD`), and share it via a small helper so the three call sites cannot drift.
 
 ### WR-04: Cheque delete is unrestricted; deleting a cashed cheque orphans its ledger row and Undo re-creates it as pending
+
+**RESOLVED:** `ChequeViewSet.destroy` now returns 409 (`delete_not_allowed`) for
+any non-pending cheque, and `ChequesPage` renders the delete button only for
+pending rows. Added backend tests for the 409 and the pending happy path.
+Commit: `fix(06): WR-04 ...`.
 
 **File:** `frontend/src/features/cheques/ChequesPage.tsx:118-151` (backend `ChequeViewSet` inherits unguarded `destroy`)
 **Issue:** The delete IconButton is rendered for every row regardless of status, and `ChequeViewSet` places no guard on `destroy`. Deleting a `cashed` cheque leaves its ledger `Transaction` behind (`on_delete=SET_NULL` nulls the reverse link — the money stays moved) with no cheque record. `handleUndoDelete` then re-creates the cheque via `useCreateCheque`, which yields a fresh **pending** cheque (default status) with no transaction link — so the user can `cash` it again, booking a *second* Transaction and double-counting the expense/income. Terminal-state cheques should not round-trip through create-based Undo.
@@ -196,11 +247,23 @@ def bounce(self, request, pk=None):
 
 ### IN-01: Reminder scan silently skips users without a NotificationPreference row
 
+**VERIFIED NON-ISSUE (no change):** Phase 5 guarantees a `NotificationPreference`
+for every user — `apps/notifications/signals.py` registers a `post_save(User)`
+receiver that `get_or_create`s the preference for every new user, and migration
+`0002_backfill_notification_preferences` backfills every pre-existing user. So
+iterating `NotificationPreference.objects.select_related("user")` covers every
+user with no silent gap; the scan's iteration is left as-is.
+
 **File:** `backend/apps/recurring/tasks.py:153`
 **Issue:** `dispatch_due_reminders` iterates `NotificationPreference.objects.select_related("user")`. A user with cheques/occurrences but no preference row receives zero reminders. If Phase 5 guarantees a preference per user (signal on creation) this is fine; otherwise it is a silent gap.
 **Fix:** Confirm a preference is auto-created for every user, or iterate users and fall back to default `lead_time_days` when the preference is absent.
 
 ### IN-02: `get_or_create` keys on `due_date` in addition to `(recurring_item, period)`
+
+**RESOLVED:** `due_date` moved into `defaults` so the sole dedupe key is the uniq
+`(recurring_item, period)` constraint; a future recompute of a period's due_date
+now degrades gracefully instead of raising IntegrityError. Commit:
+`fix(06): IN-02 ...`.
 
 **File:** `backend/apps/recurring/tasks.py:78-87`
 **Issue:** `due_date=due` is a lookup argument, not a `default`. The uniqueness constraint is only `(recurring_item, period)`. Today `due` is deterministic per period, so this is idempotent — but any future change that recomputes a period's `due_date` differently would make the lookup miss and the INSERT hit the unique constraint, raising `IntegrityError` and crashing the run instead of degrading gracefully.

@@ -26,3 +26,11 @@ class AttachmentViewSet(OwnedModelViewSet):
     parser_classes = [MultiPartParser, FormParser]
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["transaction", "cheque"]
+    # Only create/list/retrieve/destroy are intended (see module docstring).
+    # PUT/PATCH are DELIBERATELY not exposed: the whole upload-validation /
+    # conversion pipeline (services.process_upload -> sniff + 10 MB cap +
+    # decompression-bomb guard + HEIC->JPEG + thumbnail) runs ONLY in create().
+    # DRF's default ModelSerializer.update would write raw client bytes straight
+    # to storage while content_type/size_bytes go stale -- bypassing the entire
+    # D-04/D-06 security gate. Restricting the method set closes that hole (CR-01).
+    http_method_names = ["get", "post", "delete", "head", "options"]

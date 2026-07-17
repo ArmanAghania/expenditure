@@ -27,9 +27,14 @@ type Props = {
 };
 
 // Full-viewport presigned image viewer built from stock MUI Dialog/Backdrop — no
-// lightbox dependency. The presigned file_url is fetched lazily per shown image
-// (D-11): each mount/navigate uses a fresh URL, and an expired link surfaces a
-// reopen-to-refresh error rather than being treated as durable.
+// lightbox dependency. This is a PRESENTATIONAL component: it renders
+// `current.file_url` from the gallery's `useAttachmentsQuery` cache and does NOT
+// re-fetch per shown image. Freshness therefore rides on the gallery query — the
+// presigned URLs are as recent as its last fetch (react-query refetch on
+// mount/invalidation), and D-11's short expiry (querystring_expire=600s) means a
+// dialog left open well past that window can see a URL expire on navigate. That
+// case degrades gracefully to the reopen-to-refresh error below (onError ->
+// loadError), rather than being treated as a durable link.
 export function AttachmentLightbox({ open, images, index, onIndexChange, onClose }: Props) {
   const { t } = useTranslation(["attachments", "common"]);
   const { locale } = useLocale();
@@ -40,8 +45,9 @@ export function AttachmentLightbox({ open, images, index, onIndexChange, onClose
 
   const current = images[index];
 
-  // Reset the load/error state whenever the shown image changes (a fresh
-  // presigned URL is being fetched).
+  // Reset the load/error state whenever the shown image (its cached presigned
+  // URL) changes, so a prior image's error/spinner does not bleed across a
+  // navigate.
   useEffect(() => {
     setLoading(true);
     setFailed(false);

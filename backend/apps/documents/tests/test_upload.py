@@ -97,7 +97,8 @@ def test_upload_both_targets_400(client, owner_transaction, owner_cheque, sample
         format="multipart",
     )
     assert resp.status_code == 400
-    assert resp.data["detail"] == "exactly_one_target"
+    # DRF wraps the {"detail": "..."} value in a list of ErrorDetail.
+    assert str(resp.data["detail"][0]) == "exactly_one_target"
     assert Attachment.objects.count() == 0
 
 
@@ -109,5 +110,6 @@ def test_upload_neither_target_400(client, sample_upload):
         format="multipart",
     )
     assert resp.status_code == 400
-    assert resp.data["detail"] == "exactly_one_target"
+    # DRF wraps the {"detail": "..."} value in a list of ErrorDetail.
+    assert str(resp.data["detail"][0]) == "exactly_one_target"
     assert Attachment.objects.count() == 0

@@ -13,6 +13,7 @@ from apps.accounting.viewsets import (
 )
 from apps.cheques.viewsets import ChequeViewSet
 from apps.core.viewsets import ExampleOwnedRecordViewSet
+from apps.documents.viewsets import AttachmentViewSet
 from apps.notifications.views import (
     NotificationPreferenceView,
     TelegramLinkCodeView,
@@ -40,6 +41,7 @@ router.register("notifications", NotificationViewSet, basename="notification")
 router.register("cheques", ChequeViewSet, basename="cheque")
 router.register("recurring-items", RecurringItemViewSet, basename="recurring-item")
 router.register("occurrences", OccurrenceViewSet, basename="occurrence")
+router.register("attachments", AttachmentViewSet, basename="attachment")
 
 # CAUTION: DRF's detail-route regex `[^/.]+` matches literal strings like
 # "preferences"/"telegram"/"test", so these literal notification sub-paths MUST be

@@ -247,7 +247,7 @@ Plans:
 
 **Wave 1**
 - [x] 07-01-PLAN.md — Backend foundation: pillow/pillow-heif pins + settings (presigned expiry, INSTALLED_APPS) + documents app scaffold + Docker rebuild/migrate + Attachment model (two nullable FKs + XOR CheckConstraint) + post_delete S3-cleanup signal + admin + conftest
-- [ ] 07-02-PLAN.md — Frontend foundation: apiFetch FormData fix + useAttachments hooks (double invalidation) + attachments i18n namespace (en+fa)
+- [x] 07-02-PLAN.md — Frontend foundation: apiFetch FormData fix + useAttachments hooks (double invalidation) + attachments i18n namespace (en+fa)
 
 **Wave 2** *(depends on Wave 1)*
 - [ ] 07-03-PLAN.md — Backend processing: content-sniff validators (type/size/bomb guard) + process_upload (HEIC→JPEG + EXIF thumbnail) + unit tests
@@ -340,7 +340,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
 | 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
-| 7. Document Attachments & Receipt Storage | 1/8 | In progress | - |
+| 7. Document Attachments & Receipt Storage | 2/8 | In progress | - |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |
 | 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |

@@ -18,6 +18,7 @@ from rest_framework import serializers
 
 from apps.accounting.models import Account, Category, IncomeSource
 from apps.core.serializer_fields import OwnedPrimaryKeyRelatedField
+from apps.documents.serializers import AttachmentSummarySerializer
 
 from .models import Cheque
 
@@ -28,6 +29,9 @@ class ChequeSerializer(serializers.ModelSerializer):
     )
     # Explicit read-only status keeps protected=True honest over the wire.
     status = serializers.CharField(read_only=True)
+    # D-09: lightweight prefetched attachment summary for the list-row indicator
+    # (ChequeViewSet prefetches "attachments" so this is N+1-free).
+    attachments = AttachmentSummarySerializer(many=True, read_only=True)
 
     class Meta:
         model = Cheque
@@ -44,6 +48,7 @@ class ChequeSerializer(serializers.ModelSerializer):
             "note",
             "status",
             "transaction",
+            "attachments",
             "owner",
             "created_at",
             "updated_at",

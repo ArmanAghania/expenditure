@@ -27,6 +27,23 @@ from . import services
 from .models import Attachment
 
 
+class AttachmentSummarySerializer(serializers.ModelSerializer):
+    """Lightweight row-indicator summary (D-09) embedded in the Transaction and
+    Cheque LIST serializers via `prefetch_related("attachments")` (no N+1). It
+    deliberately carries only {id, thumbnail_url, content_type} — enough for the
+    list-row paperclip/thumbnail + count — and NEVER `file_url`, which the
+    lightbox mints lazily on demand from the detail endpoint."""
+
+    thumbnail_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Attachment
+        fields = ["id", "thumbnail_url", "content_type"]
+
+    def get_thumbnail_url(self, obj):
+        return obj.thumbnail.url if obj.thumbnail else None
+
+
 class AttachmentSerializer(serializers.ModelSerializer):
     transaction = OwnedPrimaryKeyRelatedField(
         queryset=Transaction.objects.all(), required=False, allow_null=True

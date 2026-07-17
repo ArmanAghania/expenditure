@@ -31,6 +31,11 @@ class ChequeViewSet(OwnedModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_class = ChequeFilterSet
 
+    def get_queryset(self):
+        # D-09: N+1-free list-row attachment summary (owner scoping preserved by
+        # super()).
+        return super().get_queryset().prefetch_related("attachments")
+
     def destroy(self, request, *args, **kwargs):
         """WR-04: only a `pending` cheque may be deleted. A `cashed` cheque has a
         real ledger Transaction behind it (on_delete=SET_NULL merely nulls the

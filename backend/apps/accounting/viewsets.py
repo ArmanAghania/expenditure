@@ -102,8 +102,12 @@ class TransactionViewSet(OwnedModelViewSet):
             .exclude(pk=OuterRef("pk"))
             .values("account__name")[:1]
         )
-        return super().get_queryset().annotate(
-            transfer_peer_account_name=peer_account_name
+        return (
+            super()
+            .get_queryset()
+            .annotate(transfer_peer_account_name=peer_account_name)
+            # D-09: N+1-free list-row attachment summary.
+            .prefetch_related("attachments")
         )
 
     # Pitfall 3 guard: a transfer is an atomic PAIR of rows -- mutating one leg

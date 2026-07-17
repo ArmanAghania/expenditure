@@ -5,6 +5,7 @@ from django.db.models.functions import Coalesce
 from rest_framework import serializers
 
 from apps.core.serializer_fields import OwnedPrimaryKeyRelatedField
+from apps.documents.serializers import AttachmentSummarySerializer
 
 from .models import Account, Category, IncomeSource, Transaction
 
@@ -91,6 +92,9 @@ class TransactionSerializer(serializers.ModelSerializer):
     # non-transfers and for instances serialized outside the list queryset
     # (e.g. create/update responses).
     transfer_peer_account_name = serializers.CharField(read_only=True, default=None)
+    # D-09: lightweight prefetched attachment summary for the list-row indicator
+    # (TransactionViewSet prefetches "attachments" so this is N+1-free).
+    attachments = AttachmentSummarySerializer(many=True, read_only=True)
 
     class Meta:
         model = Transaction
@@ -105,6 +109,7 @@ class TransactionSerializer(serializers.ModelSerializer):
             "note",
             "transfer_group",
             "transfer_peer_account_name",
+            "attachments",
             "owner",
             "created_at",
             "updated_at",

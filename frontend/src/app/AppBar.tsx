@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AppBar as MuiAppBar, Toolbar, Typography, IconButton, Menu, MenuItem, Divider, Box } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
+import SavingsIcon from "@mui/icons-material/Savings";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useAuthStore } from "../auth/authStore";
@@ -54,6 +55,10 @@ export function AppBar() {
                 </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/accounts"); }}>
                   {t("accountsMenuItem")}
+                </MenuItem>
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/assets"); }}>
+                  <SavingsIcon fontSize="small" sx={{ mr: 1 }} />
+                  {t("assets:nav")}
                 </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/categories"); }}>
                   {t("categoriesMenuItem")}

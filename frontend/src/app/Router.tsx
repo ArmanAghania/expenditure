@@ -11,6 +11,7 @@ import { IncomeSourcesPage } from "../features/income-sources/IncomeSourcesPage"
 import { UpcomingDuePage } from "../features/dashboard/UpcomingDuePage";
 import { ChequesPage } from "../features/cheques/ChequesPage";
 import { RecurringPage } from "../features/recurring/RecurringPage";
+import { AssetsPage } from "../features/assets/AssetsPage";
 import { AppBar } from "./AppBar";
 
 export function AppRouter() {
@@ -40,6 +41,10 @@ export function AppRouter() {
         <Route
           path="/accounts"
           element={<ProtectedRoute><AccountsPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/assets"
+          element={<ProtectedRoute><AssetsPage /></ProtectedRoute>}
         />
         <Route
           path="/categories"

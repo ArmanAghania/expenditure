@@ -87,12 +87,14 @@ describe("AppBar", () => {
     const items = screen.getAllByRole("menuitem").map((el) => el.textContent);
     // Phase 6 (06-12) adds Dashboard (the authenticated landing surface) first,
     // and Cheques + Recurring immediately after Transactions, per UI-SPEC §1.
+    // Phase 8 (08-08) adds Assets immediately after Accounts, per 08-UI-SPEC §1.
     expect(items).toEqual([
       "Dashboard",
       "Transactions",
       "Cheques",
       "Recurring",
       "Accounts",
+      "Assets",
       "Categories",
       "Income sources",
       "Settings",

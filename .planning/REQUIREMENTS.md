@@ -44,8 +44,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Recurring Bills & Installments
 
-- [ ] **RECUR-01**: User can define a recurring monthly expense or loan installment with amount, cadence, and due date
-- [ ] **RECUR-02**: System tracks each recurring item's status each period (paid/unpaid/overdue)
+- [x] **RECUR-01**: User can define a recurring monthly expense or loan installment with amount, cadence, and due date
+- [x] **RECUR-02**: System tracks each recurring item's status each period (paid/unpaid/overdue)
 
 ### Notifications
 
@@ -56,10 +56,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Cheques
 
-- [ ] **CHEQ-01**: User can record a cheque they've issued (payee, amount, due date, linked account)
-- [ ] **CHEQ-02**: User can record a cheque they've received (payer, amount, due date)
-- [ ] **CHEQ-03**: User can track a cheque's status (pending, cashed, bounced, cancelled)
-- [ ] **CHEQ-04**: User is reminded of upcoming cheque due dates via the shared notification system
+- [x] **CHEQ-01**: User can record a cheque they've issued (payee, amount, due date, linked account)
+- [x] **CHEQ-02**: User can record a cheque they've received (payer, amount, due date)
+- [x] **CHEQ-03**: User can track a cheque's status (pending, cashed, bounced, cancelled)
+- [x] **CHEQ-04**: User is reminded of upcoming cheque due dates via the shared notification system
 
 ### Assets & Live Pricing
 
@@ -167,12 +167,12 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | NOTIF-02 | Phase 5: Notification Dispatcher Skeleton | Complete (Plan 05-09) |
 | NOTIF-03 | Phase 5: Notification Dispatcher Skeleton | Complete (Plan 05-09) |
 | NOTIF-04 | Phase 5: Notification Dispatcher Skeleton | Complete (Plan 05-09) |
-| RECUR-01 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
-| RECUR-02 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
-| CHEQ-01 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
-| CHEQ-02 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
-| CHEQ-03 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
-| CHEQ-04 | Phase 6: Cheques & Recurring Bills/Installments | Pending |
+| RECUR-01 | Phase 6: Cheques & Recurring Bills/Installments | Complete (Plan 06-12) |
+| RECUR-02 | Phase 6: Cheques & Recurring Bills/Installments | Complete (Plan 06-12) |
+| CHEQ-01 | Phase 6: Cheques & Recurring Bills/Installments | Complete (Plan 06-12) |
+| CHEQ-02 | Phase 6: Cheques & Recurring Bills/Installments | Complete (Plan 06-12) |
+| CHEQ-03 | Phase 6: Cheques & Recurring Bills/Installments | Complete (Plan 06-12) |
+| CHEQ-04 | Phase 6: Cheques & Recurring Bills/Installments | Complete (Plan 06-12) |
 | DOCS-01 | Phase 7: Document Attachments & Receipt Storage | Pending |
 | DOCS-02 | Phase 7: Document Attachments & Receipt Storage | Pending |
 | ASSET-02 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Pending |

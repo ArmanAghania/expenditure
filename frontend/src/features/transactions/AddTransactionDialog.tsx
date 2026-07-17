@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Dialog,
@@ -8,6 +9,8 @@ import {
   DialogTitle,
   InputAdornment,
   MenuItem,
+  Snackbar,
+  Stack,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -32,6 +35,13 @@ import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { dateObjectToApi, apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
+import {
+  AttachmentUploader,
+  type AttachmentUploaderHandle,
+} from "../shared/AttachmentUploader";
+import { AttachmentGallery } from "../shared/AttachmentGallery";
+import { DeleteAttachmentConfirm } from "../shared/DeleteAttachmentConfirm";
+import { type Attachment, type AttachmentTarget } from "../../lib/api/useAttachments";
 
 // D-08: ONE dialog covers create + edit for all three transaction kinds. The
 // type toggle adapts the visible fields per the UI-SPEC §2e field matrix:
@@ -116,6 +126,34 @@ export function AddTransactionDialog({
   const isEditMode = editTarget != null || isTransferEdit;
 
   const [kind, setKind] = useState<TransactionKindChoice>("expense");
+
+  // D-08 inline attachments. In create mode the staged uploader holds files
+  // client-side; its `uploadStaged` handle is fired AFTER the parent record
+  // saves (see onSubmit) so receipts hang off the freshly-minted row id — the
+  // attachment section adds NO field to the transaction payload. In edit mode
+  // the gallery + an immediate uploader manage the saved row's attachments.
+  const uploaderRef = useRef<AttachmentUploaderHandle>(null);
+  // Set by the staged uploader's onError so a failed upload keeps the dialog
+  // open (the record is already saved — T-07-13) with the error surfaced.
+  const uploadErrorRef = useRef(false);
+  const [pendingDelete, setPendingDelete] = useState<Attachment | null>(null);
+  const [attachToast, setAttachToast] = useState<{
+    open: boolean;
+    message: string;
+    severity: "success" | "error";
+  }>({ open: false, message: "", severity: "success" });
+
+  const notifyAttach = (message: string, severity: "success" | "error") =>
+    setAttachToast({ open: true, message, severity });
+  const closeAttachToast = () => setAttachToast((s) => ({ ...s, open: false }));
+
+  // Attachments hang off a single ledger row, so the inline section targets a
+  // saved transaction (edit mode). A transfer is two rewritten legs, so the
+  // section is hidden for transfers (post-hoc attach on a leg row still works
+  // via the list indicator, D-09).
+  const attachmentTarget: AttachmentTarget | null = editTarget
+    ? { type: "transaction", id: editTarget.id }
+    : null;
 
   const {
     control,
@@ -280,6 +318,7 @@ export function AddTransactionDialog({
           await createTransfer.mutateAsync(payload);
         }
         onSaved("transferSaved");
+        onClose();
       } else {
         const txnKind = kind === "income" ? ("income" as const) : ("expense" as const);
         const base = {
@@ -292,12 +331,22 @@ export function AddTransactionDialog({
         };
         if (editTarget) {
           await updateTransaction.mutateAsync({ id: editTarget.id, ...base });
+          onSaved("transactionSaved");
+          onClose();
         } else {
-          await createTransaction.mutateAsync({ kind: txnKind, ...base });
+          // The transaction saves FIRST and independently; the attachment
+          // resource is POSTed separately after, so a failed upload never rolls
+          // back the saved row (T-07-13). Errors keep the dialog open + reported
+          // and stay retryable from the row's post-hoc dialog.
+          const created = await createTransaction.mutateAsync({ kind: txnKind, ...base });
+          onSaved("transactionSaved");
+          uploadErrorRef.current = false;
+          if (created?.id != null) {
+            await uploaderRef.current?.uploadStaged({ type: "transaction", id: created.id });
+          }
+          if (!uploadErrorRef.current) onClose();
         }
-        onSaved("transactionSaved");
       }
-      onClose();
     } catch (err) {
       // The To-picker makes same-account / cross-currency pairs structurally
       // impossible, but stale data can still surface the backend's 400 --
@@ -320,6 +369,7 @@ export function AddTransactionDialog({
       : t("transactions:addTransactionCta");
 
   return (
+    <>
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
@@ -554,6 +604,36 @@ export function AddTransactionDialog({
             />
           )}
         />
+
+        {/* D-08 inline Attachments section (no payload field). Hidden for
+            transfers (two rewritten legs). Create -> staged uploader; edit ->
+            gallery + immediate uploader for the saved row. */}
+        {kind !== "transfer" && (
+          <Box sx={{ mt: 3 }}>
+            <Typography variant="subtitle2" component="h3" gutterBottom>
+              {t("attachments:sectionHeading")}
+            </Typography>
+            {isEditMode && attachmentTarget ? (
+              <Stack spacing={2}>
+                <AttachmentGallery target={attachmentTarget} onRequestDelete={setPendingDelete} />
+                <AttachmentUploader
+                  mode="immediate"
+                  target={attachmentTarget}
+                  onError={(key) => notifyAttach(t(`attachments:${key}`), "error")}
+                />
+              </Stack>
+            ) : (
+              <AttachmentUploader
+                ref={uploaderRef}
+                mode="staged"
+                onError={(key) => {
+                  uploadErrorRef.current = true;
+                  notifyAttach(t(`attachments:${key}`), "error");
+                }}
+              />
+            )}
+          </Box>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t("accounts:cancelButton")}</Button>
@@ -562,5 +642,28 @@ export function AddTransactionDialog({
         </Button>
       </DialogActions>
     </Dialog>
+
+      <DeleteAttachmentConfirm
+        open={pendingDelete != null}
+        attachment={pendingDelete}
+        target={attachmentTarget ?? { type: "transaction", id: 0 }}
+        onClose={() => setPendingDelete(null)}
+        onDeleted={() => {
+          setPendingDelete(null);
+          notifyAttach(t("attachments:deleteSuccess"), "success");
+        }}
+        onError={(key) => {
+          setPendingDelete(null);
+          notifyAttach(t(`attachments:${key}`), "error");
+        }}
+      />
+
+      {/* Attachment upload/delete feedback (no-reversal for deletes, D-12). */}
+      <Snackbar open={attachToast.open} autoHideDuration={5000} onClose={closeAttachToast}>
+        <Alert severity={attachToast.severity} onClose={closeAttachToast}>
+          {attachToast.message}
+        </Alert>
+      </Snackbar>
+    </>
   );
 }

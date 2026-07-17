@@ -27,7 +27,39 @@ const h = vi.hoisted(() => ({
   updateTransaction: vi.fn(),
   createTransfer: vi.fn(),
   updateTransfer: vi.fn(),
+  uploadStaged: vi.fn(),
 }));
+
+// The shared attachment components are mocked for composition assertions: the
+// staged uploader exposes its `uploadStaged` handle (spied via h.uploadStaged)
+// so the create-after-save wiring can be asserted without a real upload; the
+// gallery records its target id. Keeps the dialog tests free of stray fetches.
+vi.mock("../shared/AttachmentUploader", async () => {
+  const { forwardRef, useImperativeHandle, createElement } = await import("react");
+  return {
+    AttachmentUploader: forwardRef(function MockUploader(
+      props: { mode: string },
+      ref: unknown,
+    ) {
+      useImperativeHandle(ref as never, () => ({
+        uploadStaged: h.uploadStaged,
+        hasStagedFiles: () => false,
+      }));
+      return createElement("div", { "data-testid": `uploader-${props.mode}` });
+    }),
+  };
+});
+
+vi.mock("../shared/AttachmentGallery", async () => {
+  const { createElement } = await import("react");
+  return {
+    AttachmentGallery: (props: { target: { id: number } }) =>
+      createElement("div", {
+        "data-testid": "attachment-gallery",
+        "data-target-id": String(props.target.id),
+      }),
+  };
+});
 
 vi.mock("../../lib/api/useAccounts", () => ({
   useAccountsQuery: () => ({ data: h.accounts, isLoading: false, isError: false }),
@@ -208,6 +240,7 @@ describe("AddTransactionDialog", () => {
     h.updateTransaction.mockReset();
     h.createTransfer.mockReset();
     h.updateTransfer.mockReset();
+    h.uploadStaged.mockReset().mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -568,5 +601,79 @@ describe("AddTransactionDialog", () => {
     expect(await screen.findByText(/choose two different accounts/i)).toBeInTheDocument();
     expect(onError).toHaveBeenCalledWith("transferSaveError");
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // -------------------------------------------------------------------------
+  // 07-07: inline Attachments section (D-08)
+  // -------------------------------------------------------------------------
+  it("shows an Attachments section with a staged uploader in create mode (D-08)", () => {
+    renderDialog();
+    expect(screen.getByRole("heading", { name: /^attachments$/i })).toBeInTheDocument();
+    expect(screen.getByTestId("uploader-staged")).toBeInTheDocument();
+    expect(screen.queryByTestId("attachment-gallery")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("uploader-immediate")).not.toBeInTheDocument();
+  });
+
+  it("uploads staged files against the NEW transaction id AFTER the parent save, adding no attachment field to the payload (D-08, T-07-13)", async () => {
+    h.createTransaction.mockResolvedValue(makeTransaction({ id: 123 }));
+    const { onClose } = renderDialog();
+    const user = userEvent.setup();
+
+    await selectOption(user, /^account/i, "Alpha IRR");
+    await selectOption(user, /^category/i, "Groceries");
+    await user.type(screen.getByLabelText(/^amount/i), "5000");
+    await user.click(screen.getByRole("button", { name: /^add transaction$/i }));
+
+    await waitFor(() =>
+      expect(h.uploadStaged).toHaveBeenCalledWith({ type: "transaction", id: 123 }),
+    );
+    // The staged upload fires strictly AFTER the record is created.
+    expect(h.uploadStaged.mock.invocationCallOrder[0]).toBeGreaterThan(
+      h.createTransaction.mock.invocationCallOrder[0],
+    );
+    // The transaction payload carries NO attachment/file field (separate resource).
+    const payload = h.createTransaction.mock.calls[0][0];
+    expect(payload).not.toHaveProperty("attachments");
+    expect(payload).not.toHaveProperty("file");
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("shows the gallery + an immediate uploader (no staged) in edit mode", () => {
+    renderDialog({
+      editTarget: makeTransaction({
+        id: 77,
+        kind: "expense",
+        account: 1,
+        category: 10,
+        amount: "-5000.000",
+      }),
+    });
+    expect(screen.getByRole("heading", { name: /^attachments$/i })).toBeInTheDocument();
+    expect(screen.getByTestId("attachment-gallery")).toHaveAttribute("data-target-id", "77");
+    expect(screen.getByTestId("uploader-immediate")).toBeInTheDocument();
+    expect(screen.queryByTestId("uploader-staged")).not.toBeInTheDocument();
+  });
+
+  it("does not fire a staged upload and still closes when no files are attached (regression)", async () => {
+    h.createTransaction.mockResolvedValue(makeTransaction({ id: 55 }));
+    // The mock uploader reports no staged files -> uploadStaged resolves to a no-op.
+    const { onClose, onSaved } = renderDialog();
+    const user = userEvent.setup();
+
+    await selectOption(user, /^account/i, "Alpha IRR");
+    await selectOption(user, /^category/i, "Groceries");
+    await user.type(screen.getByLabelText(/^amount/i), "5000");
+    await user.click(screen.getByRole("button", { name: /^add transaction$/i }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith("transactionSaved"));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("hides the Attachments section for transfers (no single ledger row to attach to)", async () => {
+    renderDialog();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^transfer$/i }));
+    expect(screen.queryByRole("heading", { name: /^attachments$/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("uploader-staged")).not.toBeInTheDocument();
   });
 });

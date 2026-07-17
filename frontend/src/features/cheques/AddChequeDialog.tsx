@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Dialog,
@@ -9,6 +10,8 @@ import {
   InputAdornment,
   MenuItem,
   Select,
+  Snackbar,
+  Stack,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -31,6 +34,13 @@ import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { dateObjectToApi, apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
+import {
+  AttachmentUploader,
+  type AttachmentUploaderHandle,
+} from "../shared/AttachmentUploader";
+import { AttachmentGallery } from "../shared/AttachmentGallery";
+import { DeleteAttachmentConfirm } from "../shared/DeleteAttachmentConfirm";
+import { type Attachment, type AttachmentTarget } from "../../lib/api/useAttachments";
 
 // Add / Edit cheque dialog (UI-SPEC §3b). Reuses AddTransactionDialog's
 // conventions verbatim (RHF + dirty-gating, currency-aware unsigned amount
@@ -95,6 +105,27 @@ export function AddChequeDialog({
   const updateCheque = useUpdateCheque();
 
   const isEditMode = editTarget != null;
+
+  // D-08 inline attachments (mirrors AddTransactionDialog). Create -> a staged
+  // uploader fired AFTER the cheque saves; edit -> gallery + immediate uploader
+  // for the saved cheque. The attachment resource is POSTed separately, so it
+  // adds NO field to the cheque payload.
+  const uploaderRef = useRef<AttachmentUploaderHandle>(null);
+  const uploadErrorRef = useRef(false);
+  const [pendingDelete, setPendingDelete] = useState<Attachment | null>(null);
+  const [attachToast, setAttachToast] = useState<{
+    open: boolean;
+    message: string;
+    severity: "success" | "error";
+  }>({ open: false, message: "", severity: "success" });
+
+  const notifyAttach = (message: string, severity: "success" | "error") =>
+    setAttachToast({ open: true, message, severity });
+  const closeAttachToast = () => setAttachToast((s) => ({ ...s, open: false }));
+
+  const attachmentTarget: AttachmentTarget | null = editTarget
+    ? { type: "cheque", id: editTarget.id }
+    : null;
 
   const {
     control,
@@ -206,8 +237,13 @@ export function AddChequeDialog({
           bank_name: values.bank_name.trim(),
           note: values.note,
         });
+        onSaved();
+        onClose();
       } else {
-        await createCheque.mutateAsync({
+        // The cheque saves FIRST; staged receipts upload AFTER against the new
+        // id (T-07-13). A failed upload keeps the dialog open + reported without
+        // rolling back the saved cheque.
+        const created = await createCheque.mutateAsync({
           direction: values.direction,
           counterparty: values.counterparty.trim(),
           amount: values.amount.trim(),
@@ -218,9 +254,13 @@ export function AddChequeDialog({
           bank_name: values.bank_name.trim(),
           note: values.note,
         });
+        onSaved();
+        uploadErrorRef.current = false;
+        if (created?.id != null) {
+          await uploaderRef.current?.uploadStaged({ type: "cheque", id: created.id });
+        }
+        if (!uploadErrorRef.current) onClose();
       }
-      onSaved();
-      onClose();
     } catch {
       onError();
     }
@@ -229,6 +269,7 @@ export function AddChequeDialog({
   const counterpartyLabel = isReceived ? t("cheques:fieldPayer") : t("cheques:fieldPayee");
 
   return (
+    <>
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>{isEditMode ? t("cheques:editTitle") : t("cheques:addCheque")}</DialogTitle>
       <DialogContent>
@@ -409,6 +450,33 @@ export function AddChequeDialog({
             />
           )}
         />
+
+        {/* D-08 inline Attachments section (no payload field). Create -> staged
+            uploader; edit -> gallery + immediate uploader for the saved cheque. */}
+        <Box sx={{ mt: 3 }}>
+          <Typography variant="subtitle2" component="h3" gutterBottom>
+            {t("attachments:sectionHeading")}
+          </Typography>
+          {isEditMode && attachmentTarget ? (
+            <Stack spacing={2}>
+              <AttachmentGallery target={attachmentTarget} onRequestDelete={setPendingDelete} />
+              <AttachmentUploader
+                mode="immediate"
+                target={attachmentTarget}
+                onError={(key) => notifyAttach(t(`attachments:${key}`), "error")}
+              />
+            </Stack>
+          ) : (
+            <AttachmentUploader
+              ref={uploaderRef}
+              mode="staged"
+              onError={(key) => {
+                uploadErrorRef.current = true;
+                notifyAttach(t(`attachments:${key}`), "error");
+              }}
+            />
+          )}
+        </Box>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t("accounts:cancelButton")}</Button>
@@ -417,5 +485,27 @@ export function AddChequeDialog({
         </Button>
       </DialogActions>
     </Dialog>
+
+      <DeleteAttachmentConfirm
+        open={pendingDelete != null}
+        attachment={pendingDelete}
+        target={attachmentTarget ?? { type: "cheque", id: 0 }}
+        onClose={() => setPendingDelete(null)}
+        onDeleted={() => {
+          setPendingDelete(null);
+          notifyAttach(t("attachments:deleteSuccess"), "success");
+        }}
+        onError={(key) => {
+          setPendingDelete(null);
+          notifyAttach(t(`attachments:${key}`), "error");
+        }}
+      />
+
+      <Snackbar open={attachToast.open} autoHideDuration={5000} onClose={closeAttachToast}>
+        <Alert severity={attachToast.severity} onClose={closeAttachToast}>
+          {attachToast.message}
+        </Alert>
+      </Snackbar>
+    </>
   );
 }

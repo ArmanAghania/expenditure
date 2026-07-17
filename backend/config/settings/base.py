@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     # "apps.notifications.tasks.*" to the notifications queue (Phase 5, Plan 05-01).
     "apps.cheques",
     "apps.recurring",
+    "apps.documents",
 ]
 
 MIDDLEWARE = [
@@ -221,6 +222,11 @@ STORAGES = {
             "addressing_style": "path",
             "signature_version": "s3v4",
             "querystring_auth": True,
+            # D-11: tighten presigned-GET lifetime from the 3600s default to 600s
+            # (~10 min) -- long enough to open+view a receipt, short enough that a
+            # leaked URL is not a durable public link. Set via this OPTIONS key, NOT
+            # the deprecated top-level settings alias (07-RESEARCH.md).
+            "querystring_expire": 600,
         },
     },
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},

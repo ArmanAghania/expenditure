@@ -23,3 +23,9 @@ httpx==0.28.1
 # |cancelled). Import module is `django_fsm`; it ships no models of its own, so it is
 # deliberately NOT added to INSTALLED_APPS (06-RESEARCH.md).
 django-fsm-2==4.2.4
+# Image processing for receipt attachments (Phase 7). Pillow is also the content-type
+# sniffer (imghdr was removed in Python 3.13; python-magic would need an apt libmagic1
+# package this image deliberately avoids). pillow-heif's manylinux wheel BUNDLES libheif
+# + libde265 + libx265 -- no Dockerfile apt line is required (verified: wheel contents).
+pillow==12.3.0
+pillow-heif==1.4.0

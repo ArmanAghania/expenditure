@@ -54,6 +54,65 @@ def test_aged_success_is_stale():
     assert catalog.catalog_is_stale(slug="freemarket_fx", symbol="USD") is True
 
 
+def test_tse_ignore_age_old_close_not_stale():
+    """D-06: a tse source whose last success is OLD (weekend/evening) but whose
+    last in-hours attempt succeeded is NOT stale under ignore_age=True — a
+    legitimate last-close must not show a false stale badge all weekend."""
+    PriceSource.objects.create(
+        slug="tse",
+        symbol="35425587644337450",
+        last_successful_fetch_at=timezone.now() - timedelta(hours=60),
+        last_attempt_ok=True,
+    )
+    assert (
+        catalog.catalog_is_stale(
+            slug="tse", symbol="35425587644337450", ignore_age=True
+        )
+        is False
+    )
+
+
+def test_tse_ignore_age_in_hours_failure_stale():
+    """D-06: an in-hours refresh that FAILED still marks the tse source stale
+    even with ignore_age=True — only the age axis is dropped, not the failure
+    axis."""
+    PriceSource.objects.create(
+        slug="tse",
+        symbol="35425587644337450",
+        last_successful_fetch_at=timezone.now() - timedelta(hours=1),
+        last_attempt_ok=False,
+    )
+    assert (
+        catalog.catalog_is_stale(
+            slug="tse", symbol="35425587644337450", ignore_age=True
+        )
+        is True
+    )
+
+
+def test_tse_ignore_age_never_fetched_stale():
+    """A tse source that has never recorded a successful close is stale even
+    under ignore_age=True (no close ever existed)."""
+    assert (
+        catalog.catalog_is_stale(slug="tse", symbol="NONE", ignore_age=True) is True
+    )
+
+
+def test_ignore_age_false_still_age_based():
+    """No regression: the default ignore_age=False path is byte-for-byte the
+    existing age-based behavior (an aged FX source is still stale)."""
+    PriceSource.objects.create(
+        slug="freemarket_fx",
+        symbol="USD",
+        last_successful_fetch_at=timezone.now() - timedelta(hours=25),
+        last_attempt_ok=True,
+    )
+    assert (
+        catalog.catalog_is_stale(slug="freemarket_fx", symbol="USD", ignore_age=False)
+        is True
+    )
+
+
 def test_stale_still_has_last_value():
     """A stale source still returns latest_rate() != None — the value is never
     blanked (ASSET-06)."""

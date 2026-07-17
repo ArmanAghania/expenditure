@@ -7,7 +7,14 @@ import pytest
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone
 
-from apps.assets.models import Asset, FxRateSnapshot, PriceSource, ValuationSnapshot
+from apps.assets.models import (
+    Asset,
+    FxRateSnapshot,
+    PriceSource,
+    TseInstrument,
+    ValuationSnapshot,
+)
+from apps.core.models import OwnedModel
 
 pytestmark = pytest.mark.django_db
 
@@ -45,6 +52,51 @@ def test_asset_owner_scoped(alice, bob):
     Asset.objects.create(owner=bob, kind="currency", symbol="USD", quantity="5000", name="Bob USD")
     assert not Asset.objects.for_user(alice).exists()
     assert Asset.objects.for_user(bob).count() == 1
+
+
+@pytest.mark.parametrize("kind", ["gold", "crypto", "tse"])
+def test_new_kinds_accepted(alice, kind):
+    """Phase 9 (D-01/D-03/D-05): gold/crypto/tse validate against
+    ASSET_KIND_CHOICES exactly like currency/manual."""
+    asset = Asset(
+        owner=alice, kind=kind, symbol="gold18k", quantity=Decimal("1"), name=kind
+    )
+    asset.full_clean(exclude=["owner"])  # choice validation must not raise
+    asset.save()
+    assert Asset.objects.for_user(alice).filter(kind=kind).exists()
+
+
+def test_inscode_fits_widened_symbol(alice):
+    """RESEARCH Pitfall 2 / T-09-inscode: a 17-digit TSETMC insCode fits the
+    widened symbol column (12 -> 32) and round-trips byte-identical — no
+    truncation, no DataError — on both PriceSource and Asset."""
+    ins_code = "35425587644337450"  # 17 digits
+    assert len(ins_code) == 17
+    source = PriceSource.objects.create(slug="tse", symbol=ins_code)
+    source.refresh_from_db()
+    assert source.symbol == ins_code
+
+    asset = Asset.objects.create(
+        owner=alice, kind="tse", symbol=ins_code, quantity=Decimal("10"), name="فولاد"
+    )
+    asset.refresh_from_db()
+    assert asset.symbol == ins_code
+    assert len(asset.symbol) == 17
+
+
+def test_tse_instrument_create_and_lookup():
+    """T-09-tenant: TseInstrument is a plain UNSCOPED index (no owner) — a row
+    can be created and looked up by its Persian ticker (D-11)."""
+    assert not issubclass(TseInstrument, OwnedModel)
+    TseInstrument.objects.create(
+        ins_code="35425587644337450",
+        ticker_l18="فولاد",
+        name_l30="فولاد مبارکه اصفهان",
+    )
+    hit = TseInstrument.objects.filter(ticker_l18="فولاد").first()
+    assert hit is not None
+    assert hit.ins_code == "35425587644337450"
+    assert hit.name_l30 == "فولاد مبارکه اصفهان"
 
 
 def test_snapshot_bucket_unique(price_source):

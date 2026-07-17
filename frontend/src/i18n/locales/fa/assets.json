@@ -5,6 +5,9 @@
   "editAsset": "ویرایش دارایی",
   "kind": {
     "currency": "ارز",
+    "gold": "طلا",
+    "crypto": "رمزارز",
+    "tse": "بورس",
     "realEstate": "املاک",
     "vehicle": "خودرو",
     "other": "سایر"
@@ -12,12 +15,19 @@
   "filter": {
     "all": "همه",
     "currency": "ارز",
+    "gold": "طلا",
+    "crypto": "رمزارز",
+    "tse": "بورس",
     "manual": "دستی"
   },
   "field": {
     "name": "نام",
     "currency": "واحد پول",
     "quantity": "مقدار",
+    "goldInstrument": "نوع طلا",
+    "coin": "رمزارز",
+    "ticker": "نماد",
+    "tickerPlaceholder": "مثلاً فولاد",
     "costBasis": "بهای تمام‌شده (اختیاری)",
     "costCurrency": "واحد پول بهای تمام‌شده",
     "value": "ارزش",
@@ -31,7 +41,28 @@
     "gain": "+{{amount}} ({{percent}})",
     "loss": "−{{amount}} ({{percent}})",
     "breakEven": "بدون تغییر",
-    "updatedRelative": "به‌روزرسانی {{relative}}"
+    "updatedRelative": "به‌روزرسانی {{relative}}",
+    "grams": "{{amount}} گرم",
+    "coins": "{{amount}} عدد",
+    "coinAmount": "{{amount}} {{symbol}}",
+    "shares": "{{amount}} سهم"
+  },
+  "ticker": {
+    "checking": "در حال بررسی…",
+    "resolved": "{{name}}",
+    "notFound": "نمادی با این عنوان یافت نشد."
+  },
+  "instrument": {
+    "gold18k": "طلای ۱۸ عیار",
+    "coinEmami": "سکه امامی",
+    "coinBahar": "سکه بهار آزادی",
+    "coinHalf": "نیم‌سکه",
+    "coinQuarter": "ربع‌سکه"
+  },
+  "coin": {
+    "btc": "بیت‌کوین",
+    "eth": "اتریوم",
+    "usdt": "تتر"
   },
   "updateValuation": "به‌روزرسانی ارزش",
   "updateValuationSubtitle": "ارزش فعلی {{amount}}",
@@ -70,7 +101,8 @@
     "currencyRequired": "یک واحد پول انتخاب کنید.",
     "asOfDateRequired": "یک تاریخ انتخاب کنید.",
     "nameRequired": "یک نام وارد کنید.",
-    "amount": "یک مبلغ معتبر وارد کنید."
+    "amount": "یک مبلغ معتبر وارد کنید.",
+    "tickerRequired": "نماد را وارد و بررسی کنید."
   },
   "empty": {
     "heading": "هنوز دارایی‌ای ندارید",

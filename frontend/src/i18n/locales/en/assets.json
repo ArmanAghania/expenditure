@@ -5,6 +5,9 @@
   "editAsset": "Edit asset",
   "kind": {
     "currency": "Currency",
+    "gold": "Gold",
+    "crypto": "Crypto",
+    "tse": "Stocks",
     "realEstate": "Real estate",
     "vehicle": "Vehicle",
     "other": "Other"
@@ -12,12 +15,19 @@
   "filter": {
     "all": "All",
     "currency": "Currency",
+    "gold": "Gold",
+    "crypto": "Crypto",
+    "tse": "Stocks",
     "manual": "Manual"
   },
   "field": {
     "name": "Name",
     "currency": "Currency",
     "quantity": "Quantity",
+    "goldInstrument": "Gold type",
+    "coin": "Coin",
+    "ticker": "Ticker symbol",
+    "tickerPlaceholder": "e.g. فولاد",
     "costBasis": "Cost basis (optional)",
     "costCurrency": "Cost currency",
     "value": "Value",
@@ -31,7 +41,30 @@
     "gain": "+{{amount}} ({{percent}})",
     "loss": "−{{amount}} ({{percent}})",
     "breakEven": "No change",
-    "updatedRelative": "Updated {{relative}}"
+    "updatedRelative": "Updated {{relative}}",
+    "grams": "{{amount}} g",
+    "coins_one": "{{amount}} coin",
+    "coins_other": "{{amount}} coins",
+    "coinAmount": "{{amount}} {{symbol}}",
+    "shares_one": "{{amount}} share",
+    "shares_other": "{{amount}} shares"
+  },
+  "ticker": {
+    "checking": "Checking…",
+    "resolved": "{{name}}",
+    "notFound": "No stock found with this ticker."
+  },
+  "instrument": {
+    "gold18k": "18k gold (per gram)",
+    "coinEmami": "Emami coin",
+    "coinBahar": "Bahar Azadi coin",
+    "coinHalf": "Half coin",
+    "coinQuarter": "Quarter coin"
+  },
+  "coin": {
+    "btc": "Bitcoin",
+    "eth": "Ethereum",
+    "usdt": "Tether"
   },
   "updateValuation": "Update valuation",
   "updateValuationSubtitle": "Current value {{amount}}",
@@ -70,7 +103,8 @@
     "currencyRequired": "Select a currency.",
     "asOfDateRequired": "Select a date.",
     "nameRequired": "Enter a name.",
-    "amount": "Enter a valid amount."
+    "amount": "Enter a valid amount.",
+    "tickerRequired": "Enter and resolve a ticker symbol."
   },
   "empty": {
     "heading": "No assets yet",

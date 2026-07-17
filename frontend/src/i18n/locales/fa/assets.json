@@ -1,0 +1,82 @@
+{
+  "nav": "دارایی‌ها",
+  "pageHeading": "دارایی‌ها",
+  "addAsset": "افزودن دارایی",
+  "editAsset": "ویرایش دارایی",
+  "kind": {
+    "currency": "ارز",
+    "realEstate": "املاک",
+    "vehicle": "خودرو",
+    "other": "سایر"
+  },
+  "filter": {
+    "all": "همه",
+    "currency": "ارز",
+    "manual": "دستی"
+  },
+  "field": {
+    "name": "نام",
+    "currency": "واحد پول",
+    "quantity": "مقدار",
+    "costBasis": "بهای تمام‌شده (اختیاری)",
+    "costCurrency": "واحد پول بهای تمام‌شده",
+    "value": "ارزش",
+    "asOfDate": "تاریخ ارزش‌گذاری",
+    "note": "یادداشت (اختیاری)"
+  },
+  "row": {
+    "quantityHeld": "{{amount}} موجود",
+    "costBasis": "بهای تمام‌شده {{amount}}",
+    "rate": "{{one}} = {{value}}",
+    "gain": "+{{amount}} ({{percent}})",
+    "loss": "−{{amount}} ({{percent}})",
+    "breakEven": "بدون تغییر",
+    "updatedRelative": "به‌روزرسانی {{relative}}"
+  },
+  "updateValuation": "به‌روزرسانی ارزش",
+  "updateValuationSubtitle": "ارزش فعلی {{amount}}",
+  "history": {
+    "current": "فعلی",
+    "empty": "هنوز ارزش‌گذاری‌ای ثبت نشده است."
+  },
+  "stale": {
+    "relative": "نرخ {{relative}}",
+    "absolute": "نرخ از {{date}}",
+    "tooltip": "آخرین به‌روزرسانی {{date}}"
+  },
+  "relative": {
+    "lastHour": "در ساعت گذشته",
+    "hoursAgo_one": "{{count}} ساعت پیش",
+    "hoursAgo_other": "{{count}} ساعت پیش",
+    "daysAgo_one": "{{count}} روز پیش",
+    "daysAgo_other": "{{count}} روز پیش"
+  },
+  "feedback": {
+    "saved": "دارایی ذخیره شد",
+    "saveError": "ذخیره دارایی با مشکل مواجه شد. لطفاً دوباره تلاش کنید.",
+    "valuationUpdated": "ارزش به‌روزرسانی شد",
+    "valuationUpdateError": "به‌روزرسانی ارزش با مشکل مواجه شد. لطفاً دوباره تلاش کنید.",
+    "deleted": "دارایی حذف شد",
+    "deleteError": "حذف دارایی با مشکل مواجه شد. لطفاً دوباره تلاش کنید."
+  },
+  "delete": {
+    "confirmTitle": "این دارایی حذف شود؟",
+    "confirmBody": "این دارایی و تمام تاریخچه ارزش‌گذاری آن حذف می‌شود و قابل بازگشت نیست.",
+    "dismiss": "نگه‌داشتن"
+  },
+  "validation": {
+    "quantityRequired": "مقداری بزرگ‌تر از صفر وارد کنید.",
+    "valueRequired": "ارزشی بزرگ‌تر از صفر وارد کنید.",
+    "currencyRequired": "یک واحد پول انتخاب کنید.",
+    "asOfDateRequired": "یک تاریخ انتخاب کنید.",
+    "nameRequired": "یک نام وارد کنید.",
+    "amount": "یک مبلغ معتبر وارد کنید."
+  },
+  "empty": {
+    "heading": "هنوز دارایی‌ای ندارید",
+    "body": "یک دارایی ارزی یا یک دارایی با ارزش‌گذاری دستی مانند ملک یا خودرو اضافه کنید تا اینجا پیگیری شود.",
+    "filtered": "دارایی‌ای با این فیلتر یافت نشد."
+  },
+  "clearFilter": "پاک کردن فیلتر",
+  "loadingAriaLabel": "در حال بارگذاری دارایی‌ها"
+}

@@ -1,0 +1,82 @@
+{
+  "nav": "Assets",
+  "pageHeading": "Assets",
+  "addAsset": "Add asset",
+  "editAsset": "Edit asset",
+  "kind": {
+    "currency": "Currency",
+    "realEstate": "Real estate",
+    "vehicle": "Vehicle",
+    "other": "Other"
+  },
+  "filter": {
+    "all": "All",
+    "currency": "Currency",
+    "manual": "Manual"
+  },
+  "field": {
+    "name": "Name",
+    "currency": "Currency",
+    "quantity": "Quantity",
+    "costBasis": "Cost basis (optional)",
+    "costCurrency": "Cost currency",
+    "value": "Value",
+    "asOfDate": "As of date",
+    "note": "Note (optional)"
+  },
+  "row": {
+    "quantityHeld": "{{amount}} held",
+    "costBasis": "Cost basis {{amount}}",
+    "rate": "{{one}} = {{value}}",
+    "gain": "+{{amount}} ({{percent}})",
+    "loss": "−{{amount}} ({{percent}})",
+    "breakEven": "No change",
+    "updatedRelative": "Updated {{relative}}"
+  },
+  "updateValuation": "Update valuation",
+  "updateValuationSubtitle": "Current value {{amount}}",
+  "history": {
+    "current": "Current",
+    "empty": "No valuations recorded yet."
+  },
+  "stale": {
+    "relative": "Rate from {{relative}}",
+    "absolute": "Rate from {{date}}",
+    "tooltip": "Last updated {{date}}"
+  },
+  "relative": {
+    "lastHour": "in the last hour",
+    "hoursAgo_one": "{{count}} hour ago",
+    "hoursAgo_other": "{{count}} hours ago",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago"
+  },
+  "feedback": {
+    "saved": "Asset saved",
+    "saveError": "Couldn't save this asset. Please try again.",
+    "valuationUpdated": "Valuation updated",
+    "valuationUpdateError": "Couldn't update the valuation. Please try again.",
+    "deleted": "Asset deleted",
+    "deleteError": "Couldn't delete this asset. Please try again."
+  },
+  "delete": {
+    "confirmTitle": "Delete this asset?",
+    "confirmBody": "This removes the asset and its entire valuation history. It can't be undone.",
+    "dismiss": "Keep"
+  },
+  "validation": {
+    "quantityRequired": "Enter a quantity greater than zero.",
+    "valueRequired": "Enter a value greater than zero.",
+    "currencyRequired": "Select a currency.",
+    "asOfDateRequired": "Select a date.",
+    "nameRequired": "Enter a name.",
+    "amount": "Enter a valid amount."
+  },
+  "empty": {
+    "heading": "No assets yet",
+    "body": "Add a currency holding or a manually-valued asset like property or a vehicle to track it here.",
+    "filtered": "No assets match this filter."
+  },
+  "clearFilter": "Clear filter",
+  "loadingAriaLabel": "Loading assets"
+}

@@ -361,7 +361,9 @@ def test_gold_toman_normalized_to_rial():
 | A5 | Nobitex `market/stats` needs no auth and one request covers all coins | Standard Stack | If auth/paging needed, per-coin fallback; minor task change. |
 | A6 | A 17-digit insCode is the max width; `max_length=32` is ample | Pitfall 2, Open Q2 | If longer exists, widen further. Very low risk. |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+*All five resolved and traced into the plans: Q1 local `TseInstrument` index → 09-01/04/05; Q2 widen `symbol` + `PriceSource.display_name` → 09-01; Q3 source ToS → dispositioned "accept" in the 09-08 threat model; Q4 per-family gold sanity band → 09-03; Q5 per-task crypto bucket granularity → 09-05.*
 
 1. **TSE ticker-resolve mechanism (D-05 vs D-11).**
    - Known: D-11 forbids request-path external fetch; the add-dialog needs an instant resolve/validate affordance.

@@ -36,6 +36,7 @@ import {
 import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
 import { formatMoney } from "../../lib/money/formatMoney";
 import { apiToDateObject } from "../../lib/date/apiDate";
+import { tehranToday } from "../../lib/date/tehranToday";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
 import { AddRecurringDialog } from "./AddRecurringDialog";
@@ -91,7 +92,9 @@ function RecurringAccordion({
   const { calendar, dateLocale, locale } = useCalendarForSettings();
   const { data: occurrences = [] } = useOccurrencesQuery(item.id);
 
-  const today = new Date().toISOString().slice(0, 10);
+  // WR-03: Asia/Tehran day boundary (NOT UTC) -- shared helper keeps the
+  // overdue chip in sync with OccurrenceList and the backend scan.
+  const today = tehranToday();
   const nextDueText = apiToDateObject(item.next_due_date, calendar, dateLocale).format(
     "YYYY/MM/DD",
   );

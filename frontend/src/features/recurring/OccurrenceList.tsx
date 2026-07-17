@@ -18,6 +18,7 @@ import {
 import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
 import { formatMoney } from "../../lib/money/formatMoney";
 import { apiToDateObject } from "../../lib/date/apiDate";
+import { tehranToday } from "../../lib/date/tehranToday";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
 import { MarkCashedPaidDialog } from "../shared/MarkCashedPaidDialog";
@@ -56,7 +57,9 @@ export function OccurrenceList({ item, onNotify }: OccurrenceListProps) {
   const { data: occurrences = [], isLoading, refetch } = useOccurrencesQuery(item.id);
   const [payTarget, setPayTarget] = useState<Occurrence | null>(null);
 
-  const today = new Date().toISOString().slice(0, 10);
+  // WR-03: Asia/Tehran day boundary (NOT UTC) so read-derived overdue chips
+  // agree with the backend materialize/reminder scan.
+  const today = tehranToday();
 
   const dueDateText = (iso: string): string =>
     apiToDateObject(iso, calendar, dateLocale).format("YYYY/MM/DD");

@@ -298,7 +298,16 @@ Cross-cutting constraints:
   2. User can track crypto holdings with periodically-refreshed pricing.
   3. User can track Iran stock market (بورس) holdings with periodically-refreshed pricing.
   4. If one price source fails, only its own assets show the stale indicator from Phase 8 — the rest of the app is unaffected.
-**Plans**: TBD
+**Plans**: 8 plans across 4 waves
+Plans:
+- [ ] 09-01-PLAN.md — backend foundation: gold/crypto/tse kinds + widen symbol (insCode) + unscoped TseInstrument index + instruments.py constant + catalog ignore_age (market-hours) + migration applied live
+- [ ] 09-02-PLAN.md — frontend foundation: useAssets AssetKind/display fields + useResolveTicker hook + assets i18n en/fa Phase-9 keys
+- [ ] 09-03-PLAN.md — three fragile-scraper adapters (gold ×10 / crypto ×1 / tse ×1 + browser UA + search) + factories; the D-12 landmine pinned both ways
+- [ ] 09-04-PLAN.md — serializer KIND_SLUG value/staleness (tse ignore_age) + per-kind display metadata + local-only tse/resolve @action + isolation
+- [ ] 09-05-PLAN.md — three independent per-source Celery refresh tasks + sync_tse_instruments + 4 STABLE beat entries + per-source isolation proof
+- [ ] 09-06-PLAN.md — AssetsPage: gold/crypto/tse badges + currency-style live-priced rows + plain-decimal quantity+unit (NOT formatMoney) + filter segments
+- [ ] 09-07-PLAN.md — AddAssetDialog: grouped-Select kind toggle + gold/crypto/بورس branches + inline ticker-resolve affordance gating the primary
+- [ ] 09-08-PLAN.md — integration gate: full backend+frontend suites + live pricing queue + per-source live exercise + flip ASSET-01/03/04 Complete
 
 ### Phase 10: Net Worth, Valuation & Data Export
 **Goal**: Users get the unified, trustworthy net-worth picture that is the product's core value, and can take their data with them.

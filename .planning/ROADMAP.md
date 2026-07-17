@@ -19,7 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Notification Dispatcher Skeleton** - One reusable in-app/email/Telegram notification pipeline that every later reminder feature plugs into — completed 2026-07-16
 - [x] **Phase 6: Cheques & Recurring Bills/Installments** - Users track issued/received cheques and recurring bills/installments with due-date reminders
 - [x] **Phase 7: Document Attachments & Receipt Storage** - Users attach receipt/document images to transactions and cheques, stored in self-hosted object storage
-- [ ] **Phase 8: Asset Foundation — Manual Valuation & Currency Holdings** - Users track manually-valued assets and currency holdings, with a stale-price indicator mechanism in place
+- [x] **Phase 8: Asset Foundation — Manual Valuation & Currency Holdings** - Users track manually-valued assets and currency holdings, with a stale-price indicator mechanism in place
 - [ ] **Phase 9: Live Market Pricing — Gold, Crypto & TSE** - Users track gold, crypto, and Iran stock market holdings with periodically-refreshed, gracefully-degrading pricing
 - [ ] **Phase 10: Net Worth, Valuation & Data Export** - Users see unified net worth across all accounts/assets in their default currency, with history and CSV export
 - [ ] **Phase 11: Goals & Spend Prediction** - Users set balance-linked savings goals and see next-month spend predictions per category
@@ -287,7 +287,7 @@ Cross-cutting constraints:
   - [x] 08-05-PLAN.md — Reusable generic StalePriceBadge + relative-time helper (ASSET-06) [W2]
   - [x] 08-06-PLAN.md — AssetsPage (unified kind-badged list, 4 states, currency rows, Undo delete) + type-adaptive AddAssetDialog [W3]
   - [x] 08-07-PLAN.md — ManualAssetAccordion (append-only valuation history) + UpdateValuationDialog + neutral DeleteAssetConfirm [W4]
-  - [ ] 08-08-PLAN.md — Route + nav wiring + full-suite gate + live real-Chrome E2E + REQUIREMENTS completion [W5]
+  - [x] 08-08-PLAN.md — Route + nav wiring + full-suite gate + live real-Chrome E2E + REQUIREMENTS completion [W5]
 
 ### Phase 9: Live Market Pricing — Gold, Crypto & TSE
 **Goal**: Users can track the highest-risk, live-priced assets (gold, crypto, Iran stock market/بورس) with independent periodic refresh and graceful per-source degradation.
@@ -349,7 +349,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
 | 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
 | 7. Document Attachments & Receipt Storage | 8/8 | Complete | 2026-07-17 |
-| 8. Asset Foundation — Manual Valuation & Currency Holdings | 4/8 | In progress | - |
+| 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |
 | 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |
 | 11. Goals & Spend Prediction | 0/TBD | Not started | - |

@@ -71,6 +71,18 @@ class TestValuation:
         assert resp.status_code == 400
         assert not Asset.objects.filter(name="No value").exists()
 
+    def test_valuation_rejected_on_currency_asset(self, api_client, alice, currency_asset):
+        # IN-01: a currency holding's value is quantity x rate, never a snapshot.
+        # Appending a valuation to one must be rejected (no dead audit rows).
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            valuations_url(currency_asset.id),
+            {"value": "1000", "currency": "USD", "as_of_date": date.today().isoformat()},
+            format="json",
+        )
+        assert resp.status_code == 400
+        assert currency_asset.valuations.count() == 0
+
     def test_history_immutable(self, api_client, alice, manual_asset):
         # A latest-rate change must NEVER rewrite a stored ValuationSnapshot value.
         snapshot = manual_asset.valuations.get()

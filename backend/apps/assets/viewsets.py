@@ -38,6 +38,14 @@ class AssetViewSet(OwnedModelViewSet):
         The asset is re-read afterward so the response reflects the new latest
         value (fresh prefetch cache)."""
         asset = self.get_object()  # owner-scoped -> 404 (not 403) for cross-owner
+        # IN-01: valuations only belong on MANUAL assets. A currency holding's
+        # value is quantity x latest rate (never a snapshot), so appending one
+        # would be dead data that pollutes the append-only audit trail.
+        if asset.kind != "manual":
+            return Response(
+                {"detail": "Valuations can only be appended to manual assets."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         serializer = ValuationSnapshotSerializer(
             data=request.data, context={"request": request}
         )

@@ -183,3 +183,181 @@ class TestAssetValueResolution:
         assert resp.data["is_stale"] is True
         # last_successful_fetch_at reflects the OLDEST (stale USD) input.
         assert resp.data["last_successful_fetch_at"] == aged.isoformat()
+
+
+@pytest.mark.django_db
+class TestPriceKindValueResolution:
+    """Phase 9 (09-04): the KIND_SLUG generalization — gold/crypto/tse value +
+    staleness resolve server-side exactly like currency (quantity x
+    latest_rate(class_slug, symbol) -> IRR -> default_currency), tse staleness is
+    market-hours-aware (ignore_age), and the serializer supplies per-kind display
+    metadata as PLAIN strings (never a bilingual dict)."""
+
+    def _seed_rate(self, slug, symbol, rate):
+        from django.utils import timezone
+
+        catalog.upsert_rate(
+            slug=slug, symbol=symbol, rate=Decimal(rate), fetched_at=timezone.now()
+        )
+
+    def test_gold_value_resolves(self, api_client, alice):
+        # 2 coin_emami x 300000000000 (latest gold rate) = 600000000000, server-side.
+        self._seed_rate("gold", "coin_emami", "300000000000")
+        gold = Asset.objects.create(
+            owner=alice, kind="gold", symbol="coin_emami", quantity=Decimal("2"), name="Emami"
+        )
+        api_client.force_authenticate(alice)
+        resp = api_client.get(detail_url(gold.id))
+        assert resp.status_code == 200
+        assert resp.data["value_irr"] == "600000000000"
+        assert resp.data["value"] == "600000000000"  # IRR default -> identity pivot
+        assert resp.data["is_stale"] is False
+
+    def test_crypto_value_resolves(self, api_client, alice):
+        # 0.5 BTC x 60000000000 (Rial, already -rls) = 30000000000.
+        self._seed_rate("crypto", "BTC", "60000000000")
+        crypto = Asset.objects.create(
+            owner=alice, kind="crypto", symbol="BTC", quantity=Decimal("0.5"), name="Bitcoin"
+        )
+        api_client.force_authenticate(alice)
+        resp = api_client.get(detail_url(crypto.id))
+        assert resp.status_code == 200
+        assert resp.data["value_irr"] == "30000000000"
+        assert resp.data["is_stale"] is False
+
+    def test_tse_value_resolves(self, api_client, alice):
+        # 150 shares x 20000 IRR board price = 3000000.
+        self._seed_rate("tse", "35425587644337450", "20000")
+        tse = Asset.objects.create(
+            owner=alice, kind="tse", symbol="35425587644337450", quantity=Decimal("150"), name="فولاد"
+        )
+        api_client.force_authenticate(alice)
+        resp = api_client.get(detail_url(tse.id))
+        assert resp.status_code == 200
+        assert resp.data["value_irr"] == "3000000"
+
+    def test_tse_ignore_age_not_stale_on_old_close(self, api_client, alice):
+        # D-06: a weekend/evening tse last-close is aged but LEGITIMATELY current
+        # (the beat only fires in trading hours) -> ignore_age drops the age axis.
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.assets.models import PriceSource
+
+        self._seed_rate("tse", "INS_OLD", "20000")
+        aged = timezone.now() - timedelta(hours=72)
+        PriceSource.objects.filter(slug="tse", symbol="INS_OLD").update(
+            last_successful_fetch_at=aged, last_attempt_at=aged, last_attempt_ok=True
+        )
+        tse = Asset.objects.create(
+            owner=alice, kind="tse", symbol="INS_OLD", quantity=Decimal("150"), name="X"
+        )
+        api_client.force_authenticate(alice)
+        resp = api_client.get(detail_url(tse.id))
+        assert resp.status_code == 200
+        assert resp.data["is_stale"] is False  # aged but not stale (ignore_age)
+        assert resp.data["value_irr"] == "3000000"  # last-known value still shown
+
+    def test_tse_in_hours_failure_is_stale(self, api_client, alice):
+        # A FAILED in-hours attempt still marks a tse source stale even with
+        # ignore_age (the missing/failed guards run FIRST, D-06) — but the
+        # last-known value is preserved (ASSET-06).
+        self._seed_rate("tse", "INS_FAIL", "20000")
+        catalog.record_failed_attempt(slug="tse", symbol="INS_FAIL")
+        tse = Asset.objects.create(
+            owner=alice, kind="tse", symbol="INS_FAIL", quantity=Decimal("10"), name="Y"
+        )
+        api_client.force_authenticate(alice)
+        resp = api_client.get(detail_url(tse.id))
+        assert resp.status_code == 200
+        assert resp.data["is_stale"] is True
+        assert resp.data["value_irr"] == "200000"  # last-known value, never blanked
+
+    def test_price_kind_stale_still_returns_last_value(self, api_client, alice):
+        # ASSET-06 for the new kinds: a stale gold rate still yields last-known.
+        self._seed_rate("gold", "gold18k", "70000000")
+        catalog.record_failed_attempt(slug="gold", symbol="gold18k")
+        gold = Asset.objects.create(
+            owner=alice, kind="gold", symbol="gold18k", quantity=Decimal("3"), name="Gold"
+        )
+        api_client.force_authenticate(alice)
+        resp = api_client.get(detail_url(gold.id))
+        assert resp.status_code == 200
+        assert resp.data["is_stale"] is True
+        assert resp.data["value_irr"] == "210000000"  # 3 x 70000000, last-known
+
+    def test_price_kind_never_fetched_degrades_null(self, api_client, alice):
+        # A crypto holding whose symbol has no catalog row -> null, no 500.
+        crypto = Asset.objects.create(
+            owner=alice, kind="crypto", symbol="ETH", quantity=Decimal("1"), name="Ether"
+        )
+        api_client.force_authenticate(alice)
+        resp = api_client.get(detail_url(crypto.id))
+        assert resp.status_code == 200
+        assert resp.data["value_irr"] is None
+        assert resp.data["is_stale"] is True
+
+    def test_display_metadata_supplied(self, api_client, alice, tse_instrument):
+        # UI-SPEC §1b: the serializer SUPPLIES per-kind display metadata so the row
+        # never hardcodes names. display_name is a PLAIN string|null — NEVER a dict.
+        self._seed_rate("gold", "coin_emami", "300000000000")
+        self._seed_rate("crypto", "BTC", "60000000000")
+        self._seed_rate("tse", "35425587644337450", "20000")
+        gold = Asset.objects.create(
+            owner=alice, kind="gold", symbol="coin_emami", quantity=Decimal("2"), name="Emami"
+        )
+        crypto = Asset.objects.create(
+            owner=alice, kind="crypto", symbol="BTC", quantity=Decimal("0.5"), name="BTC"
+        )
+        tse = Asset.objects.create(
+            owner=alice, kind="tse", symbol="35425587644337450", quantity=Decimal("150"), name="فولاد"
+        )
+        api_client.force_authenticate(alice)
+
+        g = api_client.get(detail_url(gold.id)).data
+        assert g["display_name"] == "Emami coin"  # GOLD_INSTRUMENTS name_en fallback
+        assert isinstance(g["display_name"], str) and not isinstance(g["display_name"], dict)
+        assert g["unit"] == "coin"
+        assert g["resolved_name"] is None  # only tse resolves a company name
+
+        c = api_client.get(detail_url(crypto.id)).data
+        assert c["display_name"] == "Bitcoin"  # CRYPTO_COINS name_en fallback
+        assert isinstance(c["display_name"], str)
+        assert c["unit"] == "BTC"  # the coin symbol
+
+        t = api_client.get(detail_url(tse.id)).data
+        # tse -> the server-supplied Persian company name (a proper noun), a PLAIN
+        # string from the local TseInstrument index — NEVER an {en,fa} dict.
+        assert t["display_name"] == "فولاد مبارکه اصفهان"
+        assert isinstance(t["display_name"], str) and not isinstance(t["display_name"], dict)
+        assert t["unit"] == "share"
+        assert t["resolved_name"] == "فولاد مبارکه اصفهان"
+
+    def test_currency_metadata_is_none(self, api_client, alice, currency_asset, fx_snapshot):
+        # currency/manual carry no per-kind display metadata (client renders the name).
+        api_client.force_authenticate(alice)
+        resp = api_client.get(detail_url(currency_asset.id))
+        assert resp.data["display_name"] is None
+        assert resp.data["unit"] is None
+        assert resp.data["resolved_name"] is None
+
+    def test_gold_create_requires_symbol(self, api_client, alice):
+        # The currency symbol-required invariant extends to the price-kinds.
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL, {"kind": "gold", "quantity": "2"}, format="json"
+        )
+        assert resp.status_code == 400
+        assert "symbol" in resp.data
+
+    def test_tse_create_without_name_defaults_to_symbol(self, api_client, alice):
+        # A blank name defaults to the symbol for a price-kind (as for currency).
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL,
+            {"kind": "tse", "symbol": "35425587644337450", "quantity": "150"},
+            format="json",
+        )
+        assert resp.status_code == 201
+        assert resp.data["name"] == "35425587644337450"

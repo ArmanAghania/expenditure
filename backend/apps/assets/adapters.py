@@ -24,6 +24,12 @@ from decimal import Decimal, InvalidOperation
 
 import httpx
 
+from apps.assets.instruments import (
+    CRYPTO_COINS,
+    GOLD_INSTRUMENTS,
+    crypto_symbols,
+)
+
 # FIXED source URL — a module constant, never derived from an argument (no SSRF, T-08-ssrf).
 _FREEMARKET_BASE_URL = "https://bonbast.com"
 
@@ -151,3 +157,106 @@ def fx_adapter() -> FreeMarketFxAdapter:
     ``telegram_client()``). Keeping construction behind this factory means the concrete
     source is swapped in exactly one place (Open Q2)."""
     return FreeMarketFxAdapter()
+
+
+# ---------------------------------------------------------------------------
+# Gold — bonbast /json gold/coin keys, Toman ×10 (D-12 landmine, same direction as FX)
+# ---------------------------------------------------------------------------
+
+# FIXED source URL — a SEPARATE module constant even though it equals the FX host: gold
+# is its OWN adapter/slug/task (D-07), so a bonbast gold-key parse/markup drift stales
+# only `gold`, never `freemarket_fx`. Never derived from an argument (no SSRF, T-09-ssrf).
+_BONBAST_BASE_URL = "https://bonbast.com"
+
+# bonbast quotes gold/coin prices in Toman; the catalog pivot is IRR (Rial). PER-ADAPTER
+# constant (D-12): gold is Toman → ×10. Crypto/tse are ALREADY Rial and must NOT copy this.
+_GOLD_TOMAN_TO_RIAL = Decimal("10")
+
+# Per-FAMILY sanity bands in IRR (RESEARCH Open Q4). A gram (~7e7 IRR) and a full coin
+# (~7e9 IRR) differ by orders of magnitude, so a single band would be too loose — a
+# garbled gram could pass as a plausible coin. Chosen by the instrument's `unit`.
+_MIN_GRAM_IRR = Decimal("1000000")  # 1e6
+_MAX_GRAM_IRR = Decimal("1000000000")  # 1e9
+_MIN_COIN_IRR = Decimal("100000000")  # 1e8
+_MAX_COIN_IRR = Decimal("100000000000")  # 1e11
+
+
+class GoldAdapter(PriceAdapter):
+    """Fragile-scraper adapter for the curated Iranian gold instruments (ASSET-01, D-01).
+
+    A near-clone of ``FreeMarketFxAdapter``: same bonbast host + session-token → POST
+    ``/json`` flow, same ``transport`` test seam, same context-managed client per fetch,
+    same ``Decimal(str(x))`` boundary parse. The deltas are the gold source keys (from
+    ``GOLD_INSTRUMENTS``), the per-FAMILY sanity band, and its own slug — the Toman ×10
+    direction is IDENTICAL to FX (bonbast quotes Toman).
+    """
+
+    slug = "gold"
+
+    def __init__(
+        self,
+        timeout: float = 10.0,
+        transport: httpx.BaseTransport | None = None,
+    ):
+        self._timeout = timeout
+        self._transport = transport
+
+    def fetch(self) -> list[RateResult]:
+        """Fetch + defensively parse the curated gold/coin Toman quotes → Rial ×10.
+
+        Raises ``httpx.HTTPError`` on transport/status failure and ``ValueError`` on any
+        shape mismatch, missing key, non-numeric, or out-of-family-band value — the task
+        degrades to stale (never a partial/garbage rate).
+        """
+        with httpx.Client(
+            base_url=_BONBAST_BASE_URL,
+            timeout=self._timeout,
+            transport=self._transport,
+        ) as client:
+            token = self._fetch_token(client)
+            reply = client.post("/json", data={"param": token})
+            reply.raise_for_status()
+            try:
+                payload = reply.json()
+            except ValueError as exc:
+                raise ValueError("gold: non-JSON payload") from exc
+            if not isinstance(payload, dict):
+                raise ValueError("gold: unexpected payload shape")
+            return [
+                RateResult(symbol, self._parse_rate(payload, meta))
+                for symbol, meta in GOLD_INSTRUMENTS.items()
+            ]
+
+    def _fetch_token(self, client: httpx.Client) -> str:
+        page = client.get("/")
+        page.raise_for_status()
+        match = _TOKEN_RE.search(page.text)
+        if match is None:
+            raise ValueError("gold: session token not found")
+        return match.group(1)
+
+    def _parse_rate(self, payload: dict, meta: dict) -> Decimal:
+        key = meta["key"]
+        if key not in payload:
+            raise ValueError(f"gold: missing key {key}")
+        raw = payload[key]
+        if isinstance(raw, bool) or not isinstance(raw, (str, int)):
+            raise ValueError(f"gold: non-numeric value for {key}")
+        try:
+            toman = Decimal(str(raw).replace(",", "").strip())
+        except InvalidOperation as exc:
+            raise ValueError(f"gold: unparseable value for {key}") from exc
+        rate = toman * _GOLD_TOMAN_TO_RIAL  # Toman → Rial (×10, D-12)
+        if meta["unit"] == "gram":
+            lo, hi = _MIN_GRAM_IRR, _MAX_GRAM_IRR
+        else:
+            lo, hi = _MIN_COIN_IRR, _MAX_COIN_IRR
+        if not (lo <= rate <= hi):
+            raise ValueError(f"gold: rate for {key} outside {meta['unit']} sanity band")
+        return rate
+
+
+def gold_adapter() -> GoldAdapter:
+    """The ONE construction seam the ``refresh_gold_rates`` task calls and tests
+    monkeypatch (mirrors ``fx_adapter()``)."""
+    return GoldAdapter()

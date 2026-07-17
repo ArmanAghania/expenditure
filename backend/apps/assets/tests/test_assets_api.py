@@ -77,6 +77,59 @@ class TestAssetValueResolution:
         # 4500000000 - 4000000000 = 500000000 (signed decimal string).
         assert resp.data["gain"] == "500000000"
 
+    def test_currency_create_without_name_defaults_to_symbol(self, api_client, alice):
+        # CR-01: the Add-Asset UI labels `name` optional for a currency holding.
+        # A blank/omitted name must NOT 400 — it defaults to the symbol server-side.
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL,
+            {"kind": "currency", "symbol": "USD", "quantity": "5000"},
+            format="json",
+        )
+        assert resp.status_code == 201
+        assert resp.data["name"] == "USD"
+        assert Asset.objects.get(pk=resp.data["id"]).name == "USD"
+
+    def test_currency_create_blank_name_defaults_to_symbol(self, api_client, alice):
+        # The frontend sends name: "" (trimmed) for a currency holding — same path.
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL,
+            {"kind": "currency", "symbol": "EUR", "quantity": "100", "name": ""},
+            format="json",
+        )
+        assert resp.status_code == 201
+        assert resp.data["name"] == "EUR"
+
+    def test_undo_recreate_currency_holding_succeeds(self, api_client, alice, currency_asset):
+        # The AssetsPage Undo path re-creates a deleted holding from its captured
+        # fields (incl. the server-defaulted name). It must not hit the CR-01 400.
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL,
+            {
+                "kind": currency_asset.kind,
+                "name": currency_asset.name,
+                "symbol": currency_asset.symbol,
+                "quantity": "5000",
+            },
+            format="json",
+        )
+        assert resp.status_code == 201
+        assert resp.data["name"] == currency_asset.name
+
+    def test_manual_create_without_name_rejected(self, api_client, alice):
+        # A manual asset still requires a name (only currency defaults it).
+        api_client.force_authenticate(alice)
+        resp = api_client.post(
+            LIST_URL,
+            {"kind": "manual", "subtype": "vehicle", "initial_value": "500000000",
+             "initial_currency": "IRR"},
+            format="json",
+        )
+        assert resp.status_code == 400
+        assert "name" in resp.data
+
     def test_default_currency_pivot(self, api_client, alice, currency_asset, fx_snapshot):
         # A USD-default user gets `value` display-converted; `value_irr` stays canonical.
         alice.settings.default_currency = "USD"

@@ -72,6 +72,13 @@ class AssetSerializer(serializers.ModelSerializer):
     field is a decimal STRING or null — never a float, never a crash.
     """
 
+    # Name is required non-blank at the model level, but the Add-Asset UI labels
+    # it OPTIONAL for a currency holding (CR-01). Relax it to blank/omittable at
+    # the field level and default a blank currency name to the symbol in
+    # `validate()` — so the UI contract can never 400 on a field it calls
+    # optional. Manual assets still require a name (re-enforced in validate()).
+    name = serializers.CharField(max_length=200, required=False, allow_blank=True)
+
     # Computed, read-only (D-12: all conversion arithmetic is server-side).
     value = serializers.SerializerMethodField()
     value_irr = serializers.SerializerMethodField()
@@ -229,9 +236,11 @@ class AssetSerializer(serializers.ModelSerializer):
 
     # ------------------------------------------------------------------ writes
     def validate(self, attrs):
+        # kind is immutable post-create (D-02); read it from attrs on create,
+        # from the instance on update.
+        kind = attrs.get("kind") if self.instance is None else self.instance.kind
         # Create-only invariants (ASSET-05 / D-02).
         if self.instance is None:
-            kind = attrs.get("kind")
             if kind == "manual" and attrs.get("initial_value") is None:
                 raise serializers.ValidationError(
                     {"initial_value": ["A manual asset requires an initial valuation."]}
@@ -239,6 +248,27 @@ class AssetSerializer(serializers.ModelSerializer):
             if kind == "currency" and not attrs.get("symbol"):
                 raise serializers.ValidationError(
                     {"symbol": ["A currency asset requires a symbol."]}
+                )
+        # CR-01: a blank/omitted name is valid for a CURRENCY holding — default it
+        # to the symbol server-side so the UI's "optional name" contract holds.
+        # A manual asset must still carry a name.
+        if self.instance is None:
+            if not (attrs.get("name") or "").strip():
+                if kind == "currency":
+                    # symbol is guaranteed non-blank for currency (checked above).
+                    attrs["name"] = attrs.get("symbol") or ""
+                else:
+                    raise serializers.ValidationError(
+                        {"name": ["This field may not be blank."]}
+                    )
+        elif "name" in attrs and not (attrs.get("name") or "").strip():
+            # Update: only act when name is EXPLICITLY sent blank (a PATCH that
+            # omits name leaves the stored name untouched).
+            if kind == "currency":
+                attrs["name"] = self.instance.symbol or attrs.get("symbol") or self.instance.name
+            else:
+                raise serializers.ValidationError(
+                    {"name": ["This field may not be blank."]}
                 )
         return attrs
 

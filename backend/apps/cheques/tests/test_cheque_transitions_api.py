@@ -201,3 +201,30 @@ class TestChequeTransitions:
         cheque = Cheque.objects.get(pk=cheque.id)
         assert cheque.status == "pending"
         assert cheque.transaction_id is None
+
+    def test_delete_non_pending_cheque_returns_409(self):
+        # WR-04: a cashed cheque has a real ledger Transaction behind it, so it
+        # cannot be deleted (a create-based Undo would re-materialize a fresh
+        # pending cheque and let the user double-book). Only pending cheques
+        # delete; a cashed one returns 409 and stays in the DB.
+        cheque = self._issued()
+        self.client.post(
+            cash_url(cheque.id),
+            {
+                "account": self.account.id,
+                "category": self.expense_category.id,
+                "amount": "250.000",
+                "date": "2026-08-01",
+            },
+            format="json",
+        )
+        resp = self.client.delete(f"/api/cheques/{cheque.id}/")
+        assert resp.status_code == 409
+        assert resp.data["detail"] == "delete_not_allowed"
+        assert Cheque.objects.filter(pk=cheque.id).exists()
+
+    def test_delete_pending_cheque_succeeds(self):
+        cheque = self._issued()
+        resp = self.client.delete(f"/api/cheques/{cheque.id}/")
+        assert resp.status_code == 204
+        assert not Cheque.objects.filter(pk=cheque.id).exists()

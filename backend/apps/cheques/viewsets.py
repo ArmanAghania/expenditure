@@ -31,6 +31,21 @@ class ChequeViewSet(OwnedModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_class = ChequeFilterSet
 
+    def destroy(self, request, *args, **kwargs):
+        """WR-04: only a `pending` cheque may be deleted. A `cashed` cheque has a
+        real ledger Transaction behind it (on_delete=SET_NULL merely nulls the
+        back-link -- the money stays moved), so deleting it would orphan that row
+        and a create-based Undo would re-materialize a fresh PENDING cheque with
+        no transaction link, letting the user cash it AGAIN and double-count the
+        entry. Terminal-state cheques therefore cannot round-trip through delete;
+        return 409 (the frontend also hides the button for non-pending rows)."""
+        cheque = self.get_object()
+        if cheque.status != "pending":
+            return Response(
+                {"detail": "delete_not_allowed"}, status=status.HTTP_409_CONFLICT
+            )
+        return super().destroy(request, *args, **kwargs)
+
     @action(detail=True, methods=["post"])
     def cash(self, request, pk=None):
         """Mark a pending cheque cashed: validate the confirmed payload, then

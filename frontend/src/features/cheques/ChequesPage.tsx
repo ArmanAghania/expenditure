@@ -254,15 +254,22 @@ export function ChequesPage() {
                   <EditIcon />
                 </IconButton>
               </Tooltip>
-              <Tooltip title={t("transactions:deleteTooltip")}>
-                <IconButton
-                  aria-label={t("transactions:deleteTooltip")}
-                  sx={{ width: 44, height: 44 }}
-                  onClick={() => handleDelete(cheque)}
-                >
-                  <DeleteOutlinedIcon />
-                </IconButton>
-              </Tooltip>
+              {/* WR-04: delete ONLY pending cheques. A cashed/bounced/cancelled
+                  cheque has (or had) a real ledger Transaction; deleting it and
+                  re-creating via Undo would spawn a fresh pending cheque the user
+                  could cash again, double-booking the entry. The server also
+                  rejects a non-pending delete with 409. */}
+              {isPending && (
+                <Tooltip title={t("transactions:deleteTooltip")}>
+                  <IconButton
+                    aria-label={t("transactions:deleteTooltip")}
+                    sx={{ width: 44, height: 44 }}
+                    onClick={() => handleDelete(cheque)}
+                  >
+                    <DeleteOutlinedIcon />
+                  </IconButton>
+                </Tooltip>
+              )}
             </Box>
           </Box>
 

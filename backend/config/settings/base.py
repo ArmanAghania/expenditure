@@ -47,6 +47,8 @@ INSTALLED_APPS = [
     "apps.cheques",
     "apps.recurring",
     "apps.documents",
+    "apps.assets",  # LOAD-BEARING name: CELERY_TASK_ROUTES below already routes
+    # "apps.assets.tasks.*" to the pricing queue (Phase 1 skeleton, wired in Phase 8).
 ]
 
 MIDDLEWARE = [
@@ -249,6 +251,12 @@ CELERY_TASK_ROUTES = {
 # themselves compute "today" in this zone (06-04/06-05), since CELERY_TIMEZONE drives the
 # beat scheduler, not timezone.localdate() inside a worker.
 CELERY_TIMEZONE = "Asia/Tehran"
+
+# Phase 8 (D-09): a price whose last successful fetch is older than this many
+# hours (or whose last fetch attempt failed) is surfaced as stale. Age-based,
+# not failure-only — configurable here with a sensible default; a user-facing
+# control is a later refinement (CONTEXT deferred item).
+FX_STALE_THRESHOLD_HOURS = 24
 
 # --- Telegram bot (Phase 5 notifications: D-01/D-03, RESEARCH Pattern 6) ---
 # Both read from env with empty-string defaults so the deployment degrades gracefully

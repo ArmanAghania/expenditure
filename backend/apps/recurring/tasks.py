@@ -79,14 +79,16 @@ def materialize_recurring_occurrences():
                 item.save(update_fields=["is_active"])
                 break
             period = jdatetime.date.fromgregorian(date=due).strftime("%Y-%m")
-            # `due` is deterministic per period (same Jalali day each month), so
-            # keeping it in the lookup keeps re-runs idempotent while the uniq
-            # (recurring_item, period) constraint remains the dedupe key.
+            # IN-02: due_date lives in `defaults`, so the ONLY dedupe key is the
+            # uniq (recurring_item, period) constraint. If a period's due_date is
+            # ever recomputed differently, the lookup still matches by period and
+            # get_or_create degrades gracefully instead of hitting the unique
+            # constraint and raising IntegrityError.
             Occurrence.objects.get_or_create(  # uniq (item, period) => no dup
                 recurring_item=item,
                 period=period,
-                due_date=due,
                 defaults={
+                    "due_date": due,
                     "owner": item.owner,
                     "expected_amount": item.amount,
                     "status": "unpaid",

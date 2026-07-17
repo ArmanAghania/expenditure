@@ -1,0 +1,430 @@
+import { useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Container,
+  IconButton,
+  List,
+  ListItem,
+  Paper,
+  Snackbar,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
+import CurrencyExchangeIcon from "@mui/icons-material/CurrencyExchange";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import SavingsIcon from "@mui/icons-material/Savings";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import DirectionsCarIcon from "@mui/icons-material/DirectionsCar";
+import Inventory2Icon from "@mui/icons-material/Inventory2";
+import { useTranslation } from "react-i18next";
+import {
+  useAssetsQuery,
+  useDeleteAsset,
+  useCreateAsset,
+  type Asset,
+  type AssetKind,
+} from "../../lib/api/useAssets";
+import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
+import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
+import { toPersianDigits } from "../../lib/date/persianDigits";
+import { useLocale } from "../locale/LocaleProvider";
+import { StalePriceBadge } from "./StalePriceBadge";
+import { AddAssetDialog } from "./AddAssetDialog";
+import {
+  absDecimal,
+  divideDecimals,
+  isZeroDecimal,
+  percentString,
+  subtractDecimals,
+} from "./decimalMath";
+
+// AssetsPage (UI-SPEC §2) -- ONE unified, kind-badged list (never tabs), an
+// optional All/Currency/Manual filter, and four visually-distinct states. Built
+// generic so Phase 9's gold/crypto/TSE kinds append to the filter with no
+// re-layout: `renderRow` branches on kind + badge, not a per-kind layout. This
+// plan (08-06) delivers the currency-holding surface fully; the manual-asset
+// accordion + valuation history + Update-valuation land in 08-07, which mounts
+// them into this same page (manual rows render minimally here for now).
+//
+// Money discipline (T-08-precision / D-13): every figure renders via formatMoney
+// on the API's decimal STRINGS; the per-unit rate + gain percentage the API does
+// not serve are derived with BigInt string math (decimalMath) -- never a float coercion.
+// The value figure is ALWAYS neutral; only the gain/loss delta carries color.
+
+type KindFilter = "all" | AssetKind;
+
+const KIND_FILTERS: KindFilter[] = ["all", "currency", "manual"];
+
+type SnackbarState = {
+  open: boolean;
+  message: string;
+  severity: "success" | "error" | "info";
+  // Present only for the reversible currency delete -- carries the original
+  // holding so Undo can re-create it exactly (trivially re-creatable, §5).
+  deletedAsset?: Asset;
+};
+
+export function AssetsPage() {
+  const { t } = useTranslation(["assets", "transactions", "cheques", "common"]);
+  const { locale } = useLocale();
+  const { data: settings } = useUserSettingsQuery();
+  const defaultCurrency = (settings?.default_currency ?? "IRR") as CurrencyCode;
+
+  const [filter, setFilter] = useState<KindFilter>("all");
+
+  const {
+    data: assets = [],
+    isLoading,
+    isError,
+  } = useAssetsQuery(filter === "all" ? {} : { kind: filter });
+  const deleteAsset = useDeleteAsset();
+  const createAsset = useCreateAsset();
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Asset | null>(null);
+  const [snackbar, setSnackbar] = useState<SnackbarState>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
+
+  const notify = (message: string, severity: SnackbarState["severity"] = "success") =>
+    setSnackbar({ open: true, message, severity });
+  const closeSnackbar = () => setSnackbar((s) => ({ ...s, open: false }));
+
+  const openCreateDialog = () => {
+    setEditTarget(null);
+    setDialogOpen(true);
+  };
+  const openEditDialog = (asset: Asset) => {
+    setEditTarget(asset);
+    setDialogOpen(true);
+  };
+  const closeDialog = () => setDialogOpen(false);
+
+  const handleDelete = async (asset: Asset) => {
+    try {
+      await deleteAsset.mutateAsync(asset.id);
+      // Currency delete is reversible-by-default: info Snackbar + accent Undo.
+      setSnackbar({
+        open: true,
+        message: t("assets:feedback.deleted"),
+        severity: "info",
+        deletedAsset: asset,
+      });
+    } catch {
+      notify(t("assets:feedback.deleteError"), "error");
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    const asset = snackbar.deletedAsset;
+    setSnackbar((s) => ({ ...s, open: false }));
+    if (!asset) return;
+    try {
+      // Re-create the holding from its captured quantity/cost (§5). Wrapped in
+      // try/catch -> generic error on failure.
+      await createAsset.mutateAsync({
+        kind: asset.kind,
+        subtype: asset.subtype,
+        name: asset.name,
+        symbol: asset.symbol,
+        quantity: asset.quantity ?? undefined,
+        cost_basis: asset.cost_basis ?? undefined,
+        cost_currency: asset.cost_currency || undefined,
+      });
+    } catch {
+      notify(t("assets:feedback.deleteError"), "error");
+    }
+  };
+
+  // Kind badge + neutral glyph (no semantic color -- type label, not a state).
+  const kindBadge = (asset: Asset) => {
+    if (asset.kind === "currency") {
+      return { label: t("assets:kind.currency"), Glyph: CurrencyExchangeIcon };
+    }
+    switch (asset.subtype) {
+      case "real_estate":
+        return { label: t("assets:kind.realEstate"), Glyph: ApartmentIcon };
+      case "vehicle":
+        return { label: t("assets:kind.vehicle"), Glyph: DirectionsCarIcon };
+      default:
+        return { label: t("assets:kind.other"), Glyph: Inventory2Icon };
+    }
+  };
+
+  // The value in default_currency -- always NEUTRAL (text.primary). A
+  // never-fetched holding has a null value; the last-known figure is still shown
+  // when present and the StalePriceBadge signals staleness alongside (ASSET-06).
+  const valueText = (asset: Asset): string =>
+    asset.value != null ? formatMoney(asset.value, defaultCurrency, locale) : "—";
+
+  const secondaryLine = (asset: Asset): string => {
+    const holdingCurrency = asset.symbol as CurrencyCode;
+    const bits: string[] = [];
+    if (asset.quantity != null) {
+      bits.push(
+        t("assets:row.quantityHeld", {
+          amount: formatMoney(asset.quantity, holdingCurrency, locale),
+        }),
+      );
+      // Rate line "$1 = IRR 900,000": IRR-per-unit derived from value_irr /
+      // quantity via string math (never Number). IRR formats to 0 places.
+      if (asset.value_irr != null && !isZeroDecimal(asset.quantity)) {
+        const rate = divideDecimals(asset.value_irr, asset.quantity, 0);
+        bits.push(
+          t("assets:row.rate", {
+            one: formatMoney("1", holdingCurrency, locale),
+            value: formatMoney(rate, "IRR", locale),
+          }),
+        );
+      }
+    }
+    if (asset.cost_basis != null) {
+      bits.push(
+        t("assets:row.costBasis", {
+          amount: formatMoney(
+            asset.cost_basis,
+            (asset.cost_currency || "IRR") as CurrencyCode,
+            locale,
+          ),
+        }),
+      );
+    }
+    return bits.join(" · ");
+  };
+
+  // Gain/loss delta -- ONLY when a cost basis exists (gain != null). The value
+  // figure stays neutral; only THIS delta is colored (green up / red down /
+  // neutral break-even). Percentage is gain relative to cost (both IRR).
+  const renderGainLoss = (asset: Asset) => {
+    if (asset.gain == null) return null;
+    if (isZeroDecimal(asset.gain)) {
+      return (
+        <Typography variant="body2" color="text.secondary">
+          {t("assets:row.breakEven")}
+        </Typography>
+      );
+    }
+    const isLoss = asset.gain.startsWith("-");
+    const magnitude = formatMoney(absDecimal(asset.gain), defaultCurrency, locale);
+
+    let percentText = "";
+    if (asset.value_irr != null) {
+      const cost = subtractDecimals(asset.value_irr, asset.gain);
+      if (!isZeroDecimal(cost)) {
+        const pct = percentString(absDecimal(asset.gain), absDecimal(cost), 1);
+        percentText = `${locale === "fa" ? toPersianDigits(pct) : pct}%`;
+      }
+    }
+
+    const label = percentText
+      ? isLoss
+        ? t("assets:row.loss", { amount: magnitude, percent: percentText })
+        : t("assets:row.gain", { amount: magnitude, percent: percentText })
+      : `${isLoss ? "−" : "+"}${magnitude}`;
+
+    const Glyph = isLoss ? TrendingDownIcon : TrendingUpIcon;
+    const color = isLoss ? "error.main" : "success.main";
+    return (
+      <Box
+        sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 0.25, color }}
+      >
+        <Glyph fontSize="small" />
+        <Typography variant="body2" sx={{ color }}>
+          <bdi>{label}</bdi>
+        </Typography>
+      </Box>
+    );
+  };
+
+  const renderRow = (asset: Asset) => {
+    const { label: badgeLabel, Glyph } = kindBadge(asset);
+    return (
+      <ListItem key={asset.id} disablePadding sx={{ mb: 1 }}>
+        <Paper sx={{ width: "100%", p: 2, bgcolor: "grey.100" }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "flex-start",
+              justifyContent: "space-between",
+              gap: 1,
+              flexWrap: "wrap",
+            }}
+          >
+            {/* Logical start: neutral kind badge + glyph + name/secondary. */}
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
+              <Chip
+                variant="outlined"
+                size="small"
+                icon={<Glyph fontSize="small" />}
+                label={badgeLabel}
+              />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body1" noWrap>
+                  {asset.name || asset.symbol}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" noWrap>
+                  {secondaryLine(asset)}
+                </Typography>
+              </Box>
+            </Box>
+
+            {/* Logical end: neutral value + stale badge + gain/loss + actions. */}
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
+              <Box sx={{ textAlign: "end", minWidth: 0 }}>
+                <Typography variant="body1" color="text.primary">
+                  {valueText(asset)}
+                </Typography>
+                {renderGainLoss(asset)}
+              </Box>
+              <StalePriceBadge
+                lastSuccessfulFetchAt={asset.last_successful_fetch_at}
+                isStale={asset.is_stale}
+              />
+              <Tooltip title={t("transactions:editTooltip")}>
+                <IconButton
+                  aria-label={t("transactions:editTooltip")}
+                  sx={{ width: 44, height: 44 }}
+                  onClick={() => openEditDialog(asset)}
+                >
+                  <EditIcon />
+                </IconButton>
+              </Tooltip>
+              {/* Neutral trash (no Destructive-red) -- delete is reversible. */}
+              <Tooltip title={t("transactions:deleteTooltip")}>
+                <IconButton
+                  aria-label={t("transactions:deleteTooltip")}
+                  sx={{ width: 44, height: 44 }}
+                  onClick={() => handleDelete(asset)}
+                >
+                  <DeleteOutlinedIcon />
+                </IconButton>
+              </Tooltip>
+            </Box>
+          </Box>
+        </Paper>
+      </ListItem>
+    );
+  };
+
+  const content = (() => {
+    if (isLoading) {
+      return (
+        <Box sx={{ display: "flex", justifyContent: "center", mt: 6 }}>
+          <CircularProgress aria-label={t("assets:loadingAriaLabel")} />
+        </Box>
+      );
+    }
+    if (isError) {
+      return (
+        <Box sx={{ mt: 4 }}>
+          <Alert severity="error">{t("common:genericError")}</Alert>
+        </Box>
+      );
+    }
+    if (assets.length === 0) {
+      // Two DISTINCT empty states -- never shared copy (UI-SPEC §2).
+      if (filter !== "all") {
+        return (
+          <Box sx={{ textAlign: "center", mt: 6 }}>
+            <Typography variant="body1" gutterBottom>
+              {t("assets:empty.filtered")}
+            </Typography>
+            <Button variant="text" onClick={() => setFilter("all")} sx={{ mt: 1 }}>
+              {t("assets:clearFilter")}
+            </Button>
+          </Box>
+        );
+      }
+      return (
+        <Box sx={{ textAlign: "center", mt: 6 }}>
+          <SavingsIcon sx={{ fontSize: 48, color: "text.secondary" }} />
+          <Typography variant="h6" sx={{ mt: 1 }}>
+            {t("assets:empty.heading")}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+            {t("assets:empty.body")}
+          </Typography>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
+            {t("assets:addAsset")}
+          </Button>
+        </Box>
+      );
+    }
+    return <List sx={{ mt: 2 }}>{assets.map(renderRow)}</List>;
+  })();
+
+  return (
+    <Container maxWidth="md" sx={{ py: 3 }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mb: 2,
+        }}
+      >
+        <Typography variant="h4">{t("assets:pageHeading")}</Typography>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
+          {t("assets:addAsset")}
+        </Button>
+      </Box>
+
+      {/* Optional kind filter -- more kinds append here in Phase 9 (no re-layout). */}
+      <ToggleButtonGroup
+        value={filter}
+        exclusive
+        size="small"
+        color="primary"
+        onChange={(_, next: KindFilter | null) => {
+          if (next) setFilter(next);
+        }}
+      >
+        {KIND_FILTERS.map((value) => (
+          <ToggleButton key={value} value={value}>
+            {t(`assets:filter.${value}` as
+              | "assets:filter.all"
+              | "assets:filter.currency"
+              | "assets:filter.manual")}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+
+      {content}
+
+      <AddAssetDialog
+        open={dialogOpen}
+        onClose={closeDialog}
+        asset={editTarget}
+        onSaved={() => notify(t("assets:feedback.saved"))}
+        onError={() => notify(t("assets:feedback.saveError"), "error")}
+      />
+
+      <Snackbar open={snackbar.open} autoHideDuration={5000} onClose={closeSnackbar}>
+        <Alert
+          severity={snackbar.severity}
+          action={
+            snackbar.deletedAsset ? (
+              <Button color="inherit" size="small" onClick={handleUndoDelete}>
+                {t("cheques:undo")}
+              </Button>
+            ) : undefined
+          }
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+    </Container>
+  );
+}

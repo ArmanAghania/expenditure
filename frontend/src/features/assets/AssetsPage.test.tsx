@@ -1,0 +1,219 @@
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { I18nextProvider } from "react-i18next";
+import i18n from "../../i18n";
+import { LocaleProvider } from "../locale/LocaleProvider";
+import { useAuthStore } from "../../auth/authStore";
+import type { Asset, AssetFilters } from "../../lib/api/useAssets";
+import { AssetsPage } from "./AssetsPage";
+
+// The page's own logic -- the filter, the four distinct states, the currency
+// rows (neutral value + quantity + derived rate + StalePriceBadge + cost-gated
+// gain/loss + reversible Undo delete) -- runs for real against mocked hooks. The
+// dialog is stubbed so we assert the page OPENS it without wiring its internals.
+const h = vi.hoisted(() => ({
+  assets: [] as Asset[],
+  isLoading: false,
+  isError: false,
+  lastFilters: undefined as AssetFilters | undefined,
+  deleteAsset: vi.fn(),
+  createAsset: vi.fn(),
+  addProps: null as Record<string, unknown> | null,
+}));
+
+vi.mock("../../lib/api/useAssets", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../lib/api/useAssets")>();
+  return {
+    ...actual,
+    useAssetsQuery: (filters: AssetFilters = {}) => {
+      h.lastFilters = filters;
+      return { data: h.assets, isLoading: h.isLoading, isError: h.isError };
+    },
+    useDeleteAsset: () => ({ mutateAsync: h.deleteAsset, isPending: false }),
+    useCreateAsset: () => ({ mutateAsync: h.createAsset, isPending: false }),
+  };
+});
+
+vi.mock("../../lib/api/useUserSettings", () => ({
+  useUserSettingsQuery: () => ({
+    data: { locale: "en", calendar_pref: "gregorian", default_currency: "IRR" },
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
+vi.mock("./AddAssetDialog", async () => {
+  const { createElement } = await import("react");
+  return {
+    AddAssetDialog: (props: { open: boolean }) => {
+      h.addProps = props as unknown as Record<string, unknown>;
+      return props.open ? createElement("div", { "data-testid": "add-asset-dialog" }) : null;
+    },
+  };
+});
+
+const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000).toISOString();
+
+function makeAsset(overrides: Partial<Asset>): Asset {
+  return {
+    id: 1,
+    kind: "currency",
+    subtype: "",
+    name: "US Dollar",
+    symbol: "USD",
+    quantity: "5000",
+    value: "4500000000",
+    value_irr: "4500000000",
+    cost_basis: null,
+    cost_currency: "",
+    gain: null,
+    is_stale: false,
+    last_successful_fetch_at: twoHoursAgo,
+    ...overrides,
+  };
+}
+
+function renderPage() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <I18nextProvider i18n={i18n}>
+        <LocaleProvider>
+          <AssetsPage />
+        </LocaleProvider>
+      </I18nextProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe("AssetsPage", () => {
+  beforeEach(() => {
+    useAuthStore.setState({ accessToken: "fake-token", status: "authenticated" });
+    h.assets = [];
+    h.isLoading = false;
+    h.isError = false;
+    h.lastFilters = undefined;
+    h.addProps = null;
+    h.deleteAsset.mockReset().mockResolvedValue(undefined);
+    h.createAsset.mockReset().mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders a distinct loading state with an aria-label", () => {
+    h.isLoading = true;
+    renderPage();
+    expect(screen.getByLabelText(/loading assets/i)).toBeInTheDocument();
+  });
+
+  it("renders a distinct error state", () => {
+    h.isError = true;
+    renderPage();
+    expect(screen.getByRole("alert")).toHaveTextContent(/something went wrong/i);
+  });
+
+  it("renders the two empty states with DISTINCT copy", async () => {
+    const user = userEvent.setup();
+    // No assets at all (filter = All).
+    renderPage();
+    expect(screen.getByText(/no assets yet/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no assets match this filter/i)).not.toBeInTheDocument();
+
+    // Narrowing the filter with an empty result -> the DISTINCT filtered copy.
+    await user.click(screen.getByRole("button", { name: /^manual$/i }));
+    expect(screen.getByText(/no assets match this filter/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /clear filter/i })).toBeInTheDocument();
+    expect(screen.queryByText(/no assets yet/i)).not.toBeInTheDocument();
+  });
+
+  it("renders a currency row with a NEUTRAL value, quantity, and derived rate", () => {
+    h.assets = [makeAsset({})];
+    renderPage();
+    expect(screen.getByText("IRR 4,500,000,000")).toBeInTheDocument(); // value
+    expect(screen.getByText(/\$5,000\.00 held/)).toBeInTheDocument(); // quantity
+    expect(screen.getByText(/\$1\.00 = IRR 900,000/)).toBeInTheDocument(); // rate
+  });
+
+  it("shows the StalePriceBadge only when is_stale is true", () => {
+    h.assets = [makeAsset({ is_stale: true })];
+    const { unmount } = renderPage();
+    expect(screen.getByText(/rate from 2 hours ago/i)).toBeInTheDocument();
+    unmount();
+
+    h.assets = [makeAsset({ is_stale: false })];
+    renderPage();
+    expect(screen.queryByText(/rate from/i)).not.toBeInTheDocument();
+  });
+
+  it("shows gain/loss ONLY when gain is present, with direction glyphs", () => {
+    // No cost basis -> no gain figure at all.
+    h.assets = [makeAsset({ gain: null })];
+    const { unmount } = renderPage();
+    expect(document.querySelector('[data-testid="TrendingUpIcon"]')).toBeNull();
+    expect(document.querySelector('[data-testid="TrendingDownIcon"]')).toBeNull();
+    unmount();
+
+    // A gain -> green up delta with the amount + percentage.
+    h.assets = [
+      makeAsset({ gain: "500000000", cost_basis: "4000000000", cost_currency: "IRR" }),
+    ];
+    const { unmount: unmount2 } = renderPage();
+    expect(document.querySelector('[data-testid="TrendingUpIcon"]')).not.toBeNull();
+    expect(screen.getByText(/\+IRR 500,000,000 \(12\.5%\)/)).toBeInTheDocument();
+    unmount2();
+
+    // A loss -> red down delta.
+    h.assets = [
+      makeAsset({
+        gain: "-400000000",
+        value_irr: "3600000000",
+        value: "3600000000",
+        cost_basis: "4000000000",
+        cost_currency: "IRR",
+      }),
+    ];
+    renderPage();
+    expect(document.querySelector('[data-testid="TrendingDownIcon"]')).not.toBeNull();
+    expect(screen.getByText(/−IRR 400,000,000 \(10\.0%\)/)).toBeInTheDocument();
+  });
+
+  it("deletes a currency holding and offers a reversible Undo", async () => {
+    const user = userEvent.setup();
+    h.assets = [makeAsset({ id: 7 })];
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: /delete/i }));
+    await waitFor(() => expect(h.deleteAsset).toHaveBeenCalledWith(7));
+    expect(await screen.findByText(/asset deleted/i)).toBeInTheDocument();
+
+    const undo = screen.getByRole("button", { name: /undo/i });
+    await user.click(undo);
+    await waitFor(() =>
+      expect(h.createAsset).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "currency", symbol: "USD", quantity: "5000" }),
+      ),
+    );
+  });
+
+  it("narrows the query when the kind filter changes", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    // Default = All -> no kind filter.
+    expect(h.lastFilters).toEqual({});
+
+    await user.click(screen.getByRole("button", { name: /^currency$/i }));
+    await waitFor(() => expect(h.lastFilters).toEqual({ kind: "currency" }));
+  });
+
+  it("opens the Add-asset dialog from the CTA", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    expect(screen.queryByTestId("add-asset-dialog")).not.toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: /add asset/i })[0]);
+    expect(await screen.findByTestId("add-asset-dialog")).toBeInTheDocument();
+  });
+});

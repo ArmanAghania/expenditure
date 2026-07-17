@@ -32,6 +32,12 @@ export type Asset = {
   symbol: string;
   quantity: string | null; // Decimal as STRING (holding quantity) -- never Number
   value: string | null; // in default_currency, decimal string -- never Number
+  // Canonical IRR figure (quantity x latest symbol->IRR rate). Served by the
+  // 08-04 serializer alongside `value`; the row derives the per-unit rate line
+  // from value_irr / quantity via string decimal math (never Number).
+  value_irr: string | null;
+  cost_basis: string | null; // optional recorded cost (drives gain) -- decimal string
+  cost_currency: string; // "" when no cost basis; the cost's currency otherwise
   gain: string | null; // signed decimal string vs. cost basis -- never Number
   is_stale: boolean; // drives StalePriceBadge (D-09)
   last_successful_fetch_at: string | null; // ISO -- feeds StalePriceBadge (D-10)
@@ -55,11 +61,13 @@ export type AssetCreatePayload = {
   quantity?: string;
   cost_basis?: string | null;
   cost_currency?: string;
-  // manual create carries the first append-only valuation snapshot (D-11)
-  value?: string;
-  currency?: string;
-  as_of_date?: string;
-  note?: string;
+  // A manual create carries the first append-only valuation snapshot (D-11)
+  // through the 08-04 write-only SEED fields (initial_*), NOT the read-only
+  // computed `value`/`currency`/`as_of_date` names (08-04 SUMMARY contract note).
+  initial_value?: string;
+  initial_currency?: string;
+  initial_as_of_date?: string;
+  initial_note?: string;
 };
 
 // kind is immutable after creation (drives the currency-vs-manual model) so it

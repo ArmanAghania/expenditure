@@ -33,7 +33,11 @@ findings:
   warning: 3
   info: 2
   total: 6
-status: issues_found
+status: fixes_applied
+resolution:
+  fixed: [CR-01, WR-01, WR-02, WR-03, IN-01]
+  skipped: [IN-02]
+  fixed_at: 2026-07-17
 ---
 
 # Phase 8: Code Review Report
@@ -65,6 +69,14 @@ unclosed `httpx.Client`; and an admin override that never persists its own objec
 ## Critical Issues
 
 ### CR-01: Currency asset create with a blank name is UI-permitted but rejected 400 by the serializer
+
+**Status:** FIXED (commit 6ca2a11) — `AssetSerializer` is now authoritative: `name`
+is relaxed to blank/omittable at the field level and a blank currency name defaults
+to the symbol in `validate()` (manual assets still require a name). Locked by
+`test_currency_create_without_name_defaults_to_symbol`,
+`test_currency_create_blank_name_defaults_to_symbol`,
+`test_undo_recreate_currency_holding_succeeds`,
+`test_manual_create_without_name_rejected`.
 
 **File:** `frontend/src/features/assets/AddAssetDialog.tsx:171-179, 184-196` and `backend/apps/assets/models.py:98` / `backend/apps/assets/serializers.py:63`
 **Issue:** For the currency kind the dialog treats `name` as optional — the field renders
@@ -100,6 +112,12 @@ one owner for the rule; do not leave the UI and serializer disagreeing.
 
 ### WR-01: Staleness is under-reported for currency holdings when the display-currency rate is stale
 
+**Status:** FIXED (commit a19a8a1) — a shared `_value_source_symbols()` helper now
+drives BOTH `get_is_stale` and `get_last_successful_fetch_at` over every source the
+shown value depends on (the asset's own symbol AND the non-IRR display-currency pivot
+rate); `last_successful_fetch_at` reports the oldest input timestamp. Locked by
+`test_currency_stale_when_display_currency_rate_stale`.
+
 **File:** `backend/apps/assets/serializers.py:199-213` (and `215-228`)
 **Issue:** `get_is_stale` for a currency asset returns only
 `catalog_is_stale(symbol=obj.symbol)` — it never considers the display conversion. But
@@ -130,6 +148,11 @@ Apply the same consideration when selecting the symbol in
 
 ### WR-02: `FreeMarketFxAdapter` never closes its `httpx.Client` — connection/socket leak per task run
 
+**Status:** FIXED (commit dfdb2bf) — the client is now context-managed inside `fetch()`
+(closed even on exception); only `timeout`/`transport` are stored on `self`, preserving
+the test seam. Locked by `test_no_persistent_client_retained` and the rewritten
+`test_base_url_is_constant`.
+
 **File:** `backend/apps/assets/adapters.py:84-93, 95-114`
 **Issue:** `__init__` constructs a persistent `httpx.Client` and stores it on `self._client`,
 but the class has no `close()`, no `__del__`, and is never used as a context manager.
@@ -152,6 +175,11 @@ Retain the `transport`/`timeout` test seam by storing them on `self` instead of 
 pre-built client.
 
 ### WR-03: `FxRateSnapshotAdmin.save_model` never persists its own object → broken admin LogEntry / redirect
+
+**Status:** FIXED (commit cfe2a1c) — `save_model` now binds the canonical bucketed
+snapshot's pk (and `fetched_at`) back onto `obj`, so the admin LogEntry + post-save
+redirect resolve to a real row. Locked by `test_admin.py`
+(`test_save_model_persists_a_real_pk`, `test_save_model_defaults_fetched_at_when_missing`).
 
 **File:** `backend/apps/assets/admin.py:48-56`
 **Issue:** The override routes the manual rate through `catalog.upsert_rate(...)` (correct —
@@ -179,6 +207,10 @@ a dedicated admin action.)
 
 ### IN-01: `valuations` @action does not restrict appends to manual assets
 
+**Status:** FIXED (commit da225ac) — the action now rejects a POST with HTTP 400 when
+`asset.kind != "manual"` before `serializer.save`. Locked by
+`test_valuation_rejected_on_currency_asset`.
+
 **File:** `backend/apps/assets/viewsets.py:31-50`
 **Issue:** The action appends a `ValuationSnapshot` to whatever asset `get_object()` returns,
 with no `kind == "manual"` guard. A client can POST a valuation onto its own currency
@@ -189,6 +221,12 @@ audit trail and could confuse Phase-10 aggregation.
 `serializer.save`.
 
 ### IN-02: `FxRateSnapshot.symbol` is denormalized against its `source`
+
+**Status:** SKIPPED (deliberate design choice) — `upsert_rate` is the sole writer and
+sets `symbol` from the same argument used to resolve the source, so no divergence can
+occur today; the denormalized column keeps `latest_rate`'s `(source__slug, symbol)`
+filter index-friendly. Revisit only if a second writer is ever added (then add a
+`clean()`/DB check that `symbol == source.symbol`).
 
 **File:** `backend/apps/assets/models.py:65-77`
 **Issue:** `PriceSource` is unique per `(slug, symbol)`, so a snapshot's `source` already

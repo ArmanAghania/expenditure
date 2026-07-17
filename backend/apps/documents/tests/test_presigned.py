@@ -67,6 +67,42 @@ def test_owner_presigned_roundtrip(owner, owner_transaction, sample_upload):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_pdf_served_with_server_forced_content_type(owner, owner_transaction):
+    # A %PDF- document whose MULTIPART part lies with Content-Type: text/html.
+    # sniff_and_validate accepts it (real bytes begin %PDF-), but the stored
+    # object MUST be served application/pdf, never the client-declared text/html
+    # (else a stored-XSS surface, CR-02 / D-04).
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    poison = SimpleUploadedFile(
+        "receipt.pdf",
+        b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+        content_type="text/html",
+    )
+    att = process_upload(owner=owner, upload=poison, transaction=owner_transaction)
+    assert att.content_type == "application/pdf"
+
+    file_url = _client(owner).get(detail_url(att.id)).data["file_url"]
+    # LIVE fetch from SeaweedFS: the response's own Content-Type header is
+    # server-forced, regardless of the lying multipart MIME.
+    with urllib.request.urlopen(file_url) as fh:
+        assert fh.headers.get("Content-Type") == "application/pdf"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_image_served_with_matching_content_type(owner, owner_transaction, sample_upload):
+    # The stored original object carries an extension (WR-02) so its served
+    # Content-Type matches the authoritative image/jpeg column, not
+    # application/octet-stream.
+    att = process_upload(
+        owner=owner, upload=sample_upload("png"), transaction=owner_transaction
+    )
+    file_url = _client(owner).get(detail_url(att.id)).data["file_url"]
+    with urllib.request.urlopen(file_url) as fh:
+        assert fh.headers.get("Content-Type") == "image/jpeg"
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_cross_owner_url(owner, other, owner_transaction, sample_upload):
     att = process_upload(
         owner=owner, upload=sample_upload("jpeg"), transaction=owner_transaction

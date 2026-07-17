@@ -49,6 +49,15 @@ def process_upload(*, owner, upload, transaction=None, cheque=None):
     original_name = upload.name
 
     if kind == "pdf":
+        # Re-wrap the raw bytes in a ContentFile: a Django UploadedFile carries a
+        # `.content_type` attribute (the CLIENT-supplied multipart MIME), and
+        # django-storages prefers it over guess_type when writing the object's
+        # Content-Type. A %PDF-prefixed but `Content-Type: text/html` upload would
+        # otherwise be stored and served as text/html (stored-XSS surface). A
+        # ContentFile has no `.content_type`, so storage falls back to
+        # guess_type(<uuid>.pdf) -> the server-forced application/pdf, never the
+        # client MIME (D-04, CR-02).
+        pdf_bytes = upload.read()
         att = Attachment(
             owner=owner,
             transaction=transaction,
@@ -56,7 +65,7 @@ def process_upload(*, owner, upload, transaction=None, cheque=None):
             original_filename=original_name,
             content_type="application/pdf",
         )
-        att.file.save(f"{uuid.uuid4().hex}.pdf", upload, save=False)
+        att.file.save(f"{uuid.uuid4().hex}.pdf", ContentFile(pdf_bytes), save=False)
         att.size_bytes = att.file.size  # PDFs: no thumbnail (D-07 generic icon client-side)
         att.save()
         return att

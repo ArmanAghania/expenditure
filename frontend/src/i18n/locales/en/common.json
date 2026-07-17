@@ -11,5 +11,6 @@
   "incomeSourcesMenuItem": "Income sources",
   "settingsMenuItem": "Settings",
   "signOut": "Sign out",
-  "genericError": "Something went wrong. Please try again."
+  "genericError": "Something went wrong. Please try again.",
+  "cancel": "Cancel"
 }

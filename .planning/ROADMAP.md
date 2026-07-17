@@ -242,7 +242,34 @@ Cross-cutting constraints:
   1. User can upload a receipt/document image and attach it to a transaction.
   2. User can upload a receipt/document image and attach it to a cheque.
   3. Uploaded images are stored via the self-hosted S3-compatible object store (not MinIO) running in Docker Compose.
-**Plans**: TBD
+**Plans**: 8 plans (5 waves)
+Plans:
+
+**Wave 1**
+- [ ] 07-01-PLAN.md — Backend foundation: pillow/pillow-heif pins + settings (presigned expiry, INSTALLED_APPS) + documents app scaffold + Docker rebuild/migrate + Attachment model (two nullable FKs + XOR CheckConstraint) + post_delete S3-cleanup signal + admin + conftest
+- [ ] 07-02-PLAN.md — Frontend foundation: apiFetch FormData fix + useAttachments hooks (double invalidation) + attachments i18n namespace (en+fa)
+
+**Wave 2** *(depends on Wave 1)*
+- [ ] 07-03-PLAN.md — Backend processing: content-sniff validators (type/size/bomb guard) + process_upload (HEIC→JPEG + EXIF thumbnail) + unit tests
+- [ ] 07-05-PLAN.md — Frontend components: AttachmentUploader (drag-drop, client pre-validation, staged/immediate) + AttachmentGallery + AttachmentLightbox (presigned viewer)
+
+**Wave 3** *(depends on Wave 2)*
+- [ ] 07-04-PLAN.md — Backend API: serializers (owned-FK targets, presigned URLs, XOR validate) + MultiPart viewset + routing + Transaction/Cheque list summary + HTTP/isolation/presigned/delete/cascade tests
+- [ ] 07-06-PLAN.md — Frontend: AttachmentIndicator (row states) + AttachmentsDialog (post-hoc) + DeleteAttachmentConfirm (Destructive, no Undo)
+
+**Wave 4** *(depends on Wave 3)*
+- [ ] 07-07-PLAN.md — Wire inline attach into AddTransactionDialog + AddChequeDialog + list-row indicators into Transactions/Cheques pages
+
+**Wave 5** *(final wire — includes live E2E)*
+- [ ] 07-08-PLAN.md — Full-suite gate + live real-Chrome E2E (HEIC+PDF → transaction + cheque, presigned lightbox, delete, cascade) + REQUIREMENTS completion
+
+Cross-cutting constraints:
+- File bytes live only in SeaweedFS (never Postgres); Django never proxies the body — it mints a short-lived (600s) presigned URL only after an owner check (D-11).
+- Upload type is validated by real content (Pillow decode + %PDF- magic), never client MIME/extension; SVG rejected; 10 MB cap in a validator (settings do NOT cap file uploads); decompression-bomb guard via Image.MAX_IMAGE_PIXELS (D-04/D-06).
+- HEIC (and all images) auto-convert to a stored JPEG with an EXIF-correct thumbnail; PDFs stored unparsed with a generic icon (D-05/D-07).
+- An Attachment links to exactly one of {transaction, cheque} via a DB CheckConstraint; S3 keys are per-owner UUID paths, never the client filename; delete + parent-cascade remove the S3 objects idempotently via post_delete + on_commit (D-02/D-12).
+- New Python dep (pillow/pillow-heif) requires rebuilding backend + celery-worker + celery-beat images AND applying the migration to the live dev DB (Phase-6 lesson) — encoded as explicit acceptance steps in 07-01.
+**UI hint**: yes
 
 ### Phase 8: Asset Foundation — Manual Valuation & Currency Holdings
 **Goal**: Users can track assets that don't require live market-data scraping — manually-valued assets and currency holdings — on a foundation (shared catalog, stale-price mechanism) that live price integrations will plug into next.
@@ -313,7 +340,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 4. Transactions, Transfers, Income & Reporting | 10/10 | Complete | 2026-07-14 |
 | 5. Notification Dispatcher Skeleton | 9/9 | Complete | 2026-07-16 |
 | 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
-| 7. Document Attachments & Receipt Storage | 0/TBD | Not started | - |
+| 7. Document Attachments & Receipt Storage | 0/8 | Not started | - |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 0/TBD | Not started | - |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 0/TBD | Not started | - |
 | 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |

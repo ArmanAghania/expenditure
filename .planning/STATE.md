@@ -134,6 +134,7 @@ Items acknowledged and carried forward from previous milestone close:
 ## Session Continuity
 
 Last session: 2026-07-17
-Stopped at: Completed 06-11-PLAN.md (combined Upcoming/Due Dashboard + dueRelativeTime helper; 21/21 vitest + tsc clean). Phase 6 at 11/12 — only 06-12 (route/AppBar wiring + live real-Chrome E2E + REQUIREMENTS.md CHEQ-04/RECUR-02/... completion) remains.
+Stopped at: Phase 6 CLOSED (12/12, verified passed, code-review 2 blockers + 4 warnings fixed). Phase 7 context gathered — 07-CONTEXT.md written (D-01..D-12 covering attachment cardinality, file types incl. HEIC→JPEG + PDF, inline+post-hoc upload UX, presigned-lightbox viewing, cascade S3 cleanup). Storage backend already live from Phase 1 (SeaweedFS + django-storages S3 with presigned URLs + bootstrap_storage). NEXT: /gsd-ui-phase 7 (frontend attach/lightbox surfaces, matching the phase-2/3/4/6 UI-SPEC precedent) then /gsd-plan-phase 7 — or /gsd-plan-phase 7 directly.
+Resume file: .planning/phases/07-document-attachments-receipt-storage/07-CONTEXT.md
 Resume file: .planning/phases/06-cheques-recurring-bills-installments/06-12-PLAN.md
 Resume file: .planning/phases/06-cheques-recurring-bills-installments/06-11-SUMMARY.md

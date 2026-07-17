@@ -74,6 +74,16 @@ urlpatterns = [
         name="telegram-unlink",
     ),
     path("notifications/test/", TestNotificationView.as_view(), name="notification-test"),
+    # The tse ticker-resolve action is mapped explicitly at the NO-trailing-slash
+    # URL so it matches the LOCKED 09-02 frontend wire contract
+    # (`GET /api/assets/tse/resolve?q=…`) DIRECTLY — without the DefaultRouter's
+    # trailing-slash 301 redirect hop. Must precede router.urls (which also
+    # exposes the slash variant) so the literal path wins. Local-only (D-11).
+    path(
+        "assets/tse/resolve",
+        AssetViewSet.as_view({"get": "resolve"}),
+        name="asset-tse-resolve",
+    ),
     # upcoming/ is a literal path; keep it before router.urls by convention (it
     # is not shadowed by any {pk} detail route, but the ordering rule is uniform).
     path("upcoming/", UpcomingView.as_view(), name="upcoming"),

@@ -13,7 +13,7 @@ from rest_framework.response import Response
 
 from apps.core.viewsets import OwnedModelViewSet
 
-from .models import Asset
+from .models import Asset, TseInstrument
 from .serializers import AssetSerializer, ValuationSnapshotSerializer
 
 
@@ -56,3 +56,28 @@ class AssetViewSet(OwnedModelViewSet):
             AssetSerializer(asset, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=False, methods=["get"], url_path="tse/resolve")
+    def resolve(self, request):
+        """Resolve a Persian TSE ticker to its insCode + company name (D-05).
+
+        STRICTLY a LOCAL lookup against the `TseInstrument` index (synced daily
+        by the sync_tse_instruments Celery task, 09-05). The request path is
+        FETCH-FREE: this method NEVER constructs an external HTTP client / calls
+        TSETMC — a synchronous external fetch here would violate D-11 and hang the
+        web worker on the 403-prone host (RESEARCH Pitfall 4). A hit returns
+        {ins_code, name}; a blank query or a miss returns 400."""
+        q = request.query_params.get("q", "").strip()
+        if not q:
+            return Response(
+                {"detail": "Enter a ticker symbol."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # Local exact match on the normalized Persian ticker — no network call.
+        hit = TseInstrument.objects.filter(ticker_l18=q).first()
+        if hit is None:
+            return Response(
+                {"detail": "No stock found with this ticker."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response({"ins_code": hit.ins_code, "name": hit.name_l30})

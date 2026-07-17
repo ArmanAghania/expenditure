@@ -351,3 +351,148 @@ def crypto_adapter() -> CryptoAdapter:
     """The ONE construction seam the ``refresh_crypto_rates`` task calls and tests
     monkeypatch (mirrors ``fx_adapter()``)."""
     return CryptoAdapter()
+
+
+# ---------------------------------------------------------------------------
+# TSE — TSETMC GetClosingPriceInfo, ALREADY Rial → ×1; browser UA + 403 retryable
+# ---------------------------------------------------------------------------
+
+# FIXED source URL — a module constant, never derived from an argument (no SSRF).
+_TSETMC_BASE_URL = "https://cdn.tsetmc.com"
+
+# cdn.tsetmc.com intermittently returns 403 to non-browser clients (Pitfall 3). A
+# realistic browser User-Agent mitigates it; a 403 still flows through as an
+# ``httpx.HTTPError`` so the capped-retry task degrades to stale (last close preserved).
+_TSE_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+)
+
+# TSETMC pClosing/pDrCotVal are ALREADY Rial — store ×1 (D-12). There is DELIBERATELY
+# no _TOMAN_TO_RIAL here: multiplying makes بورس 10× too high (inverse landmine).
+
+# Board-price -> IRR sanity band. A share ranges from a few hundred Rial to millions;
+# rejects 0 / negative / absurd so a tampered board price can never poison the catalog.
+_MIN_TSE_IRR = Decimal("100")  # 1e2
+_MAX_TSE_IRR = Decimal("10000000000000")  # 1e13
+
+
+class TseAdapter(PriceAdapter):
+    """Fragile-scraper adapter for TSETMC بورس instruments (ASSET-04, D-05/D-06/D-11).
+
+    ``fetch(ins_codes)`` reads the reference board price per insCode (Rial ×1); the
+    daily-sync ``search(q)`` resolves a Persian ticker → insCode/company against
+    ``GetInstrumentSearch``. Both hit ``cdn.tsetmc.com`` with a browser User-Agent
+    (403-prone). ``search`` is used ONLY by ``sync_tse_instruments`` — the request-path
+    resolve queries the local ``TseInstrument`` index, never this adapter (D-11).
+    """
+
+    slug = "tse"
+
+    def __init__(
+        self,
+        timeout: float = 10.0,
+        transport: httpx.BaseTransport | None = None,
+    ):
+        self._timeout = timeout
+        self._transport = transport
+
+    def _client(self) -> httpx.Client:
+        # Context-managed per fetch (WR-02); the browser UA is attached to every request.
+        return httpx.Client(
+            base_url=_TSETMC_BASE_URL,
+            timeout=self._timeout,
+            transport=self._transport,
+            headers={"User-Agent": _TSE_UA},
+        )
+
+    def fetch(self, ins_codes: list[str] | None = None) -> list[RateResult]:
+        """Fetch the reference board price (Rial ×1) for each insCode.
+
+        Raises ``httpx.HTTPError`` on transport/status failure (a 403 propagates so the
+        task retries) and ``ValueError`` on any shape mismatch, missing field,
+        non-numeric, or out-of-band value — the task degrades to stale.
+
+        When ``ins_codes`` is None the caller (``refresh_tse_rates``) passes the distinct
+        owner-held ``PriceSource.symbol`` values under ``slug="tse"``.
+        """
+        codes = ins_codes or []
+        results: list[RateResult] = []
+        with self._client() as client:
+            for ins_code in codes:
+                reply = client.get(
+                    f"/api/ClosingPrice/GetClosingPriceInfo/{ins_code}"
+                )
+                reply.raise_for_status()
+                try:
+                    payload = reply.json()
+                except ValueError as exc:
+                    raise ValueError("tse: non-JSON payload") from exc
+                results.append(RateResult(ins_code, self._parse_rate(payload)))
+        return results
+
+    def _parse_rate(self, payload: dict) -> Decimal:
+        if not isinstance(payload, dict):
+            raise ValueError("tse: unexpected payload shape")
+        info = payload.get("closingPriceInfo")
+        if not isinstance(info, dict):
+            raise ValueError("tse: missing closingPriceInfo")
+        # Prefer the last trade (pDrCotVal) when the board traded; else the close.
+        last = self._to_decimal(info.get("pDrCotVal"), "pDrCotVal")
+        if last > 0:
+            rate = last
+        else:
+            rate = self._to_decimal(info.get("pClosing"), "pClosing")
+        # ALREADY Rial — NO ×10 multiply (D-12).
+        if not (_MIN_TSE_IRR <= rate <= _MAX_TSE_IRR):
+            raise ValueError("tse: rate outside sanity band")
+        return rate
+
+    def _to_decimal(self, raw, field: str) -> Decimal:
+        if raw is None or isinstance(raw, bool) or not isinstance(raw, (str, int)):
+            raise ValueError(f"tse: non-numeric value for {field}")
+        try:
+            return Decimal(str(raw).replace(",", "").strip())
+        except InvalidOperation as exc:
+            raise ValueError(f"tse: unparseable value for {field}") from exc
+
+    def search(self, q: str) -> list[dict]:
+        """Resolve a Persian ticker/query → instrument rows via ``GetInstrumentSearch``.
+
+        Used ONLY by the daily ``sync_tse_instruments`` task to populate the local
+        ``TseInstrument`` index — NEVER the request path (D-11). Raises ``ValueError`` on
+        a shape mismatch. Returns ``[{"ins_code", "ticker", "name"}, ...]``.
+        """
+        with self._client() as client:
+            reply = client.get(f"/api/Instrument/GetInstrumentSearch/{q}")
+            reply.raise_for_status()
+            try:
+                payload = reply.json()
+            except ValueError as exc:
+                raise ValueError("tse: non-JSON search payload") from exc
+        if not isinstance(payload, dict):
+            raise ValueError("tse: unexpected search payload shape")
+        items = payload.get("instrumentSearch")
+        if not isinstance(items, list):
+            raise ValueError("tse: missing instrumentSearch list")
+        return [self._parse_instrument(item) for item in items]
+
+    def _parse_instrument(self, item: dict) -> dict:
+        if not isinstance(item, dict):
+            raise ValueError("tse: unexpected instrument item shape")
+        ins_code = self._item_field(item, "insCode", "InsCode")
+        ticker = self._item_field(item, "lVal18AFC", "LVal18AFC")
+        name = self._item_field(item, "lVal30", "LVal30")
+        return {"ins_code": str(ins_code), "ticker": str(ticker), "name": str(name)}
+
+    def _item_field(self, item: dict, *names: str):
+        for name in names:
+            if name in item and item[name] is not None:
+                return item[name]
+        raise ValueError(f"tse: instrument missing {names[0]}")
+
+
+def tse_adapter() -> TseAdapter:
+    """The ONE construction seam the ``refresh_tse_rates`` / ``sync_tse_instruments``
+    tasks call and tests monkeypatch (mirrors ``fx_adapter()``)."""
+    return TseAdapter()

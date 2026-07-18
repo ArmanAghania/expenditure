@@ -25,6 +25,7 @@ from apps.notifications.views import (
 from apps.notifications.viewsets import NotificationViewSet
 from apps.recurring.upcoming import UpcomingView
 from apps.recurring.viewsets import OccurrenceViewSet, RecurringItemViewSet
+from apps.reporting.views import NetWorthView
 from apps.users.views import UserSettingsView
 
 router = DefaultRouter()
@@ -87,4 +88,7 @@ urlpatterns = [
     # upcoming/ is a literal path; keep it before router.urls by convention (it
     # is not shadowed by any {pk} detail route, but the ordering rule is uniform).
     path("upcoming/", UpcomingView.as_view(), name="upcoming"),
+    # Net-worth aggregate (NETW-01) — a literal path, before router.urls by the
+    # file's ordering convention. 10-04/10-05 add trend/ + export/ alongside it.
+    path("reporting/net-worth/", NetWorthView.as_view(), name="net-worth"),
 ] + router.urls

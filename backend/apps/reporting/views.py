@@ -22,3 +22,25 @@ class NetWorthView(APIView):
 
     def get(self, request):
         return Response(services.net_worth(request.user))
+
+
+class TrendView(APIView):
+    """GET /api/reporting/net-worth/trend/?range=1m|3m|6m|1y|all — the owner-scoped
+    historical net-worth series (NETW-02), reconstructed on demand with each date's
+    AS-OF rate (D-02/D-03) so a past point is byte-stable across a later refresh.
+
+    `range` is untrusted input and a DoS/injection boundary (V5): it is validated
+    against a strict WHITELIST — an unknown value is a 400 (never a 500 and never a
+    silent unbounded reconstruction). Owner scoping is NOT automatic in an APIView;
+    every leg of the delegated `reconstruct_trend` is `.for_user(request.user)`."""
+
+    permission_classes = [IsAuthenticated]
+
+    # The whitelisted ranges (keys of services.RANGE_DELTAS). A bad value -> 400.
+    ALLOWED_RANGES = frozenset({"1m", "3m", "6m", "1y", "all"})
+
+    def get(self, request):
+        range_param = request.query_params.get("range", "all")
+        if range_param not in self.ALLOWED_RANGES:
+            return Response({"detail": "Invalid range."}, status=400)
+        return Response(services.reconstruct_trend(request.user, range_param))

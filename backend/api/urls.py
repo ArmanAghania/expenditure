@@ -25,7 +25,7 @@ from apps.notifications.views import (
 from apps.notifications.viewsets import NotificationViewSet
 from apps.recurring.upcoming import UpcomingView
 from apps.recurring.viewsets import OccurrenceViewSet, RecurringItemViewSet
-from apps.reporting.views import NetWorthView
+from apps.reporting.views import NetWorthView, TrendView
 from apps.users.views import UserSettingsView
 
 router = DefaultRouter()
@@ -91,4 +91,12 @@ urlpatterns = [
     # Net-worth aggregate (NETW-01) — a literal path, before router.urls by the
     # file's ordering convention. 10-04/10-05 add trend/ + export/ alongside it.
     path("reporting/net-worth/", NetWorthView.as_view(), name="net-worth"),
+    # Net-worth historical trend (NETW-02) — reconstructed on demand with as-of
+    # rates; `range` is whitelisted in the view (bad value -> 400). Literal path,
+    # before router.urls; adjacent to the net-worth path.
+    path(
+        "reporting/net-worth/trend/",
+        TrendView.as_view(),
+        name="net-worth-trend",
+    ),
 ] + router.urls

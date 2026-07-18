@@ -63,10 +63,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Assets & Live Pricing
 
-- [ ] **ASSET-01**: User can track gold holdings with periodically-refreshed reference pricing
+- [x] **ASSET-01**: User can track gold holdings with periodically-refreshed reference pricing
 - [x] **ASSET-02**: User can track foreign currency holdings with periodically-refreshed exchange rates
-- [ ] **ASSET-03**: User can track crypto holdings with periodically-refreshed pricing
-- [ ] **ASSET-04**: User can track Iran stock market (بورس) holdings with periodically-refreshed pricing
+- [x] **ASSET-03**: User can track crypto holdings with periodically-refreshed pricing
+- [x] **ASSET-04**: User can track Iran stock market (بورس) holdings with periodically-refreshed pricing
 - [x] **ASSET-05**: User can track manually-valued assets (real estate, vehicles) with user-updated valuations
 - [x] **ASSET-06**: System shows a visible "stale" indicator when a price source is unavailable, instead of failing silently or breaking
 
@@ -178,9 +178,9 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | ASSET-02 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Complete (Plan 08-08) |
 | ASSET-05 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Complete (Plan 08-08) |
 | ASSET-06 | Phase 8: Asset Foundation — Manual Valuation & Currency Holdings | Complete (Plan 08-08) |
-| ASSET-01 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Pending |
-| ASSET-03 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Pending |
-| ASSET-04 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Pending |
+| ASSET-01 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Complete (Plan 09-08) |
+| ASSET-03 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Complete (Plan 09-08) |
+| ASSET-04 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Complete (Plan 09-08) |
 | NETW-01 | Phase 10: Net Worth, Valuation & Data Export | Pending |
 | NETW-02 | Phase 10: Net Worth, Valuation & Data Export | Pending |
 | EXPORT-01 | Phase 10: Net Worth, Valuation & Data Export | Pending |

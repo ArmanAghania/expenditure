@@ -20,7 +20,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 6: Cheques & Recurring Bills/Installments** - Users track issued/received cheques and recurring bills/installments with due-date reminders
 - [x] **Phase 7: Document Attachments & Receipt Storage** - Users attach receipt/document images to transactions and cheques, stored in self-hosted object storage
 - [x] **Phase 8: Asset Foundation — Manual Valuation & Currency Holdings** - Users track manually-valued assets and currency holdings, with a stale-price indicator mechanism in place
-- [ ] **Phase 9: Live Market Pricing — Gold, Crypto & TSE** - Users track gold, crypto, and Iran stock market holdings with periodically-refreshed, gracefully-degrading pricing
+- [x] **Phase 9: Live Market Pricing — Gold, Crypto & TSE** - Users track gold, crypto, and Iran stock market holdings with periodically-refreshed, gracefully-degrading pricing
 - [ ] **Phase 10: Net Worth, Valuation & Data Export** - Users see unified net worth across all accounts/assets in their default currency, with history and CSV export
 - [ ] **Phase 11: Goals & Spend Prediction** - Users set balance-linked savings goals and see next-month spend predictions per category
 - [ ] **Phase 12: Gamification** - Users get non-punitive, dismissible feedback on logging streaks and financial-discipline milestones
@@ -307,7 +307,7 @@ Plans:
 - [x] 09-05-PLAN.md — three independent per-source Celery refresh tasks + sync_tse_instruments + 4 STABLE beat entries + per-source isolation proof
 - [x] 09-06-PLAN.md — AssetsPage: gold/crypto/tse badges + currency-style live-priced rows + plain-decimal quantity+unit (NOT formatMoney) + filter segments
 - [x] 09-07-PLAN.md — AddAssetDialog: grouped-Select kind toggle + gold/crypto/بورس branches + inline ticker-resolve affordance gating the primary
-- [ ] 09-08-PLAN.md — integration gate: full backend+frontend suites + live pricing queue + per-source live exercise + flip ASSET-01/03/04 Complete
+- [x] 09-08-PLAN.md — integration gate: full backend+frontend suites + live pricing queue + per-source live exercise + flip ASSET-01/03/04 Complete
 
 ### Phase 10: Net Worth, Valuation & Data Export
 **Goal**: Users get the unified, trustworthy net-worth picture that is the product's core value, and can take their data with them.
@@ -359,7 +359,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
 | 7. Document Attachments & Receipt Storage | 8/8 | Complete | 2026-07-17 |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
-| 9. Live Market Pricing — Gold, Crypto & TSE | 7/8 | In progress | - |
+| 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |
 | 11. Goals & Spend Prediction | 0/TBD | Not started | - |
 | 12. Gamification | 0/TBD | Not started | - |

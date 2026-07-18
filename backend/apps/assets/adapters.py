@@ -413,8 +413,11 @@ class TseAdapter(PriceAdapter):
         task retries) and ``ValueError`` on any shape mismatch, missing field,
         non-numeric, or out-of-band value — the task degrades to stale.
 
-        When ``ins_codes`` is None the caller (``refresh_tse_rates``) passes the distinct
-        owner-held ``PriceSource.symbol`` values under ``slug="tse"``.
+        The caller (``refresh_tse_rates``) derives ``ins_codes`` from the tse HOLDINGS —
+        ``Asset.objects.filter(kind="tse")…values_list("symbol")`` via ``held_tse_ins_codes()``
+        (tasks.py) — NEVER from ``PriceSource`` (nothing seeds a ``PriceSource(slug="tse")``
+        row; the first successful fetch's ``upsert_rate`` creates the health row, ASSET-04).
+        A None/empty ``ins_codes`` yields no requests (a clean no-op).
         """
         codes = ins_codes or []
         results: list[RateResult] = []

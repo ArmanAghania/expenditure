@@ -212,6 +212,103 @@ describe("AssetsPage", () => {
     await waitFor(() => expect(h.lastFilters).toEqual({ kind: "currency" }));
   });
 
+  // --- Phase-9 live-priced kinds (gold / crypto / tse) -------------------
+
+  it("renders a gold holding as a currency-style row with a client-side i18n label", () => {
+    // A DISTINCT server display_name proves the label comes from the localized
+    // instrument.* key, not the English fallback verbatim.
+    h.assets = [
+      makeAsset({
+        kind: "gold",
+        symbol: "gold18k",
+        unit: "gram",
+        display_name: "SERVER_GOLD_FALLBACK",
+        value: "70000000",
+        value_irr: "70000000",
+      }),
+    ];
+    renderPage();
+    // Localized instrument label (en "18k gold (per gram)"), not the fallback.
+    expect(screen.getByText("18k gold (per gram)")).toBeInTheDocument();
+    expect(screen.queryByText("SERVER_GOLD_FALLBACK")).not.toBeInTheDocument();
+    // Neutral Gold badge + formatMoney value in default_currency. "Gold" appears
+    // twice once a gold row is present: the filter segment AND the row's kind badge.
+    expect(screen.getAllByText(/^Gold$/)).toHaveLength(2);
+    expect(screen.getByText("IRR 70,000,000")).toBeInTheDocument();
+  });
+
+  it("renders a crypto holding with a localized coin label and stale badge only when stale", () => {
+    h.assets = [
+      makeAsset({
+        kind: "crypto",
+        symbol: "BTC",
+        unit: "BTC",
+        display_name: "SERVER_BTC_FALLBACK",
+        is_stale: true,
+      }),
+    ];
+    const { unmount } = renderPage();
+    // Localized coin label (en "Bitcoin"), not the server fallback.
+    expect(screen.getByText("Bitcoin")).toBeInTheDocument();
+    expect(screen.queryByText("SERVER_BTC_FALLBACK")).not.toBeInTheDocument();
+    expect(screen.getByText(/rate from 2 hours ago/i)).toBeInTheDocument();
+    unmount();
+
+    h.assets = [makeAsset({ kind: "crypto", symbol: "BTC", unit: "BTC", is_stale: false })];
+    renderPage();
+    expect(screen.queryByText(/rate from/i)).not.toBeInTheDocument();
+  });
+
+  it("renders a tse holding using the server-supplied company name", () => {
+    h.assets = [
+      makeAsset({
+        kind: "tse",
+        symbol: "35700344742885862",
+        unit: "share",
+        name: "",
+        display_name: "فولاد مبارکه",
+        resolved_name: "فولاد مبارکه",
+      }),
+    ];
+    renderPage();
+    expect(screen.getByText("فولاد مبارکه")).toBeInTheDocument();
+    // The neutral Stocks (بورس) kind badge -- appears alongside the filter segment.
+    expect(screen.getAllByText(/^Stocks$/)).toHaveLength(2);
+  });
+
+  it("exposes gold/crypto/tse filter segments and narrows the query", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    expect(screen.getByRole("button", { name: /^gold$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^crypto$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^stocks$/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^gold$/i }));
+    await waitFor(() => expect(h.lastFilters).toEqual({ kind: "gold" }));
+    await user.click(screen.getByRole("button", { name: /^crypto$/i }));
+    await waitFor(() => expect(h.lastFilters).toEqual({ kind: "crypto" }));
+    await user.click(screen.getByRole("button", { name: /^stocks$/i }));
+    await waitFor(() => expect(h.lastFilters).toEqual({ kind: "tse" }));
+  });
+
+  it("offers a reversible Undo delete for a gold row too", async () => {
+    const user = userEvent.setup();
+    h.assets = [
+      makeAsset({ id: 9, kind: "gold", symbol: "coin_emami", unit: "coin", quantity: "2" }),
+    ];
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: /delete/i }));
+    await waitFor(() => expect(h.deleteAsset).toHaveBeenCalledWith(9));
+    const undo = screen.getByRole("button", { name: /undo/i });
+    await user.click(undo);
+    await waitFor(() =>
+      expect(h.createAsset).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "gold", symbol: "coin_emami", quantity: "2" }),
+      ),
+    );
+  });
+
   it("opens the Add-asset dialog from the CTA", async () => {
     const user = userEvent.setup();
     renderPage();

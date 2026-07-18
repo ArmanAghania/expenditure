@@ -26,6 +26,12 @@ import SavingsIcon from "@mui/icons-material/Savings";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import DirectionsCarIcon from "@mui/icons-material/DirectionsCar";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
+// Phase-9 live-priced kinds -- export names verified in the running container
+// against @mui/icons-material before import (the -Outlined lesson / UI-SPEC Note
+// #7): Toll.js / CurrencyBitcoin.js / CandlestickChart.js all present.
+import TollIcon from "@mui/icons-material/Toll";
+import CurrencyBitcoinIcon from "@mui/icons-material/CurrencyBitcoin";
+import CandlestickChartIcon from "@mui/icons-material/CandlestickChart";
 import { useTranslation } from "react-i18next";
 import {
   useAssetsQuery,
@@ -66,7 +72,32 @@ import {
 
 type KindFilter = "all" | AssetKind;
 
-const KIND_FILTERS: KindFilter[] = ["all", "currency", "manual"];
+const KIND_FILTERS: KindFilter[] = [
+  "all",
+  "currency",
+  "gold",
+  "crypto",
+  "tse",
+  "manual",
+];
+
+// gold/crypto rows localize their primary label CLIENT-SIDE via the 09-02
+// instrument.*/coin.* i18n keys (so «طلای ۱۸ عیار»/«بیت‌کوین» render in the active
+// locale); the serializer's display_name is only a locale-neutral English
+// fallback. These map the catalog symbol (backend instruments.py) to the i18n
+// key suffix. tse instead uses the server-supplied Persian company name.
+const GOLD_LABEL_KEYS: Record<string, string> = {
+  gold18k: "gold18k",
+  coin_emami: "coinEmami",
+  coin_bahar: "coinBahar",
+  coin_half: "coinHalf",
+  coin_quarter: "coinQuarter",
+};
+const CRYPTO_LABEL_KEYS: Record<string, string> = {
+  BTC: "btc",
+  ETH: "eth",
+  USDT: "usdt",
+};
 
 type SnackbarState = {
   open: boolean;
@@ -161,6 +192,16 @@ export function AssetsPage() {
     if (asset.kind === "currency") {
       return { label: t("assets:kind.currency"), Glyph: CurrencyExchangeIcon };
     }
+    // Phase-9 live-priced kinds -- neutral outlined chip + a verified glyph.
+    if (asset.kind === "gold") {
+      return { label: t("assets:kind.gold"), Glyph: TollIcon };
+    }
+    if (asset.kind === "crypto") {
+      return { label: t("assets:kind.crypto"), Glyph: CurrencyBitcoinIcon };
+    }
+    if (asset.kind === "tse") {
+      return { label: t("assets:kind.tse"), Glyph: CandlestickChartIcon };
+    }
     switch (asset.subtype) {
       case "real_estate":
         return { label: t("assets:kind.realEstate"), Glyph: ApartmentIcon };
@@ -169,6 +210,26 @@ export function AssetsPage() {
       default:
         return { label: t("assets:kind.other"), Glyph: Inventory2Icon };
     }
+  };
+
+  // The row's primary label. tse uses the SERVER-supplied Persian company name
+  // (display_name/resolved_name -- always a plain string, never an {en,fa} dict,
+  // never hardcoded). gold/crypto localize CLIENT-SIDE via the 09-02
+  // instrument.*/coin.* keys (display_name is only the English fallback). All
+  // other kinds keep the plain name/symbol.
+  const primaryLabel = (asset: Asset): string => {
+    if (asset.kind === "gold") {
+      const key = GOLD_LABEL_KEYS[asset.symbol];
+      return key ? t(`assets:instrument.${key}`) : asset.display_name || asset.symbol;
+    }
+    if (asset.kind === "crypto") {
+      const key = CRYPTO_LABEL_KEYS[asset.symbol];
+      return key ? t(`assets:coin.${key}`) : asset.display_name || asset.symbol;
+    }
+    if (asset.kind === "tse") {
+      return asset.display_name || asset.resolved_name || asset.name || asset.symbol;
+    }
+    return asset.name || asset.symbol;
   };
 
   // The value in default_currency -- always NEUTRAL (text.primary). A
@@ -294,7 +355,7 @@ export function AssetsPage() {
               />
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="body1" noWrap>
-                  {asset.name || asset.symbol}
+                  {primaryLabel(asset)}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" noWrap>
                   {secondaryLine(asset)}
@@ -409,6 +470,7 @@ export function AssetsPage() {
         exclusive
         size="small"
         color="primary"
+        sx={{ flexWrap: "wrap" }}
         onChange={(_, next: KindFilter | null) => {
           if (next) setFilter(next);
         }}
@@ -418,6 +480,9 @@ export function AssetsPage() {
             {t(`assets:filter.${value}` as
               | "assets:filter.all"
               | "assets:filter.currency"
+              | "assets:filter.gold"
+              | "assets:filter.crypto"
+              | "assets:filter.tse"
               | "assets:filter.manual")}
           </ToggleButton>
         ))}

@@ -72,6 +72,9 @@ RANGE_DELTAS = {
 # A3 down-sampling: daily points for narrow ranges, weekly beyond ~6 months so a
 # wide range never explodes the point count.
 _WEEKLY_RANGES = {"1y", "all"}
+# IN-04: floor the "all" window so a single far-past-dated row can't blow up the
+# axis length (weekly steps over N years is a bounded number of points).
+_ALL_RANGE_MAX_YEARS = 10
 
 # The signed breakdown keys (D-09). Bank-account balances live under "accounts";
 # the four price-kind asset classes + manual holdings each get their own leg; the
@@ -456,6 +459,14 @@ def reconstruct_trend(user, range="all"):
             if qty_walk.has_points():
                 candidates.append(qty_walk._points[0][0])
         start = min(candidates) if candidates else today
+        # IN-04: bound "all". A single self-created far-past-dated row (e.g. a
+        # transaction dated year 1000) would otherwise make the weekly axis tens of
+        # thousands of points, each iterating every entity. Floor the start so the
+        # reconstruction cost is bounded even for "all" (self-inflicted, but not
+        # actually unbounded). The capped series is returned as-is.
+        floor = today - relativedelta(years=_ALL_RANGE_MAX_YEARS)
+        if start < floor:
+            start = floor
     else:
         start = today - delta
 

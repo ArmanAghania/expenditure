@@ -23,11 +23,12 @@ NetWorthSnapshot. This module proves the load-bearing truths:
 
 Uses the shared alice/bob fixtures from backend/conftest.py.
 """
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import pytest
+from dateutil.relativedelta import relativedelta
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
@@ -271,6 +272,25 @@ class TestHeroEqualsTrendLastPoint:
         last = result["points"][-1]
         assert last["date"] == _today().isoformat()
         assert last["value"] == hero == "1000"
+
+
+@pytest.mark.django_db
+class TestAllRangeBounded:
+    def test_all_range_floored_by_far_past_row(self, alice):
+        # IN-04: a single far-past-dated transaction must NOT blow up the "all" axis.
+        # The window is floored to ~10 years back, so the weekly axis stays bounded
+        # (~520 points) instead of scaling with the year-1000 date.
+        acct = _account(alice, "IRR", "100")
+        _income(alice, acct, "50", date(1000, 1, 1))
+
+        result = services.reconstruct_trend(alice, "all")
+        pts = result["points"]
+        # Bounded: ~10 years of weekly points, not tens of thousands.
+        assert len(pts) < 600
+        # The earliest point sits at the floor (~10 years back), not year 1000.
+        assert pts[0]["date"] >= (_today() - relativedelta(years=10)).isoformat()
+        # today is still the final point.
+        assert pts[-1]["date"] == _today().isoformat()
 
 
 @pytest.mark.django_db

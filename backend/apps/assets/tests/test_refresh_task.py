@@ -18,10 +18,17 @@ from decimal import Decimal
 import httpx
 import pytest
 
+from django.utils import timezone
+
 from apps.assets import catalog, tasks as tasks_module
 from apps.assets.adapters import RateResult
-from apps.assets.models import FxRateSnapshot, PriceSource
-from apps.assets.tasks import refresh_fx_rates
+from apps.assets.models import Asset, FxRateSnapshot, PriceSource
+from apps.assets.tasks import (
+    refresh_crypto_rates,
+    refresh_fx_rates,
+    refresh_gold_rates,
+    refresh_tse_rates,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -124,3 +131,222 @@ def test_task_executes_end_to_end(monkeypatch):
     assert outcome.result == "refreshed:2"
     assert FxRateSnapshot.objects.filter(symbol="USD").exists()
     assert FxRateSnapshot.objects.filter(symbol="EUR").exists()
+
+
+# ---------------------------------------------------------------------------
+# Phase 9 (09-05): the three INDEPENDENT per-source refresh tasks. Each clones
+# refresh_fx_rates but fetches ONLY its own class via its own adapter factory and
+# degrades only its own symbols. Same monkeypatch-the-factory seam.
+# ---------------------------------------------------------------------------
+
+
+class _StubGoldAdapter:
+    """A fake GoldAdapter: canned gold RateResults, or raises ``exc`` if given."""
+
+    slug = "gold"
+
+    def __init__(self, results=None, exc=None):
+        self._results = results or []
+        self._exc = exc
+
+    def fetch(self):
+        if self._exc is not None:
+            raise self._exc
+        return self._results
+
+
+class _StubCryptoAdapter:
+    """A fake CryptoAdapter: canned crypto RateResults, or raises ``exc``."""
+
+    slug = "crypto"
+
+    def __init__(self, results=None, exc=None):
+        self._results = results or []
+        self._exc = exc
+
+    def fetch(self):
+        if self._exc is not None:
+            raise self._exc
+        return self._results
+
+
+class _StubTseAdapter:
+    """A fake TseAdapter: ``fetch(ins_codes=...)`` returns canned RateResults (or
+    raises); ``search(q)`` returns a canned instrument list (or raises)."""
+
+    slug = "tse"
+
+    def __init__(self, results=None, exc=None, search_items=None, search_exc=None):
+        self._results = results or []
+        self._exc = exc
+        self._search_items = search_items or []
+        self._search_exc = search_exc
+        self.fetched_ins_codes = None
+
+    def fetch(self, ins_codes=None):
+        self.fetched_ins_codes = list(ins_codes or [])
+        if self._exc is not None:
+            raise self._exc
+        return self._results
+
+    def search(self, q):
+        if self._search_exc is not None:
+            raise self._search_exc
+        return self._search_items
+
+
+_GOLD_RATES = [
+    RateResult("gold18k", Decimal("70000000")),
+    RateResult("coin_emami", Decimal("7000000000")),
+]
+_CRYPTO_RATES = [
+    RateResult("BTC", Decimal("60000000000")),
+    RateResult("USDT", Decimal("920000")),
+]
+
+
+def _patch_gold(monkeypatch, stub):
+    monkeypatch.setattr(tasks_module, "gold_adapter", lambda: stub)
+
+
+def _patch_crypto(monkeypatch, stub):
+    monkeypatch.setattr(tasks_module, "crypto_adapter", lambda: stub)
+
+
+def _patch_tse(monkeypatch, stub):
+    monkeypatch.setattr(tasks_module, "tse_adapter", lambda: stub)
+
+
+def _patch_now(monkeypatch, when):
+    monkeypatch.setattr(tasks_module.timezone, "now", lambda: when)
+
+
+# --- gold: hourly bucket, self-seeds from gold_symbols() -------------------
+
+
+def test_gold_refresh_upserts_and_self_seeds(monkeypatch):
+    _patch_gold(monkeypatch, _StubGoldAdapter(results=_GOLD_RATES))
+
+    result = refresh_gold_rates()
+
+    assert result == "refreshed:2"
+    # The fixed gold_symbols() constant self-seeds its PriceSource rows on first upsert.
+    assert catalog.latest_rate(slug="gold", symbol="gold18k") == Decimal("70000000")
+    gold18k = PriceSource.objects.get(slug="gold", symbol="gold18k")
+    assert gold18k.last_successful_fetch_at is not None
+    assert gold18k.last_attempt_ok is True
+    assert catalog.catalog_is_stale(slug="gold", symbol="gold18k") is False
+
+
+def test_gold_refresh_idempotent_same_bucket(monkeypatch):
+    _patch_gold(monkeypatch, _StubGoldAdapter(results=_GOLD_RATES))
+
+    refresh_gold_rates()
+    refresh_gold_rates()
+
+    assert FxRateSnapshot.objects.filter(source__slug="gold", symbol="gold18k").count() == 1
+
+
+def test_gold_failure_degrades_not_crash(gold_source, monkeypatch):
+    _patch_gold(
+        monkeypatch, _StubGoldAdapter(exc=httpx.ConnectError("gold source unreachable"))
+    )
+
+    with pytest.raises(httpx.ConnectError):
+        refresh_gold_rates()
+
+    gold18k = PriceSource.objects.get(slug="gold", symbol="gold18k")
+    assert gold18k.last_attempt_ok is False  # degraded to stale
+    assert gold18k.last_price == Decimal("70000000")  # last-known preserved (ASSET-06)
+    assert catalog.catalog_is_stale(slug="gold", symbol="gold18k") is True
+
+
+# --- crypto: ~10-min bucket (distinct from the FX/gold hourly floor) -------
+
+
+def test_crypto_refresh_upserts(monkeypatch):
+    _patch_crypto(monkeypatch, _StubCryptoAdapter(results=_CRYPTO_RATES))
+
+    result = refresh_crypto_rates()
+
+    assert result == "refreshed:2"
+    assert catalog.latest_rate(slug="crypto", symbol="BTC") == Decimal("60000000000")
+
+
+def test_crypto_idempotent_same_10min_window(monkeypatch):
+    _patch_crypto(monkeypatch, _StubCryptoAdapter(results=_CRYPTO_RATES))
+    base = timezone.now().replace(minute=3, second=0, microsecond=0)
+    _patch_now(monkeypatch, base)
+
+    refresh_crypto_rates()
+    # Second run 4 minutes later — still inside the same 10-min bucket -> no dup.
+    _patch_now(monkeypatch, base.replace(minute=7))
+    refresh_crypto_rates()
+
+    assert FxRateSnapshot.objects.filter(source__slug="crypto", symbol="BTC").count() == 1
+
+
+def test_crypto_distinct_across_10min_windows(monkeypatch):
+    _patch_crypto(monkeypatch, _StubCryptoAdapter(results=_CRYPTO_RATES))
+    base = timezone.now().replace(minute=1, second=0, microsecond=0)
+    _patch_now(monkeypatch, base)
+    refresh_crypto_rates()
+    # 10 minutes later -> a DISTINCT 10-min bucket -> a second appended snapshot.
+    _patch_now(monkeypatch, base.replace(minute=11))
+    refresh_crypto_rates()
+
+    assert FxRateSnapshot.objects.filter(source__slug="crypto", symbol="BTC").count() == 2
+
+
+# --- tse: fetch set derived from the tse HOLDINGS, not from PriceSource -----
+
+
+def _tse_holding(owner, ins_code="35425587644337450"):
+    return Asset.objects.create(
+        owner=owner, kind="tse", symbol=ins_code, name="فولاد", quantity=Decimal("100")
+    )
+
+
+def test_tse_refresh_prices_holdings_and_seeds_source(alice, monkeypatch):
+    # A REAL tse holding drives the fetch set — nothing pre-seeds a PriceSource(slug="tse").
+    _tse_holding(alice)
+    stub = _StubTseAdapter(results=[RateResult("35425587644337450", Decimal("8000"))])
+    _patch_tse(monkeypatch, stub)
+
+    result = refresh_tse_rates()
+
+    assert result == "refreshed:1"
+    # The fetch set came from the holding, not a pre-existing PriceSource row.
+    assert stub.fetched_ins_codes == ["35425587644337450"]
+    # The first successful fetch CREATED the tse PriceSource health row (ASSET-04).
+    src = PriceSource.objects.get(slug="tse", symbol="35425587644337450")
+    assert src.last_attempt_ok is True
+    assert catalog.latest_rate(slug="tse", symbol="35425587644337450") == Decimal("8000")
+
+
+def test_tse_refresh_no_holdings_is_clean_noop(monkeypatch):
+    # No tse holding -> empty fetch set -> a clean no-op, NOT a failure.
+    stub = _StubTseAdapter(results=[])
+    _patch_tse(monkeypatch, stub)
+
+    result = refresh_tse_rates()
+
+    assert result == "refreshed:0"
+    assert PriceSource.objects.filter(slug="tse").count() == 0  # nothing seeded
+
+
+def test_tse_refresh_degrades_over_holding_symbols(alice, monkeypatch):
+    _tse_holding(alice)
+    # Seed the health row via one successful run first (so there is a row to degrade).
+    good = _StubTseAdapter(results=[RateResult("35425587644337450", Decimal("8000"))])
+    _patch_tse(monkeypatch, good)
+    refresh_tse_rates()
+    # Now a failing fetch degrades the SAME holding-derived symbol set.
+    _patch_tse(monkeypatch, _StubTseAdapter(exc=httpx.ConnectError("tse 403")))
+
+    with pytest.raises(httpx.ConnectError):
+        refresh_tse_rates()
+
+    src = PriceSource.objects.get(slug="tse", symbol="35425587644337450")
+    assert src.last_attempt_ok is False  # degraded to stale
+    assert src.last_price == Decimal("8000")  # last-known preserved (ASSET-06)

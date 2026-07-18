@@ -242,3 +242,54 @@ class TestPointsShape:
         assert pts[-1]["value"] == "250"
         assert isinstance(pts[-1]["value"], str)
         assert set(pts[0].keys()) == {"date", "value", "approximate"}
+
+
+@pytest.mark.django_db
+class TestTrendEndpoint:
+    def test_trend_endpoint_ok(self, alice):
+        _account(alice, "IRR", "250")
+        client = APIClient()
+        client.force_authenticate(alice)
+        resp = client.get("/api/reporting/net-worth/trend/?range=3m")
+        assert resp.status_code == 200, resp.data
+        body = resp.json()
+        assert body["default_currency"] == "IRR"
+        assert "exact_from" in body
+        assert isinstance(body["points"], list)
+        assert body["points"][-1]["date"] == _today().isoformat()
+        assert body["points"][-1]["value"] == "250"
+
+    def test_trend_default_range_ok(self, alice):
+        # range omitted -> defaults to "all", still 200 (never 500).
+        _account(alice, "IRR", "10")
+        client = APIClient()
+        client.force_authenticate(alice)
+        resp = client.get("/api/reporting/net-worth/trend/")
+        assert resp.status_code == 200, resp.data
+
+    def test_trend_range_whitelist_400(self, alice):
+        # A bogus range is a whitelisted-input rejection — 400, NEVER 500 or a
+        # silent unfiltered result (V5/DoS, T-10-injection).
+        client = APIClient()
+        client.force_authenticate(alice)
+        resp = client.get("/api/reporting/net-worth/trend/?range=; DROP TABLE")
+        assert resp.status_code == 400
+        resp2 = client.get("/api/reporting/net-worth/trend/?range=10y")
+        assert resp2.status_code == 400
+
+    def test_trend_requires_auth(self):
+        client = APIClient()
+        resp = client.get("/api/reporting/net-worth/trend/?range=1m")
+        assert resp.status_code in (401, 403)
+
+    def test_trend_owner_scoped(self, alice, bob):
+        # alice's series reflects only her own data (every leg .for_user()).
+        _account(alice, "IRR", "111")
+        _account(bob, "IRR", "222")
+        client = APIClient()
+        client.force_authenticate(alice)
+        alice_body = client.get("/api/reporting/net-worth/trend/?range=1m").json()
+        assert alice_body["points"][-1]["value"] == "111"
+        client.force_authenticate(bob)
+        bob_body = client.get("/api/reporting/net-worth/trend/?range=1m").json()
+        assert bob_body["points"][-1]["value"] == "222"

@@ -1,0 +1,20 @@
+{
+  "nav": "Spend forecast",
+  "heading": "Predicted vs. actual",
+  "period": "This month · {{month}}",
+  "series": {
+    "predicted": "Predicted",
+    "actual": "Actual so far"
+  },
+  "delta": {
+    "over": "+{{amount}} over",
+    "under": "−{{amount}} under",
+    "onTrack": "On track"
+  },
+  "noPrediction": "Not enough history to predict yet.",
+  "loading": "Loading your spend forecast",
+  "empty": {
+    "heading": "No forecast yet",
+    "body": "Once you have a bit of spending history, next month's forecast will appear here per category."
+  }
+}

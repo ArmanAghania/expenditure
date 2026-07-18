@@ -1,0 +1,38 @@
+{
+  "nav": "Goals",
+  "heading": "Goals",
+  "add": "Add goal",
+  "edit": "Edit goal",
+  "field": {
+    "name": "Name",
+    "target": "Target amount",
+    "deadline": "Deadline",
+    "links": "Linked accounts & assets"
+  },
+  "linkGroup": {
+    "accounts": "Accounts",
+    "assets": "Assets"
+  },
+  "progress": {
+    "figures": "{{current}} / {{target}}"
+  },
+  "deadline": "Deadline {{date}}",
+  "linkedCount_one": "{{count}} linked",
+  "linkedCount_other": "{{count}} linked",
+  "reached": "Reached",
+  "saved": "Goal saved",
+  "saveError": "Couldn't save this goal. Please try again.",
+  "deleted": "Goal deleted",
+  "deleteError": "Couldn't delete this goal. Please try again.",
+  "validation": {
+    "name": "Enter a name.",
+    "target": "Enter a target greater than zero.",
+    "deadline": "Select a deadline.",
+    "links": "Link at least one account or asset."
+  },
+  "loading": "Loading your goals",
+  "empty": {
+    "heading": "No goals yet",
+    "body": "Set a savings goal with a target and deadline, then link the accounts or assets that count toward it."
+  }
+}

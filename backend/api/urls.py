@@ -24,6 +24,7 @@ from apps.notifications.views import (
     TestNotificationView,
 )
 from apps.notifications.viewsets import NotificationViewSet
+from apps.predictions.views import SpendForecastView
 from apps.recurring.upcoming import UpcomingView
 from apps.recurring.viewsets import OccurrenceViewSet, RecurringItemViewSet
 from apps.reporting.views import ExportView, NetWorthView, TrendView
@@ -104,4 +105,9 @@ urlpatterns = [
     # CSV export (EXPORT-01, D-08) — a synchronous owner-scoped ZIP-of-CSVs.
     # Literal path, before router.urls; adjacent to the other reporting paths.
     path("reporting/export/", ExportView.as_view(), name="reporting-export"),
+    # Predicted-vs-actual (PRED-02) — the /spend-forecast screen's read. Literal
+    # path, before router.urls by the file's ordering convention; the period is
+    # derived server-side (no untrusted param) and the snapshot is the locked
+    # source of truth (D-04).
+    path("predictions/current/", SpendForecastView.as_view(), name="spend-forecast"),
 ] + router.urls

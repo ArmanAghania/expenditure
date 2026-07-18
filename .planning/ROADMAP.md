@@ -317,7 +317,16 @@ Plans:
   1. User can view total net worth across all accounts and assets, converted to their default currency.
   2. User can view a historical net worth trend over time.
   3. User can export their accounts/transactions/cheques/assets data to CSV.
-**Plans**: TBD
+**Plans**: 8 plans across 4 waves
+Plans:
+- [ ] 10-01-PLAN.md — Assets valuation extraction (apps/assets/valuation.py, as-of aware) + AssetQuantitySnapshot log (D-04)
+- [ ] 10-02-PLAN.md — Cheque resolved_on transition-date log + backfill (D-04)
+- [ ] 10-03-PLAN.md — apps/reporting app + net_worth aggregator + NetWorthView (NETW-01)
+- [ ] 10-04-PLAN.md — Historical trend reconstruction + TrendView (NETW-02)
+- [ ] 10-05-PLAN.md — CSV/ZIP export + ExportView + two-user isolation suite (EXPORT-01)
+- [ ] 10-06-PLAN.md — Frontend foundation: @mui/x-charts, net-worth/trend/export hooks, networth i18n
+- [ ] 10-07-PLAN.md — Net Worth screen (hero total, composition, export button) + route + nav
+- [ ] 10-08-PLAN.md — Trend LineChart (@mui/x-charts) with honest accuracy boundary (NETW-02)
 **UI hint**: yes
 
 ### Phase 11: Goals & Spend Prediction

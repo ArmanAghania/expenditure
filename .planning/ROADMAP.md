@@ -305,7 +305,7 @@ Plans:
 - [x] 09-03-PLAN.md — three fragile-scraper adapters (gold ×10 / crypto ×1 / tse ×1 + browser UA + search) + factories; the D-12 landmine pinned both ways
 - [x] 09-04-PLAN.md — serializer KIND_SLUG value/staleness (tse ignore_age) + per-kind display metadata + local-only tse/resolve @action + isolation
 - [x] 09-05-PLAN.md — three independent per-source Celery refresh tasks + sync_tse_instruments + 4 STABLE beat entries + per-source isolation proof
-- [ ] 09-06-PLAN.md — AssetsPage: gold/crypto/tse badges + currency-style live-priced rows + plain-decimal quantity+unit (NOT formatMoney) + filter segments
+- [x] 09-06-PLAN.md — AssetsPage: gold/crypto/tse badges + currency-style live-priced rows + plain-decimal quantity+unit (NOT formatMoney) + filter segments
 - [ ] 09-07-PLAN.md — AddAssetDialog: grouped-Select kind toggle + gold/crypto/بورس branches + inline ticker-resolve affordance gating the primary
 - [ ] 09-08-PLAN.md — integration gate: full backend+frontend suites + live pricing queue + per-source live exercise + flip ASSET-01/03/04 Complete
 
@@ -359,7 +359,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 6. Cheques & Recurring Bills/Installments | 12/12 | Complete | 2026-07-17 |
 | 7. Document Attachments & Receipt Storage | 8/8 | Complete | 2026-07-17 |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
-| 9. Live Market Pricing — Gold, Crypto & TSE | 5/8 | In progress | - |
+| 9. Live Market Pricing — Gold, Crypto & TSE | 6/8 | In progress | - |
 | 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |
 | 11. Goals & Spend Prediction | 0/TBD | Not started | - |
 | 12. Gamification | 0/TBD | Not started | - |

@@ -1,0 +1,53 @@
+{
+  "nav": "Net worth",
+  "pageHeading": "Net worth",
+  "total": {
+    "label": "Total net worth",
+    "change": "{{amount}} ({{percent}}) this period"
+  },
+  "stale": {
+    "aggregateCaption": "Some values use last-known prices."
+  },
+  "trend": {
+    "heading": "Net worth over time",
+    "range": {
+      "1m": "1M",
+      "3m": "3M",
+      "6m": "6M",
+      "1y": "1Y",
+      "all": "All"
+    },
+    "boundary": "Exact from {{date}}",
+    "approxCaption": "Approximate before {{date}}",
+    "tooltipApprox": "Approximate",
+    "empty": "Not enough history yet to show a trend."
+  },
+  "breakdown": {
+    "heading": "Composition",
+    "assets": "Assets",
+    "liabilities": "Liabilities",
+    "accounts": "Accounts",
+    "currency": "Currency",
+    "gold": "Gold",
+    "crypto": "Crypto",
+    "tse": "Stocks",
+    "manual": "Manual assets",
+    "chequesReceivable": "Cheques to receive",
+    "chequesPayable": "Cheques to pay",
+    "installmentDebt": "Installment & loan debt",
+    "noneAssets": "No assets to show.",
+    "noneLiabilities": "No liabilities.",
+    "total": "Net worth {{amount}}"
+  },
+  "export": {
+    "button": "Export data",
+    "loading": "Preparing…",
+    "success": "Your data has been downloaded.",
+    "error": "Couldn't export your data. Please try again."
+  },
+  "loading": "Loading your net worth",
+  "empty": {
+    "heading": "No net worth to show yet",
+    "body": "Add an account or an asset to see your total net worth here."
+  }
+}

@@ -319,7 +319,7 @@ Plans:
   3. User can export their accounts/transactions/cheques/assets data to CSV.
 **Plans**: 8 plans across 4 waves
 Plans:
-- [ ] 10-01-PLAN.md — Assets valuation extraction (apps/assets/valuation.py, as-of aware) + AssetQuantitySnapshot log (D-04)
+- [x] 10-01-PLAN.md — Assets valuation extraction (apps/assets/valuation.py, as-of aware) + AssetQuantitySnapshot log (D-04)
 - [ ] 10-02-PLAN.md — Cheque resolved_on transition-date log + backfill (D-04)
 - [ ] 10-03-PLAN.md — apps/reporting app + net_worth aggregator + NetWorthView (NETW-01)
 - [ ] 10-04-PLAN.md — Historical trend reconstruction + TrendView (NETW-02)
@@ -369,7 +369,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 7. Document Attachments & Receipt Storage | 8/8 | Complete | 2026-07-17 |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
-| 10. Net Worth, Valuation & Data Export | 0/TBD | Not started | - |
+| 10. Net Worth, Valuation & Data Export | 1/8 | In progress | 10-01 |
 | 11. Goals & Spend Prediction | 0/TBD | Not started | - |
 | 12. Gamification | 0/TBD | Not started | - |
 

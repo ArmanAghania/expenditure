@@ -51,6 +51,10 @@ INSTALLED_APPS = [
     # "apps.assets.tasks.*" to the pricing queue (Phase 1 skeleton, wired in Phase 8).
     "apps.reporting",  # cross-cutting aggregation (net worth) + export; NO Celery
     # routes — export is synchronous (D-08), so no CELERY_TASK_ROUTES entry.
+    "apps.goals",  # Phase 11: savings goals (GOAL-*); request-path progress aggregation
+    # reusing the assets.valuation primitives — NO Celery routes (all read-path).
+    "apps.predictions",  # Phase 11: next-month spend prediction (PRED-*); the monthly
+    # snapshot beat below lands on the default `celery` queue (no CELERY_TASK_ROUTES entry).
 ]
 
 MIDDLEWARE = [
@@ -325,6 +329,19 @@ CELERY_BEAT_SCHEDULE = {
     "sync-tse-instruments": {
         "task": "apps.assets.tasks.sync_tse_instruments",
         "schedule": crontab(hour=6, minute=0),
+    },
+    # Phase 11 (11-01, D-04/Open Q2/Pitfall 8): build the immutable per-category
+    # PredictionSnapshot for the current period. Scheduled DAILY (NOT a Gregorian
+    # day-1 crontab) — the task derives the current *Jalali* month itself and
+    # get_or_creates, so the first write per Jalali period wins and later runs are
+    # idempotent no-ops (a Jalali month-start never lines up with a Gregorian day 1).
+    # The entry name below is STABLE — never rename it or DatabaseScheduler orphans
+    # the old PeriodicTask row (Pitfall 8). Default `celery` queue.
+    # The task module lands in a later plan; a beat entry naming an as-yet-
+    # unregistered task is a startup warning, never a settings-load error.
+    "build-prediction-snapshots": {
+        "task": "apps.predictions.tasks.build_prediction_snapshots",
+        "schedule": crontab(hour=2, minute=0),  # daily; task derives Jalali period + get_or_creates
     },
 }
 

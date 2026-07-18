@@ -6,6 +6,7 @@ import {
   useNetWorthQuery,
   useNetWorthTrendQuery,
   downloadExport,
+  filenameFromContentDisposition,
   type NetWorth,
   type NetWorthTrend,
 } from "./useNetWorth";
@@ -132,7 +133,11 @@ describe("useNetWorth", () => {
       const blob = new Blob(["zip-bytes"], { type: "application/zip" });
       // A hand-rolled Response mock: undici's Response(blob) tries to stream the
       // Blob (unsupported in jsdom), so expose ok + a blob() resolver directly.
-      const res = { ok: true, blob: () => Promise.resolve(blob) } as unknown as Response;
+      const res = {
+        ok: true,
+        blob: () => Promise.resolve(blob),
+        headers: new Headers(),
+      } as unknown as Response;
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(res);
 
       const createObjectURL = vi.fn((_blob: Blob) => "blob:mock-url");
@@ -161,6 +166,37 @@ describe("useNetWorth", () => {
       vi.unstubAllGlobals();
     });
 
+    it("adopts the server's dated Content-Disposition filename over the client fallback (IN-05)", async () => {
+      const blob = new Blob(["zip-bytes"], { type: "application/zip" });
+      const res = {
+        ok: true,
+        blob: () => Promise.resolve(blob),
+        headers: new Headers({
+          "Content-Disposition": 'attachment; filename="expenditure-export-2026-07-18.zip"',
+        }),
+      } as unknown as Response;
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(res);
+
+      vi.stubGlobal("URL", {
+        ...URL,
+        createObjectURL: vi.fn(() => "blob:mock-url"),
+        revokeObjectURL: vi.fn(),
+      });
+      const anchor = document.createElement("a");
+      anchor.click = vi.fn();
+      const createElement = vi
+        .spyOn(document, "createElement")
+        .mockReturnValueOnce(anchor);
+
+      await downloadExport();
+
+      // The saved name carries the server's date stamp, not the static fallback.
+      expect(anchor.download).toBe("expenditure-export-2026-07-18.zip");
+
+      createElement.mockRestore();
+      vi.unstubAllGlobals();
+    });
+
     it("throws on a non-ok export response (so the button can snackbar)", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
         new Response(null, { status: 500 }),
@@ -172,6 +208,19 @@ describe("useNetWorth", () => {
       expect(createObjectURL).not.toHaveBeenCalled();
 
       vi.unstubAllGlobals();
+    });
+  });
+
+  describe("filenameFromContentDisposition", () => {
+    it("parses a plain filename", () => {
+      expect(
+        filenameFromContentDisposition('attachment; filename="a-2026-07-18.zip"'),
+      ).toBe("a-2026-07-18.zip");
+    });
+
+    it("returns null for a missing or filename-less header", () => {
+      expect(filenameFromContentDisposition(null)).toBeNull();
+      expect(filenameFromContentDisposition("attachment")).toBeNull();
     });
   });
 });

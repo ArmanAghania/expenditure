@@ -89,13 +89,25 @@ export function useNetWorthTrendQuery(range: TrendRange) {
   });
 }
 
+// Parse the `filename` from a `Content-Disposition` header, or null when absent
+// or unparseable. Handles the plain `filename="..."` form the export view emits.
+export function filenameFromContentDisposition(
+  header: string | null,
+): string | null {
+  if (!header) return null;
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header);
+  return match ? decodeURIComponent(match[1].trim()) : null;
+}
+
 // The imperative CSV/ZIP export download (EXPORT-01, D-08). NOT a useQuery -- a
 // click triggers a one-off synchronous ZIP fetch, not a cached read. Fetches the
 // authenticated endpoint via apiFetch (Bearer + credentials), throws on !res.ok
 // so the Export button can surface the error snackbar, otherwise reads the Blob,
 // creates an object URL, triggers a browser download via a synthetic link click,
-// and revokes the URL. The download filename is a client fallback -- the server's
-// Content-Disposition (if any) takes precedence for the actual saved name.
+// and revokes the URL. IN-05: for an object-URL download the `download` attribute
+// wins over the response's Content-Disposition, so we explicitly ADOPT the server's
+// dated filename (parsed from Content-Disposition) and only fall back to the static
+// client name when the header is absent -- otherwise the saved file loses its date.
 export async function downloadExport(): Promise<void> {
   const res = await apiFetch("/api/reporting/export/");
   if (!res.ok) throw new Error("export failed");
@@ -103,7 +115,9 @@ export async function downloadExport(): Promise<void> {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "expenditure-export.zip";
+  a.download =
+    filenameFromContentDisposition(res.headers.get("Content-Disposition")) ??
+    "expenditure-export.zip";
   document.body.appendChild(a);
   a.click();
   a.remove();

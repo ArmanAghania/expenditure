@@ -48,10 +48,10 @@ from apps.assets.valuation import (
     PRICE_KINDS,
     money_str,
     pivot_irr_to,
-    rate_as_of,
     value_irr,
     value_source_triples,
 )
+from apps.assets.valuation import currency_to_irr as _to_irr
 from apps.cheques.models import Cheque
 from apps.recurring.models import Occurrence, RecurringItem
 
@@ -90,17 +90,6 @@ _LEG_KEYS = (
     "chequesPayable",
     "installmentDebt",
 )
-
-
-def _to_irr(amount, currency, as_of):
-    """Convert a `currency` figure to IRR at the rate AS OF `as_of` (latest when
-    as_of is None). IRR passes through ×1. Returns None when the rate is missing so
-    the caller can degrade the leg to a zero contribution while still flagging stale
-    (never raises, never blanks the whole total)."""
-    rate = rate_as_of(currency, FX_SLUG, as_of)
-    if rate is None:
-        return None
-    return amount * rate
 
 
 def _oldest_fetch(triples):

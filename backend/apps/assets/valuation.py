@@ -81,6 +81,17 @@ def rate_as_of(symbol, slug, as_of):
     return snap.rate if snap is not None else None
 
 
+def currency_to_irr(amount, currency, as_of=None):
+    """Convert a `currency` figure to IRR at the rate as of `as_of` (latest when
+    None). IRR passes through ×1. Returns None when the rate is missing so the
+    caller degrades the leg to a zero contribution while still flagging stale —
+    never raises, never blanks the whole total. Decimal-only (money never floats)."""
+    rate = rate_as_of(currency, FX_SLUG, as_of)
+    if rate is None:
+        return None
+    return amount * rate
+
+
 def quantity_as_of(asset, as_of):
     """The holding's absolute quantity as of `as_of` (D-04).
 

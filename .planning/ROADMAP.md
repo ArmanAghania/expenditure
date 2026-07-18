@@ -339,7 +339,15 @@ Plans:
   3. User can view progress toward a goal, derived automatically from linked account/asset balances.
   4. System predicts next month's spending per category, based on recent transaction history and known recurring items.
   5. User can view predicted vs. actual spend per category.
-**Plans**: TBD
+**Plans**: 8 plans (3 waves)
+- [ ] 11-01-PLAN.md — Backend foundation: promote currency_to_irr, register apps + prediction beat, multi-currency/stale fixtures
+- [ ] 11-02-PLAN.md — Goals backend: Goal model + owner-scoped M2M CRUD API (GOAL-01/02)
+- [ ] 11-03-PLAN.md — Goals backend: per-leg goal_progress aggregator + serializer field (GOAL-03)
+- [ ] 11-04-PLAN.md — Predictions backend: immutable PredictionSnapshot + rolling-average/recurring split (PRED-01)
+- [ ] 11-05-PLAN.md — Predictions backend: monthly beat + predicted-vs-actual endpoint (PRED-01/02)
+- [ ] 11-06-PLAN.md — Goals frontend: /goals list + card + add/edit dialog
+- [ ] 11-07-PLAN.md — Predictions frontend: /spend-forecast predicted-vs-actual (reused BarChart)
+- [ ] 11-08-PLAN.md — App wiring: i18n namespaces + routes + AppBar nav
 **UI hint**: yes
 
 ### Phase 12: Gamification

@@ -48,15 +48,17 @@ const ASSET_KEYS = [
 const LIABILITY_KEYS = ["chequesPayable", "installmentDebt"];
 
 // A zero contribution as a STRING (never numeric coercion): "0" / "0.00" / "-0" / "+0.0" all count.
-function isZeroAmount(amount: string): boolean {
-  return /^[+-]?0*(\.0*)?$/.test(amount.trim());
+// A NULL amount is NOT a zero -- it is an unconvertible-but-present value (the FX pivot is missing,
+// CR-01); the row is kept and rendered with a neutral em-dash, never dropped and never crashed on.
+function isZeroAmount(amount: string | null): boolean {
+  return amount != null && /^[+-]?0*(\.0*)?$/.test(amount.trim());
 }
 
 export type CompositionBreakdownProps = {
   breakdown: NetWorthBreakdownRow[];
   defaultCurrency: CurrencyCode;
-  /** Optional reconciling total echoed at the foot (non-blocking, UI-SPEC §2c). */
-  total?: string;
+  /** Optional reconciling total echoed at the foot (non-blocking, UI-SPEC §2c). May be null (CR-01). */
+  total?: string | null;
 };
 
 export function CompositionBreakdown({
@@ -81,10 +83,13 @@ export function CompositionBreakdown({
     const Glyph = GLYPHS[row.key];
     // Sign from the STRING. formatMoney renders the "-" on negatives; positive rows get a
     // display-layer leading "+" (like the Phase-8 gain delta). Color = Positive / Attention.
-    const isNegative = row.amount.trim().startsWith("-");
+    // A NULL amount (missing FX pivot, CR-01) is neither +/- : it renders as a neutral em-dash
+    // in text.secondary, never signed and never crashed on by a string method.
+    const isNegative = row.amount != null && row.amount.trim().startsWith("-");
     const money = formatMoney(row.amount, defaultCurrency, locale);
-    const signed = isNegative ? money : `+${money}`;
-    const color = isNegative ? "error.main" : "success.main";
+    const signed = row.amount == null ? money : isNegative ? money : `+${money}`;
+    const color =
+      row.amount == null ? "text.secondary" : isNegative ? "error.main" : "success.main";
     return (
       <Box
         key={row.key}

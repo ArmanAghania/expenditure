@@ -108,4 +108,29 @@ describe("NetWorthPage", () => {
     // The composition breakdown is composed in (a signed liability row).
     expect(screen.getByText(/cheques to pay/i)).toBeInTheDocument();
   });
+
+  it("renders (never crashes) when the total and every breakdown amount are NULL (missing FX pivot, CR-01)", () => {
+    // Backend legitimately emits JSON null for money when a non-IRR user has no
+    // freemarket_fx snapshot for their default_currency ("degrade to null, never
+    // crash"). The page must render a neutral em-dash placeholder end-to-end --
+    // never call a string method on null and white-screen the core net-worth page.
+    h.data = {
+      default_currency: "USD",
+      total: null,
+      is_stale: true,
+      last_successful_fetch_at: null,
+      breakdown: [
+        { key: "accounts", amount: null },
+        { key: "chequesPayable", amount: null },
+      ],
+    };
+    renderPage();
+
+    // No crash: the page mounted, the hero + breakdown headings are present, and
+    // the null money figures render as the neutral em-dash placeholder.
+    expect(screen.getByText(/total net worth/i)).toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    // A null-amount row is still shown (unconvertible-but-present), not dropped.
+    expect(screen.getByText(/accounts/i)).toBeInTheDocument();
+  });
 });

@@ -114,12 +114,23 @@ function roundUnsignedDecimal(
  * locale-numeral formatting API (see research/PITFALLS.md Pitfall 1 --
  * money never touches a float, including at display time). Thousands-
  * grouping is done via regex on the string's integer part only.
+ *
+ * `value` may be `null`/`undefined`/`""` when the backend could not pivot the
+ * figure to the display currency (a non-IRR user with no FX snapshot -- the
+ * "degrade to null, never crash" contract, CR-01). In that case a neutral
+ * em-dash placeholder is returned so NO caller can crash on a null money value.
  */
+const NO_VALUE_PLACEHOLDER = "—";
+
 export function formatMoney(
-  value: string,
+  value: string | null | undefined,
   currency: CurrencyCode,
   locale: SupportedLocale,
 ): string {
+  if (value == null || value === "") {
+    return NO_VALUE_PLACEHOLDER;
+  }
+
   const decimalPlaces = CURRENCY_DECIMAL_PLACES[currency];
 
   let sign = "";

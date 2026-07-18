@@ -17,8 +17,11 @@ import { Trend } from "./Trend";
 // NEVER blanks the total (D-09). A total of exactly 0 with real underlying data is NOT empty.
 
 // A zero contribution as a STRING (never numeric coercion) -- mirrors CompositionBreakdown.
-function isZeroAmount(amount: string): boolean {
-  return /^[+-]?0*(\.0*)?$/.test(amount.trim());
+// A NULL amount is NOT a zero: it is an unconvertible-but-present value (the FX pivot is
+// missing, CR-01), so it counts as real data (the hero still renders, showing an em-dash),
+// never a crash and never mistaken for "nothing to aggregate".
+function isZeroAmount(amount: string | null): boolean {
+  return amount != null && /^[+-]?0*(\.0*)?$/.test(amount.trim());
 }
 
 export function NetWorthPage() {

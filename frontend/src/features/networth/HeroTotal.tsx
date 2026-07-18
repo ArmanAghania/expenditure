@@ -16,8 +16,12 @@ import { StalePriceBadge } from "../assets/StalePriceBadge";
 // The total figure is <bdi>-wrapped so the numeral run (incl. its "-") never reorders in RTL.
 
 export type HeroTotalProps = {
-  /** Signed decimal STRING net-worth total in default_currency -- never parsed to Number. */
-  total: string;
+  /**
+   * Signed decimal STRING net-worth total in default_currency -- never parsed to
+   * Number. NULL when the FX pivot to default_currency is unavailable (CR-01):
+   * the figure renders as a neutral em-dash placeholder, never blanked into a crash.
+   */
+  total: string | null;
   /** Aggregate any-component-stale flag driving the reused StalePriceBadge. */
   isStale: boolean;
   /** Oldest stale source's ISO timestamp (feeds the badge), or null. */
@@ -36,8 +40,9 @@ export function HeroTotal({
   const { locale } = useLocale();
 
   // Sign from the STRING, not numeric coercion -- a large IRR figure must never round-trip a float
-  // (T-10-precision-fe). formatMoney already renders the leading "-" on a negative string.
-  const isNegative = total.trim().startsWith("-");
+  // (T-10-precision-fe). formatMoney already renders the leading "-" on a negative string, and
+  // renders a neutral em-dash for a null total (CR-01) -- so a null is never negative-colored.
+  const isNegative = total != null && total.trim().startsWith("-");
   const color = isNegative ? "error.main" : "text.primary";
 
   return (

@@ -13,7 +13,12 @@ import { apiFetch } from "./client";
 // signed decimal string (+assets / -liabilities).
 export type NetWorthBreakdownRow = {
   key: string;
-  amount: string; // signed Decimal as a STRING -- never parse to Number
+  // Signed Decimal as a STRING -- never parse to Number. NULL when the FX pivot
+  // to default_currency is unavailable (a non-IRR user with no freemarket_fx
+  // snapshot): the backend degrades money to JSON `null` rather than crashing
+  // (CR-01), so every consumer must render it null-safely (an em-dash), never
+  // call a string method on it.
+  amount: string | null;
 };
 
 // GET /api/reporting/net-worth/ -- the current aggregate. `total` is the signed
@@ -22,7 +27,10 @@ export type NetWorthBreakdownRow = {
 // is the OLDEST stale source's ISO timestamp (feeds the reused StalePriceBadge).
 export type NetWorth = {
   default_currency: string;
-  total: string; // signed Decimal as a STRING -- never parse to Number
+  // Signed Decimal as a STRING -- never parse to Number. NULL when the pivot to
+  // default_currency is unavailable (CR-01): the hero renders a neutral em-dash
+  // placeholder, never blanked-into-a-crash.
+  total: string | null;
   is_stale: boolean;
   last_successful_fetch_at: string | null; // ISO | null
   breakdown: NetWorthBreakdownRow[];
@@ -33,7 +41,10 @@ export type NetWorth = {
 // `approximate` drives the dashed/reduced-opacity pre-boundary segment (D-05).
 export type TrendPoint = {
   date: string; // "YYYY-MM-DD" (Gregorian on the wire)
-  value: string; // signed Decimal as a STRING -- never parse to Number
+  // Signed Decimal as a STRING -- never parse to Number. NULL when the as-of
+  // pivot rate is missing at that date: the chart renders it as a GAP, never a
+  // false crash-to-zero dip (WR-01).
+  value: string | null;
   approximate: boolean;
 };
 

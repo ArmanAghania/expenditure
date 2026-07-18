@@ -88,8 +88,11 @@ describe("AppBar", () => {
     // Phase 6 (06-12) adds Dashboard (the authenticated landing surface) first,
     // and Cheques + Recurring immediately after Transactions, per UI-SPEC §1.
     // Phase 8 (08-08) adds Assets immediately after Accounts, per 08-UI-SPEC §1.
+    // Phase 10 (10-07) adds Net worth immediately after Dashboard -- the core-payoff
+    // overview at the top of the financial screens, per 10-UI-SPEC §1.
     expect(items).toEqual([
       "Dashboard",
+      "Net worth",
       "Transactions",
       "Cheques",
       "Recurring",

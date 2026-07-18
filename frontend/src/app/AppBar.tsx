@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AppBar as MuiAppBar, Toolbar, Typography, IconButton, Menu, MenuItem, Divider, Box } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import SavingsIcon from "@mui/icons-material/Savings";
+import AccountBalanceWallet from "@mui/icons-material/AccountBalanceWallet";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useAuthStore } from "../auth/authStore";
@@ -43,6 +44,12 @@ export function AppBar() {
               <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)}>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/"); }}>
                   {t("dashboardMenuItem")}
+                </MenuItem>
+                {/* Net worth sits immediately after Dashboard -- the core-payoff overview at the
+                    top of the financial screens (UI-SPEC §1). */}
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/net-worth"); }}>
+                  <AccountBalanceWallet fontSize="small" sx={{ mr: 1 }} />
+                  {t("networth:nav")}
                 </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/transactions"); }}>
                   {t("transactionsMenuItem")}

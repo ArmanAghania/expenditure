@@ -373,7 +373,11 @@ def reconstruct_trend(user, range="all"):
     for asset in Asset.objects.for_user(user):
         if asset.kind in PRICE_KINDS:
             qsnaps = list(
-                AssetQuantitySnapshot.objects.filter(asset=asset)
+                # IN-02: explicitly .for_user()-scoped (defense-in-depth) rather
+                # than relying only on the already-owned `asset` FK, matching the
+                # module's every-leg owner-scoping mandate (Pitfall 7).
+                AssetQuantitySnapshot.objects.for_user(user)
+                .filter(asset=asset)
                 .order_by("as_of_date", "id")
                 .values_list("as_of_date", "quantity")
             )
@@ -388,6 +392,10 @@ def reconstruct_trend(user, range="all"):
             price_walk = _Walk([(fa.date(), r) for fa, r in prows], fallback=None)
             price_walks.append((qty_walk, price_walk))
         else:
+            # IN-02: `asset.valuations` is owner-scoped THROUGH the already-
+            # .for_user()-scoped `asset` (this loop iterates Asset.objects.for_user).
+            # A reverse-FK manager has no .for_user(), so the FK transitivity is the
+            # scoping guarantee here -- do not obtain `asset` any other way.
             snaps = list(
                 asset.valuations.order_by("as_of_date", "id").values_list(
                     "as_of_date", "value", "currency"

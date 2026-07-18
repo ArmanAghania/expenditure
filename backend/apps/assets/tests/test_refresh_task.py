@@ -22,12 +22,13 @@ from django.utils import timezone
 
 from apps.assets import catalog, tasks as tasks_module
 from apps.assets.adapters import RateResult
-from apps.assets.models import Asset, FxRateSnapshot, PriceSource
+from apps.assets.models import Asset, FxRateSnapshot, PriceSource, TseInstrument
 from apps.assets.tasks import (
     refresh_crypto_rates,
     refresh_fx_rates,
     refresh_gold_rates,
     refresh_tse_rates,
+    sync_tse_instruments,
 )
 
 pytestmark = pytest.mark.django_db
@@ -350,3 +351,62 @@ def test_tse_refresh_degrades_over_holding_symbols(alice, monkeypatch):
     src = PriceSource.objects.get(slug="tse", symbol="35425587644337450")
     assert src.last_attempt_ok is False  # degraded to stale
     assert src.last_price == Decimal("8000")  # last-known preserved (ASSET-06)
+
+
+# ---------------------------------------------------------------------------
+# sync_tse_instruments (09-05 Task 2): the daily local-index sync. It does NOT
+# call catalog.upsert_rate — it update_or_create's TseInstrument rows the
+# request-path resolve @action (09-04) queries (D-11). Degrade-not-crash.
+# ---------------------------------------------------------------------------
+
+_SEARCH_ITEMS = [
+    {"ins_code": "35425587644337450", "ticker": "فولاد", "name": "فولاد مبارکه اصفهان"},
+    {"ins_code": "65883838195688438", "ticker": "خودرو", "name": "ایران خودرو"},
+]
+
+
+def test_sync_tse_instruments_idempotent(monkeypatch):
+    _patch_tse(monkeypatch, _StubTseAdapter(search_items=_SEARCH_ITEMS))
+
+    sync_tse_instruments()
+    sync_tse_instruments()  # a second run over the same list must not duplicate.
+
+    # One row per ins_code regardless of how many seed queries returned it.
+    assert TseInstrument.objects.filter(ins_code="35425587644337450").count() == 1
+    assert TseInstrument.objects.filter(ins_code="65883838195688438").count() == 1
+    row = TseInstrument.objects.get(ins_code="35425587644337450")
+    assert row.ticker_l18 == "فولاد"
+
+
+def test_sync_tse_instruments_updates_changed_name(monkeypatch):
+    _patch_tse(monkeypatch, _StubTseAdapter(search_items=_SEARCH_ITEMS))
+    sync_tse_instruments()
+    # The company name changed upstream — update_or_create updates in place, no dup.
+    changed = [{"ins_code": "35425587644337450", "ticker": "فولاد", "name": "فولاد مبارکه (جدید)"}]
+    _patch_tse(monkeypatch, _StubTseAdapter(search_items=changed))
+    sync_tse_instruments()
+
+    row = TseInstrument.objects.get(ins_code="35425587644337450")
+    assert row.name_l30 == "فولاد مبارکه (جدید)"
+
+
+def test_sync_tse_does_not_call_upsert_rate(monkeypatch):
+    # The sync feeds the local index ONLY — it must never write the price catalog.
+    _patch_tse(monkeypatch, _StubTseAdapter(search_items=_SEARCH_ITEMS))
+
+    sync_tse_instruments()
+
+    assert PriceSource.objects.filter(slug="tse").count() == 0
+    assert FxRateSnapshot.objects.filter(source__slug="tse").count() == 0
+
+
+def test_sync_tse_degrades_not_crash(tse_instrument, monkeypatch):
+    # search() failing must NOT crash the worker and must leave the existing index intact
+    # (the resolve endpoint stays serviceable). self.retry re-raises under a direct call.
+    _patch_tse(monkeypatch, _StubTseAdapter(search_exc=httpx.ConnectError("tse 403")))
+
+    with pytest.raises(httpx.ConnectError):
+        sync_tse_instruments()
+
+    # The pre-existing index row is untouched.
+    assert TseInstrument.objects.filter(ins_code="35425587644337450").exists()

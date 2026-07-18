@@ -13,6 +13,8 @@ import { ChequesPage } from "../features/cheques/ChequesPage";
 import { RecurringPage } from "../features/recurring/RecurringPage";
 import { AssetsPage } from "../features/assets/AssetsPage";
 import { NetWorthPage } from "../features/networth/NetWorthPage";
+import { GoalsPage } from "../features/goals/GoalsPage";
+import { SpendForecastPage } from "../features/predictions/SpendForecastPage";
 import { AppBar } from "./AppBar";
 
 export function AppRouter() {
@@ -50,6 +52,14 @@ export function AppRouter() {
         <Route
           path="/net-worth"
           element={<ProtectedRoute><NetWorthPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/goals"
+          element={<ProtectedRoute><GoalsPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/spend-forecast"
+          element={<ProtectedRoute><SpendForecastPage /></ProtectedRoute>}
         />
         <Route
           path="/categories"

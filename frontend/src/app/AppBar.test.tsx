@@ -90,9 +90,13 @@ describe("AppBar", () => {
     // Phase 8 (08-08) adds Assets immediately after Accounts, per 08-UI-SPEC §1.
     // Phase 10 (10-07) adds Net worth immediately after Dashboard -- the core-payoff
     // overview at the top of the financial screens, per 10-UI-SPEC §1.
+    // Phase 11 (11-08) adds Goals then Spend forecast immediately after Net worth --
+    // the forward-looking financial screens, per 11-UI-SPEC §1.
     expect(items).toEqual([
       "Dashboard",
       "Net worth",
+      "Goals",
+      "Spend forecast",
       "Transactions",
       "Cheques",
       "Recurring",

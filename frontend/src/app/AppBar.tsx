@@ -3,6 +3,8 @@ import { AppBar as MuiAppBar, Toolbar, Typography, IconButton, Menu, MenuItem, D
 import MenuIcon from "@mui/icons-material/Menu";
 import SavingsIcon from "@mui/icons-material/Savings";
 import AccountBalanceWallet from "@mui/icons-material/AccountBalanceWallet";
+import TrackChanges from "@mui/icons-material/TrackChanges";
+import Insights from "@mui/icons-material/Insights";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useAuthStore } from "../auth/authStore";
@@ -50,6 +52,16 @@ export function AppBar() {
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/net-worth"); }}>
                   <AccountBalanceWallet fontSize="small" sx={{ mr: 1 }} />
                   {t("networth:nav")}
+                </MenuItem>
+                {/* Goals then Spend forecast sit immediately after Net worth -- the
+                    forward-looking financial screens, per 11-UI-SPEC §1. */}
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/goals"); }}>
+                  <TrackChanges fontSize="small" sx={{ mr: 1 }} />
+                  {t("goals:nav")}
+                </MenuItem>
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/spend-forecast"); }}>
+                  <Insights fontSize="small" sx={{ mr: 1 }} />
+                  {t("predictions:nav")}
                 </MenuItem>
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/transactions"); }}>
                   {t("transactionsMenuItem")}

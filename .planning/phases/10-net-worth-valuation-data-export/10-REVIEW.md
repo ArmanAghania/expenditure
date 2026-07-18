@@ -32,7 +32,19 @@ findings:
   warning: 4
   info: 5
   total: 10
-status: issues_found
+status: fixed
+fixed_at: 2026-07-18
+resolution:
+  CR-01: fixed (97e484b)
+  WR-01: fixed (4af12d4)
+  WR-02: fixed (d809329)
+  WR-03: fixed (d5c77ba)
+  WR-04: fixed (8ed56e8)
+  IN-01: fixed (1a1ec30)
+  IN-02: fixed (3d44372)
+  IN-03: fixed (713901f)
+  IN-04: fixed (ee14c2c)
+  IN-05: fixed (a470ca4)
 ---
 
 # Phase 10: Code Review Report
@@ -73,6 +85,7 @@ transactions) that make the trend disagree with the hero total.
 
 ### CR-01: Backend emits `null` money; frontend crashes on it (breaks the never-blank degrade contract)
 
+**Status:** FIXED (97e484b) — wire types are now `string | null`; `formatMoney` guards null/empty and returns a neutral em-dash; `HeroTotal`, both `isZeroAmount` helpers, and `CompositionBreakdown.renderRow` are null-safe. Locked by a NetWorthPage test rendering a null total + null breakdown amount.
 **File:** `frontend/src/features/networth/HeroTotal.tsx:40,52`, `frontend/src/features/networth/NetWorthPage.tsx:20-22,48`, `frontend/src/features/networth/CompositionBreakdown.tsx:51-52,84-85`, `frontend/src/lib/api/useNetWorth.ts:24-28`
 **Issue:** `services.net_worth` renders `total` and every breakdown `amount` through
 `money_str(pivot_irr_to(..., default_currency, as_of))`. When the requesting user's
@@ -109,6 +122,7 @@ Guard `formatMoney` against a `null`/empty input as well so no caller can crash 
 
 ### WR-01: Trend plots missing/`null` points as a real `0`, showing a false crash-to-zero dip
 
+**Status:** FIXED (4af12d4) — a `num()` helper maps null/empty values to a null data point (a gap, `connectNulls` already false), and the tooltip returns a `trend.noData` label instead of calling `formatMoney` on null. Locked by a Trend test asserting no `0` tick appears for a null-valued point.
 **File:** `frontend/src/features/networth/Trend.tsx:69-72,83-84`
 **Issue:** A trend point's `value` is `null` whenever the as-of pivot rate is missing
 at that date (`money_str(total_default)` with `total_default = None`; services.py:503).
@@ -128,6 +142,7 @@ const exactData = points.map((p) => (p.approximate ? null : num(p.value)));
 
 ### WR-02: Legacy resolved cheques (`resolved_on IS NULL`) counted as perpetually pending in the trend
 
+**Status:** FIXED (d809329) — `reconstruct_trend` now includes `status` in the cheque `.values()` and reverses any terminal (non-pending) cheque with a null `resolved_on` at its `created_at` date (net-zero, flagged approximate in the pre-boundary region). Locked by a test with a pre-existing bounced cheque (resolved_on null) asserting the trend's today-point cheque leg equals `net_worth(as_of=None)`.
 **File:** `backend/apps/reporting/services.py:323-330`, `backend/apps/cheques/migrations/0002_cheque_resolved_on.py:20-27`
 **Issue:** `reconstruct_trend` builds cheque interval events purely from
 `resolved_on`: `+amount` at `created_at` and a reversing `-amount` **only if
@@ -151,6 +166,7 @@ as pre-boundary/approximate.
 
 ### WR-03: `net_worth(as_of=None)` includes future-dated transactions; the trend's today-point excludes them → hero ≠ trend last point
 
+**Status:** FIXED (d5c77ba) — `net_worth` computes a Tehran-anchored `cutoff` (`as_of` for a past point, today for the current total) and clamps both the transaction leg and the installment paid-leg to `date__lte=cutoff`, matching the trend's date-bounded walk. Locked by a test with a future-dated transaction asserting hero == trend last point.
 **File:** `backend/apps/reporting/services.py:143-145,455-459`
 **Issue:** For the current total, `net_worth` applies a date filter to transactions
 **only when `as_of is not None`** (services.py:144). So `net_worth(as_of=None)` sums
@@ -173,6 +189,7 @@ possible there).
 
 ### WR-04: CSV formula/injection in the export (unsanitized leading `= + - @`)
 
+**Status:** FIXED (8ed56e8) — a `_csv_safe` helper prefixes a `'` on cells whose first char is `= + - @` / tab / CR, applied to every free-text column (account/asset name, symbol, counterparty, note, bank_name, cheque_number). Raw-Decimal money columns are left untouched so they round-trip. Locked by a malicious-account-name test and a negative-money round-trip test.
 **File:** `backend/apps/reporting/export.py:91-99,110-118,128-137,144-156`
 **Issue:** `_csv_bytes` writes user-controlled free-text fields (`account.name`,
 `counterparty`, `note`, `cheque_number`, `bank_name`, `asset.name`, `symbol`)
@@ -195,6 +212,7 @@ handle the leading `-` on negatives explicitly).
 
 ### IN-01: Unused imports in reporting services
 
+**Status:** FIXED (1a1ec30) — dropped `quantity_as_of` from the name import and reduced line 43 to `from apps.assets import catalog`.
 **File:** `backend/apps/reporting/services.py:43,45-55`
 **Issue:** `quantity_as_of` (imported line 51) is never used — `reconstruct_trend`
 builds its own quantity `_Walk` from `AssetQuantitySnapshot`. The bare module import
@@ -205,6 +223,7 @@ only `catalog` is referenced.
 
 ### IN-02: Trend/reporting sub-queries skip `.for_user` (safe via asset FK, but inconsistent with the every-leg mandate)
 
+**Status:** FIXED (3d44372) — added `.for_user(user)` to the `AssetQuantitySnapshot` sub-query (defense-in-depth) and documented the FK-scoping guarantee on the `asset.valuations` reverse-manager read (a reverse manager has no `.for_user()`).
 **File:** `backend/apps/reporting/services.py:358-361,373-377`
 **Issue:** `AssetQuantitySnapshot.objects.filter(asset=asset)` and
 `asset.valuations.order_by(...)` are scoped only through the already-owner-scoped
@@ -218,6 +237,7 @@ explicitly noting the FK-scoping guarantee.
 
 ### IN-03: `resolved_on` set from UTC `date.today()` while the trend anchors "today" in Tehran
 
+**Status:** FIXED (713901f) — `bounce`/`cancel` now stamp `resolved_on` via a Tehran-anchored `_tehran_today()` (`timezone.now().astimezone(TEHRAN).date()`), matching the trend's day axis. The `cash` service already used the exact confirmed ledger date. Tests updated to the same convention.
 **File:** `backend/apps/cheques/viewsets.py:98,114`, `backend/apps/cheques/services.py:48`
 **Issue:** `bounce`/`cancel` record `resolved_on = date.today()`, which under
 `TIME_ZONE="UTC"` is the UTC calendar date, whereas `reconstruct_trend` anchors
@@ -230,6 +250,7 @@ zone) everywhere a resolution/quantity-snapshot date is stamped.
 
 ### IN-04: `all` range point count is unbounded by a single crafted far-past date
 
+**Status:** FIXED (ee14c2c) — the `all` window start is floored to `today - relativedelta(years=10)`, bounding the weekly axis. Locked by a test with a year-1000 transaction asserting the series stays bounded.
 **File:** `backend/apps/reporting/services.py:418-443`
 **Issue:** The `range` whitelist bounds the fixed windows, but `all` sets `start` to
 the earliest owned data point. A single self-created transaction/cheque dated far in
@@ -241,6 +262,7 @@ or cap the total axis length, returning the capped series.
 
 ### IN-05: Export download uses a hardcoded client filename that overrides the server's dated name
 
+**Status:** FIXED (a470ca4) — `downloadExport` now parses the `Content-Disposition` filename (new `filenameFromContentDisposition` helper) and adopts the server's dated name, falling back to the static client name only when the header is absent; the misleading comment is corrected. Locked by a dated-header test + parser edge-case tests.
 **File:** `frontend/src/lib/api/useNetWorth.ts:88-99`
 **Issue:** `downloadExport` sets `a.download = "expenditure-export.zip"`. For an
 object-URL (`URL.createObjectURL(blob)`) download, the `download` attribute wins and

@@ -40,7 +40,7 @@ from django.db.models import Min, Q, Sum
 from django.utils import timezone
 
 from apps.accounting.models import Account, Transaction
-from apps.assets import catalog, valuation
+from apps.assets import catalog
 from apps.assets.models import Asset, AssetQuantitySnapshot, FxRateSnapshot, PriceSource
 from apps.assets.valuation import (
     FX_SLUG,
@@ -48,7 +48,6 @@ from apps.assets.valuation import (
     PRICE_KINDS,
     money_str,
     pivot_irr_to,
-    quantity_as_of,
     rate_as_of,
     value_irr,
     value_source_triples,

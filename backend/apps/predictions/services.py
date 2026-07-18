@@ -41,9 +41,11 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.accounting.models import Transaction
-from apps.assets.valuation import currency_to_irr, pivot_irr_to
+from apps.assets.valuation import currency_to_irr, money_str, pivot_irr_to
 from apps.recurring.cadence import next_jalali_month
 from apps.recurring.models import Occurrence
+
+from .models import PredictionSnapshot
 
 TEHRAN = ZoneInfo("Asia/Tehran")
 ZERO = Decimal("0")
@@ -183,3 +185,90 @@ def predict_category(user, category, default_currency, months=3, today=None):
     return rolling_average(
         user, category, default_currency, months=months, today=today
     ) + recurring_next_month(user, category, default_currency, today=today)
+
+
+def _jalali_period(greg):
+    """The Jalali "YYYY-MM" bucket string for a Gregorian date — the exact dedupe
+    key the PredictionSnapshot rows are stored under (mirrors the beat + the
+    recurring Occurrence.period convention)."""
+    return jdatetime.date.fromgregorian(date=greg).strftime("%Y-%m")
+
+
+def _default_currency(user):
+    """The owner's display/pivot currency, or IRR when no settings row exists
+    (mirrors apps/reporting/services.net_worth's resolution)."""
+    return getattr(getattr(user, "settings", None), "default_currency", "IRR")
+
+
+def current_month_actual(user, category, month_start, today, default_currency):
+    """Live expense-so-far for one category in the CURRENT Jalali month, pivoted to
+    `default_currency` (PRED-02's live half, reusing the Phase-4 per-category Sum).
+
+    Bounded to ``[month_start, today]`` — the current partial Jalali month up to the
+    reference day. Expense-only, owner-scoped (`.for_user` — scoping is never
+    automatic outside an OwnedModelViewSet, Pitfall 7 / T-11-tenant). Each
+    per-`account__currency` leg is negated (signed storage → positive magnitude) and
+    converted to `default_currency` BEFORE summing — raw per-currency amounts are
+    never blended (Pitfall 3). The explicit `.order_by()` after `.annotate()` keeps
+    `Meta.ordering` out of the GROUP BY (Pitfall 1). Returns a Decimal magnitude."""
+    legs = (
+        Transaction.objects.for_user(user)
+        .filter(
+            kind="expense",
+            category=category,
+            date__gte=month_start,
+            date__lte=today,
+        )
+        .values("account__currency")
+        .annotate(total=Sum("amount"))
+        .order_by("account__currency")  # explicit — Pitfall 1
+    )
+    magnitude_legs = [
+        {"currency": leg["account__currency"], "total": -leg["total"]}
+        for leg in legs
+        if leg["total"] is not None
+    ]
+    return _pivot_sum(magnitude_legs, "total", "currency", default_currency)
+
+
+def predicted_vs_actual(user):
+    """PRED-02: per-category ``{predicted, actual, delta}`` for the CURRENT Jalali
+    period, comparing the LOCKED PredictionSnapshot (the source of truth — D-04, an
+    on-demand recompute is NOT) against the live current-month actual.
+
+    The period is derived server-side from an Asia/Tehran `today` — NEVER an
+    untrusted query param (V5 / T-11-param). Snapshots + actuals are owner-scoped via
+    `.for_user(user)` (T-11-tenant). ``delta = actual − locked predicted`` (over-budget
+    is positive). Money leaves as wire-ready plain strings via `money_str`. When no
+    snapshot exists for the period yet (before the first monthly beat), returns an
+    explicit empty list — NEVER raises/500 (T-11-500)."""
+    default_currency = _default_currency(user)
+    today = _today()
+    cur_y, cur_m = _jalali_ym(today)
+    period = _jalali_period(today)
+    month_start = _jalali_month_start(cur_y, cur_m)
+
+    snapshots = (
+        PredictionSnapshot.objects.for_user(user)
+        .filter(period=period)
+        .select_related("category")
+        .order_by("category__name", "category_id")  # explicit, stable wire order
+    )
+
+    rows = []
+    for snap in snapshots:
+        predicted = snap.predicted_amount
+        actual = current_month_actual(
+            user, snap.category, month_start, today, default_currency
+        )
+        delta = actual - predicted
+        rows.append(
+            {
+                "category": snap.category_id,
+                "category_name": snap.category.name,
+                "predicted": money_str(predicted),
+                "actual": money_str(actual),
+                "delta": money_str(delta),
+            }
+        )
+    return rows  # explicit empty list when no snapshot exists (never raises)

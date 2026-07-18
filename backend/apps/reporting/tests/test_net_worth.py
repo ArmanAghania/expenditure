@@ -31,6 +31,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from apps.accounting.models import Account, Category, IncomeSource, Transaction
@@ -232,7 +233,10 @@ class TestFullFormula:
 class TestMultiCurrencyPivot:
     def test_multicurrency_pivot(self, alice):
         # default_currency USD; per-currency legs convert via the catalog (Decimal-only).
-        UserSettings.objects.create(user=alice, default_currency="USD")
+        UserSettings.objects.update_or_create(
+            user=alice, defaults={"default_currency": "USD"}
+        )
+        alice = get_user_model().objects.get(pk=alice.pk)  # fresh reverse-relation read
         _seed_rate("freemarket_fx", "USD", USD_RATE)
         a_irr = _account(alice, "IRR", "1000000")
         a_usd = _account(alice, "USD", "2")

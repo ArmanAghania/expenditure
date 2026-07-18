@@ -46,13 +46,31 @@ from apps.assets.adapters import (
     tse_adapter,
 )
 from apps.assets.instruments import crypto_symbols, gold_symbols
-from apps.assets.models import Asset
+from apps.assets.models import Asset, TseInstrument
 
 logger = logging.getLogger(__name__)
 
 # The symbols the free-market source publishes; used to mark a source-level failed
 # attempt across both health rows when a fetch degrades.
 _FX_SYMBOLS = ("USD", "EUR")
+
+# Curated seed of popular بورس ticker queries the daily sync resolves into the local
+# TseInstrument index so the request-path resolve @action (09-04) can answer WITHOUT ever
+# hitting TSETMC (D-11). TSETMC exposes only per-query search (no bulk instrument list),
+# so the daily sync iterates this curated seed; extending coverage is a constant-only
+# change here, never a migration. update_or_create keeps re-syncs idempotent per insCode.
+_TSE_SYNC_SEED = (
+    "فولاد",
+    "خودرو",
+    "شپنا",
+    "فملی",
+    "وبملت",
+    "وتجارت",
+    "شستا",
+    "کگل",
+    "خساپا",
+    "شبندر",
+)
 
 
 def _round_to_interval(when):
@@ -98,6 +116,53 @@ def refresh_fx_rates(self):
             ok=True,
         )
     return f"refreshed:{len(results)}"
+
+
+def _tse_sync_queries():
+    """The queries the daily sync resolves into the local index: the distinct tickers of
+    what users already HOLD (kind="tse", so a held instrument is always resolvable) unioned
+    with the curated ``_TSE_SYNC_SEED`` of popular بورس tickers. Deduplicated, order-stable.
+    """
+    held = (
+        Asset.objects.filter(kind="tse")
+        .exclude(symbol="")
+        .values_list("symbol", flat=True)
+        .distinct()
+    )
+    queries: list[str] = []
+    for q in (*_TSE_SYNC_SEED, *held):
+        if q not in queries:
+            queries.append(q)
+    return queries
+
+
+@shared_task(bind=True, max_retries=3, retry_backoff=True, retry_jitter=True)
+def sync_tse_instruments(self):
+    """Daily: populate the local ``TseInstrument`` index the request-path resolve @action
+    (09-04) queries — the ONLY place TSETMC's instrument list is fetched (D-11 / Pitfall 4).
+
+    Idempotent: ``update_or_create`` keyed on ``ins_code`` so a re-sync updates a changed
+    company name in place and never duplicates. It does NOT call ``catalog.upsert_rate`` —
+    this is instrument metadata, not a price. On a search failure it logs slug+type only and
+    degrades-not-crash (the existing index stays serviceable for resolve) then retries.
+    """
+    adapter = tse_adapter()
+    seen = 0
+    try:
+        for query in _tse_sync_queries():
+            for item in adapter.search(query):
+                TseInstrument.objects.update_or_create(
+                    ins_code=item["ins_code"],
+                    defaults={
+                        "ticker_l18": item["ticker"],
+                        "name_l30": item["name"],
+                    },
+                )
+                seen += 1
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("sync_tse_instruments degraded: %s", type(exc).__name__)
+        raise self.retry(exc=exc)
+    return f"synced:{seen}"
 
 
 @shared_task(bind=True, max_retries=5, retry_backoff=True, retry_jitter=True)

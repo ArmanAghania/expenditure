@@ -72,8 +72,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Net Worth & Valuation
 
-- [ ] **NETW-01**: User can view total net worth across all accounts and assets, converted to their default currency
-- [ ] **NETW-02**: User can view a historical net worth trend over time
+- [x] **NETW-01**: User can view total net worth across all accounts and assets, converted to their default currency
+- [x] **NETW-02**: User can view a historical net worth trend over time
 
 ### Goals
 
@@ -100,7 +100,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Data Export
 
-- [ ] **EXPORT-01**: User can export their accounts/transactions/cheques/assets data to CSV
+- [x] **EXPORT-01**: User can export their accounts/transactions/cheques/assets data to CSV
 
 ### Infrastructure
 
@@ -181,9 +181,9 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | ASSET-01 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Complete (Plan 09-08) |
 | ASSET-03 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Complete (Plan 09-08) |
 | ASSET-04 | Phase 9: Live Market Pricing — Gold, Crypto & TSE | Complete (Plan 09-08) |
-| NETW-01 | Phase 10: Net Worth, Valuation & Data Export | Pending |
-| NETW-02 | Phase 10: Net Worth, Valuation & Data Export | Pending |
-| EXPORT-01 | Phase 10: Net Worth, Valuation & Data Export | Pending |
+| NETW-01 | Phase 10: Net Worth, Valuation & Data Export | Complete (Plan 10-03/10-07) |
+| NETW-02 | Phase 10: Net Worth, Valuation & Data Export | Complete (Plan 10-04/10-07) |
+| EXPORT-01 | Phase 10: Net Worth, Valuation & Data Export | Complete (Plan 10-05/10-07) |
 | GOAL-01 | Phase 11: Goals & Spend Prediction | Pending |
 | GOAL-02 | Phase 11: Goals & Spend Prediction | Pending |
 | GOAL-03 | Phase 11: Goals & Spend Prediction | Pending |

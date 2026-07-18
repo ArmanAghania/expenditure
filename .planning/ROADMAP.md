@@ -21,7 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7: Document Attachments & Receipt Storage** - Users attach receipt/document images to transactions and cheques, stored in self-hosted object storage
 - [x] **Phase 8: Asset Foundation — Manual Valuation & Currency Holdings** - Users track manually-valued assets and currency holdings, with a stale-price indicator mechanism in place
 - [x] **Phase 9: Live Market Pricing — Gold, Crypto & TSE** - Users track gold, crypto, and Iran stock market holdings with periodically-refreshed, gracefully-degrading pricing
-- [ ] **Phase 10: Net Worth, Valuation & Data Export** - Users see unified net worth across all accounts/assets in their default currency, with history and CSV export
+- [x] **Phase 10: Net Worth, Valuation & Data Export** - Users see unified net worth across all accounts/assets in their default currency, with history and CSV export
 - [ ] **Phase 11: Goals & Spend Prediction** - Users set balance-linked savings goals and see next-month spend predictions per category
 - [ ] **Phase 12: Gamification** - Users get non-punitive, dismissible feedback on logging streaks and financial-discipline milestones
 
@@ -323,7 +323,7 @@ Plans:
 - [x] 10-02-PLAN.md — Cheque resolved_on transition-date log + backfill (D-04)
 - [x] 10-03-PLAN.md — apps/reporting app + net_worth aggregator + NetWorthView (NETW-01)
 - [x] 10-04-PLAN.md — Historical trend reconstruction + TrendView (NETW-02)
-- [ ] 10-05-PLAN.md — CSV/ZIP export + ExportView + two-user isolation suite (EXPORT-01)
+- [x] 10-05-PLAN.md — CSV/ZIP export + ExportView + two-user isolation suite (EXPORT-01)
 - [x] 10-06-PLAN.md — Frontend foundation: @mui/x-charts, net-worth/trend/export hooks, networth i18n
 - [x] 10-07-PLAN.md — Net Worth screen (hero total, composition, export button) + route + nav
 - [x] 10-08-PLAN.md — Trend LineChart (@mui/x-charts) with honest accuracy boundary (NETW-02)

@@ -365,6 +365,37 @@ _SEARCH_ITEMS = [
 ]
 
 
+def test_tse_sync_queries_resolves_held_inscode_to_ticker(alice, tse_instrument):
+    # WR-02: a held tse holding stores the 17-digit insCode as its symbol. The daily
+    # sync must resolve it to the LOCAL index ticker and search by TICKER — never feed
+    # the raw insCode to the ticker-search endpoint.
+    _tse_holding(alice, ins_code=tse_instrument.ins_code)
+
+    queries = tasks_module._tse_sync_queries()
+
+    assert tse_instrument.ticker_l18 in queries  # the held company's ticker is synced
+    assert tse_instrument.ins_code not in queries  # the raw insCode is NEVER a search term
+
+
+def test_tse_sync_queries_skips_unresolvable_inscode(alice):
+    # WR-02: a held insCode not present in the local index contributes NO query (it
+    # can't supply a valid search term) — only the curated seed remains, so no numeric
+    # string is searched to inject unrelated hits into the shared index.
+    _tse_holding(alice, ins_code="99999999999999999")  # not in the TseInstrument index
+
+    queries = tasks_module._tse_sync_queries()
+
+    assert "99999999999999999" not in queries
+    assert queries == list(tasks_module._TSE_SYNC_SEED)
+
+
+def test_tse_sync_queries_matches_refresh_holdings_set(alice, tse_instrument):
+    # IN-03: refresh_tse_rates and the sync draw the held-insCode set from ONE helper so
+    # the two call sites can't drift.
+    _tse_holding(alice, ins_code=tse_instrument.ins_code)
+    assert tasks_module.held_tse_ins_codes() == [tse_instrument.ins_code]
+
+
 def test_sync_tse_instruments_idempotent(monkeypatch):
     _patch_tse(monkeypatch, _StubTseAdapter(search_items=_SEARCH_ITEMS))
 

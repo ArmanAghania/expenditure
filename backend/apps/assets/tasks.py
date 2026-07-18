@@ -118,19 +118,42 @@ def refresh_fx_rates(self):
     return f"refreshed:{len(results)}"
 
 
-def _tse_sync_queries():
-    """The queries the daily sync resolves into the local index: the distinct tickers of
-    what users already HOLD (kind="tse", so a held instrument is always resolvable) unioned
-    with the curated ``_TSE_SYNC_SEED`` of popular بورس tickers. Deduplicated, order-stable.
+def held_tse_ins_codes():
+    """The distinct, non-blank insCodes of every tse HOLDING (``Asset.kind="tse"``).
+
+    A tse ``Asset.symbol`` stores the 17-digit TSETMC insCode (set at resolve-time in
+    ``AddAssetDialog``), NOT a searchable ticker. Shared by ``refresh_tse_rates`` (the
+    price fetch set) and ``_tse_sync_queries`` (the index-sync source) so the two call
+    sites can never drift (IN-03), and it is the single home for the WR-02 fix.
     """
-    held = (
+    return list(
         Asset.objects.filter(kind="tse")
         .exclude(symbol="")
         .values_list("symbol", flat=True)
         .distinct()
     )
+
+
+def _tse_sync_queries():
+    """The queries the daily sync resolves into the local index: the distinct TICKERS of
+    what users already HOLD, unioned with the curated ``_TSE_SYNC_SEED`` of popular بورس
+    tickers. Deduplicated, order-stable.
+
+    WR-02: a held tse ``Asset.symbol`` is the 17-digit insCode, which the ticker-search
+    endpoint (``GetInstrumentSearch``) does NOT match on — feeding it raw searched by
+    insCode (a no-op that could also inject unrelated hits into the shared index). Resolve
+    each held insCode to its ticker via the LOCAL ``TseInstrument`` index instead; an
+    insCode not yet in the index contributes no query (it was already created at its own
+    resolve-time, so the sync's only job is keeping resolvable tickers fresh).
+    """
+    held_tickers = (
+        TseInstrument.objects.filter(ins_code__in=held_tse_ins_codes())
+        .exclude(ticker_l18="")
+        .values_list("ticker_l18", flat=True)
+        .distinct()
+    )
     queries: list[str] = []
-    for q in (*_TSE_SYNC_SEED, *held):
+    for q in (*_TSE_SYNC_SEED, *held_tickers):
         if q not in queries:
             queries.append(q)
     return queries
@@ -244,12 +267,7 @@ def refresh_tse_rates(self):
     """
     adapter = tse_adapter()
     bucket = _round_to_interval(timezone.now())
-    ins_codes = list(
-        Asset.objects.filter(kind="tse")
-        .exclude(symbol="")
-        .values_list("symbol", flat=True)
-        .distinct()
-    )
+    ins_codes = held_tse_ins_codes()  # shared helper (IN-03) — the tse HOLDINGS set
     if not ins_codes:
         return "refreshed:0"  # no tse holdings -> clean no-op, never a failure
     try:

@@ -12,6 +12,7 @@ import { AddAssetDialog } from "./AddAssetDialog";
 const h = vi.hoisted(() => ({
   createAsset: vi.fn(),
   updateAsset: vi.fn(),
+  resolveTicker: vi.fn(),
 }));
 
 vi.mock("../../lib/api/useAssets", async (importOriginal) => {
@@ -20,6 +21,7 @@ vi.mock("../../lib/api/useAssets", async (importOriginal) => {
     ...actual,
     useCreateAsset: () => ({ mutateAsync: h.createAsset, isPending: false }),
     useUpdateAsset: () => ({ mutateAsync: h.updateAsset, isPending: false }),
+    useResolveTicker: () => ({ mutateAsync: h.resolveTicker, status: "idle" }),
   };
 });
 
@@ -92,6 +94,7 @@ describe("AddAssetDialog", () => {
     useAuthStore.setState({ accessToken: "fake-token", status: "authenticated" });
     h.createAsset.mockReset().mockResolvedValue({ id: 99 });
     h.updateAsset.mockReset().mockResolvedValue({ id: 1 });
+    h.resolveTicker.mockReset();
   });
 
   afterEach(() => {
@@ -203,6 +206,62 @@ describe("AddAssetDialog", () => {
       "aria-disabled",
       "true",
     );
+  });
+
+  it("resolves a بورس ticker, shows the company name, and posts the insCode", async () => {
+    const user = userEvent.setup();
+    h.resolveTicker.mockResolvedValue({
+      ins_code: "35425587644337450",
+      name: "Foolad Mobarakeh",
+    });
+    renderDialog();
+
+    await selectKind(user, /stocks/i);
+    await user.type(screen.getByLabelText(/ticker/i), "فولاد");
+    // The resolved company name appears below the field once resolve-valid.
+    expect(await screen.findByText("Foolad Mobarakeh")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/quantity/i), "150");
+    const submit = screen.getByRole("button", { name: /add asset/i });
+    await waitFor(() => expect(submit).toBeEnabled());
+
+    await user.click(submit);
+    await waitFor(() =>
+      expect(h.createAsset).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "tse",
+          symbol: "35425587644337450", // the resolved insCode, NOT the raw ticker
+          name: "فولاد", // the Persian ticker
+          quantity: "150",
+        }),
+      ),
+    );
+  });
+
+  it("shows not-found and keeps submit disabled on an unresolved ticker", async () => {
+    const user = userEvent.setup();
+    h.resolveTicker.mockRejectedValue(new Error("miss"));
+    renderDialog();
+
+    await selectKind(user, /stocks/i);
+    await user.type(screen.getByLabelText(/ticker/i), "ناموجود");
+    expect(await screen.findByText(/no stock found with this ticker/i)).toBeInTheDocument();
+
+    // A valid quantity alone must NOT enable submit while the ticker is unresolved.
+    await user.type(screen.getByLabelText(/quantity/i), "150");
+    expect(screen.getByRole("button", { name: /add asset/i })).toBeDisabled();
+    expect(h.createAsset).not.toHaveBeenCalled();
+  });
+
+  it("shows a checking state while the بورس resolve is in flight", async () => {
+    const user = userEvent.setup();
+    h.resolveTicker.mockReturnValue(new Promise(() => {})); // never settles
+    renderDialog();
+
+    await selectKind(user, /stocks/i);
+    await user.type(screen.getByLabelText(/ticker/i), "فولاد");
+    expect(await screen.findByText(/checking/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add asset/i })).toBeDisabled();
   });
 
   it("hides the value field when editing a manual asset (value is append-only)", () => {

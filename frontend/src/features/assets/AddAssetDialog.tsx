@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Box,
   Button,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -15,11 +16,13 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import CheckCircleOutlined from "@mui/icons-material/CheckCircleOutlined";
 import { useTranslation } from "react-i18next";
 import { Controller, useForm } from "react-hook-form";
 import DatePicker, { DateObject } from "react-multi-date-picker";
 import {
   useCreateAsset,
+  useResolveTicker,
   useUpdateAsset,
   type Asset,
   type AssetCreatePayload,
@@ -81,11 +84,22 @@ export type AddAssetDialogProps = {
   onError: () => void;
 };
 
+// The بورس ticker-resolve affordance (UI-SPEC §2d) drives useResolveTicker
+// against the LOCAL resolve endpoint; the primary action is gated on a
+// resolved-valid state so a stale/unresolved ticker can never create an
+// insCode-less tse holding (T-09-resolve).
+type ResolveState =
+  | { status: "idle" }
+  | { status: "checking" }
+  | { status: "valid"; insCode: string; name: string }
+  | { status: "notFound" };
+
 type AssetFormValues = {
   name: string;
   symbol: CurrencyCode; // held foreign currency (currency kind)
   goldInstrument: string; // catalog symbol (gold kind)
   coin: string; // catalog symbol (crypto kind)
+  ticker: string; // Persian بورس ticker (tse kind)
   quantity: string;
   costBasis: string;
   costCurrency: CurrencyCode;
@@ -100,6 +114,7 @@ const EMPTY_FORM: Omit<AssetFormValues, "asOfDate"> & { asOfDate: DateObject | n
   symbol: "USD",
   goldInstrument: "gold18k",
   coin: "BTC",
+  ticker: "",
   quantity: "",
   costBasis: "",
   costCurrency: "IRR",
@@ -161,9 +176,16 @@ export function AddAssetDialog({
 
   const createAsset = useCreateAsset();
   const updateAsset = useUpdateAsset();
+  const resolveTicker = useResolveTicker();
 
   const isEditMode = asset != null;
   const [kindChoice, setKindChoice] = useState<KindChoice>("currency");
+  // The بورس resolve affordance state (idle -> checking -> valid | notFound).
+  const [resolveState, setResolveState] = useState<ResolveState>({ status: "idle" });
+  // The exact ticker string that produced the current resolved-valid insCode --
+  // lets the debounced effect skip a re-resolve for an unchanged (or edit-seeded)
+  // ticker so an edit doesn't fire a needless request-path resolve.
+  const lastResolvedQuery = useRef<string | null>(null);
   const isCurrency = kindChoice === "currency";
   const isGold = kindChoice === "gold";
   const isCrypto = kindChoice === "crypto";
@@ -184,18 +206,35 @@ export function AddAssetDialog({
     if (!open) return;
     if (asset) {
       setKindChoice(subtypeToChoice(asset));
+      const tickerText = asset.kind === "tse" ? asset.name ?? "" : "";
       reset({
         ...EMPTY_FORM,
         name: asset.name ?? "",
         symbol: (asset.kind === "currency" ? asset.symbol || "USD" : "USD") as CurrencyCode,
         goldInstrument: asset.kind === "gold" ? asset.symbol || "gold18k" : "gold18k",
         coin: asset.kind === "crypto" ? asset.symbol || "BTC" : "BTC",
+        ticker: tickerText,
         quantity: wireAmountToInput(asset.quantity),
         costBasis: wireAmountToInput(asset.cost_basis),
         costCurrency: (asset.cost_currency || "IRR") as CurrencyCode,
       });
+      // A tse holding already carries a resolved insCode + company name -- seed
+      // the affordance to valid so an edit doesn't re-resolve (or block submit).
+      if (asset.kind === "tse" && asset.symbol) {
+        lastResolvedQuery.current = tickerText.trim();
+        setResolveState({
+          status: "valid",
+          insCode: asset.symbol,
+          name: asset.resolved_name || asset.display_name || asset.name || tickerText,
+        });
+      } else {
+        lastResolvedQuery.current = null;
+        setResolveState({ status: "idle" });
+      }
     } else {
       setKindChoice("currency");
+      lastResolvedQuery.current = null;
+      setResolveState({ status: "idle" });
       reset({
         ...EMPTY_FORM,
         asOfDate: new DateObject({ calendar, locale: dateLocale }), // default: today
@@ -207,7 +246,38 @@ export function AddAssetDialog({
   const watchedSymbol = watch("symbol");
   const watchedGoldInstrument = watch("goldInstrument");
   const watchedCoin = watch("coin");
+  const watchedTicker = watch("ticker");
   const watchedQuantity = watch("quantity");
+
+  // Debounced بورس ticker resolve (UI-SPEC §2d): on a changed ticker, resolve it
+  // against the LOCAL endpoint (useResolveTicker) -> checking -> valid | notFound.
+  // A blank ticker resets to idle; an unchanged (or edit-seeded) ticker is a no-op.
+  useEffect(() => {
+    if (!isTse) return;
+    const q = (watchedTicker ?? "").trim();
+    if (q.length === 0) {
+      setResolveState({ status: "idle" });
+      return;
+    }
+    if (q === lastResolvedQuery.current) return; // already resolved / edit-seeded
+    setResolveState({ status: "checking" });
+    const handle = setTimeout(() => {
+      resolveTicker
+        .mutateAsync(q)
+        .then((res) => {
+          lastResolvedQuery.current = q;
+          setResolveState({ status: "valid", insCode: res.ins_code, name: res.name });
+        })
+        .catch(() => {
+          lastResolvedQuery.current = null;
+          setResolveState({ status: "notFound" });
+        });
+    }, 400);
+    return () => clearTimeout(handle);
+    // resolveTicker identity churns each render; intentionally excluded so the
+    // resolve fires only on a real ticker/kind change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedTicker, isTse]);
   const watchedValue = watch("value");
   const watchedValuationCurrency = watch("valuationCurrency");
   const watchedDate = watch("asOfDate");
@@ -238,11 +308,13 @@ export function AddAssetDialog({
   const requiredValid =
     isCurrency || isGold || isCrypto
       ? quantityState.valid
-      : isManual
-        ? isEditMode
+      : isTse
+        ? // The primary stays disabled until the ticker resolves valid AND the
+          // quantity is valid -- a stale/unresolved ticker never submits.
+          resolveState.status === "valid" && quantityState.valid
+        : isEditMode
           ? nameValid // edit-manual: identity only (value appended via Update-valuation)
-          : nameValid && valueState.valid && watchedDate != null
-        : false; // tse gate added in Task 2
+          : nameValid && valueState.valid && watchedDate != null;
 
   const primaryDisabled = isEditMode ? !isDirty || !requiredValid : !requiredValid;
 
@@ -277,6 +349,20 @@ export function AddAssetDialog({
           await createAsset.mutateAsync({ kind: "gold", ...base } as AssetCreatePayload);
         } else {
           await createAsset.mutateAsync({ kind: "crypto", ...base } as AssetCreatePayload);
+        }
+      } else if (isTse) {
+        // The resolved insCode (not the raw ticker) is the machine symbol; the
+        // Persian ticker rides along in name (T-09-resolve / D-05).
+        const base = {
+          symbol: resolveState.status === "valid" ? resolveState.insCode : "",
+          name: values.ticker.trim(),
+          quantity: values.quantity.trim(),
+          ...costFields,
+        };
+        if (isEditMode && asset) {
+          await updateAsset.mutateAsync({ id: asset.id, ...base });
+        } else {
+          await createAsset.mutateAsync({ kind: "tse", ...base } as AssetCreatePayload);
         }
       } else if (isManual) {
         // Manual: identity in edit; a create seeds the first append-only
@@ -502,6 +588,84 @@ export function AddAssetDialog({
                   slotProps={{
                     htmlInput: { dir: "ltr", inputMode: "decimal" },
                     input: amountAdornment(watchedCoin),
+                  }}
+                />
+              )}
+            />
+          </>
+        )}
+
+        {/* بورس / TSE branch -- a Persian-text ticker (native RTL, NOT dir="ltr")
+            with the inline resolve affordance: an end-adornment CircularProgress
+            while checking / a neutral success CheckCircleOutlined when valid, and
+            the company name / not-found text below the field. The primary action
+            is gated on resolveState.valid (§2d / T-09-resolve). */}
+        {isTse && (
+          <>
+            <Controller
+              name="ticker"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  label={t("assets:field.ticker")}
+                  placeholder={t("assets:field.tickerPlaceholder")}
+                  fullWidth
+                  margin="normal"
+                  required
+                  error={resolveState.status === "notFound"}
+                  helperText={
+                    resolveState.status === "checking"
+                      ? t("assets:ticker.checking")
+                      : resolveState.status === "valid"
+                        ? t("assets:ticker.resolved", { name: resolveState.name })
+                        : resolveState.status === "notFound"
+                          ? t("assets:ticker.notFound")
+                          : undefined
+                  }
+                  slotProps={{
+                    // Persian ticker: native RTL -- NO dir="ltr" (T-09-bidi).
+                    input: {
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          {resolveState.status === "checking" ? (
+                            <CircularProgress
+                              size={18}
+                              aria-label={t("assets:ticker.checking")}
+                            />
+                          ) : resolveState.status === "valid" ? (
+                            <CheckCircleOutlined fontSize="small" color="success" />
+                          ) : null}
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              )}
+            />
+
+            <Controller
+              name="quantity"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  onChange={(e) => field.onChange(toEnglishDigits(e.target.value))}
+                  label={t("assets:field.quantity")}
+                  fullWidth
+                  margin="normal"
+                  required
+                  error={quantityState.showInvalid || quantityState.showZero}
+                  helperText={
+                    quantityState.showInvalid
+                      ? t("assets:validation.amount")
+                      : quantityState.showZero
+                        ? t("assets:validation.quantityRequired")
+                        : undefined
+                  }
+                  slotProps={{
+                    htmlInput: { dir: "ltr", inputMode: "decimal" },
+                    input: amountAdornment(t("assets:unit.shares")),
                   }}
                 />
               )}

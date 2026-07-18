@@ -324,7 +324,7 @@ Plans:
 - [ ] 10-03-PLAN.md — apps/reporting app + net_worth aggregator + NetWorthView (NETW-01)
 - [ ] 10-04-PLAN.md — Historical trend reconstruction + TrendView (NETW-02)
 - [ ] 10-05-PLAN.md — CSV/ZIP export + ExportView + two-user isolation suite (EXPORT-01)
-- [ ] 10-06-PLAN.md — Frontend foundation: @mui/x-charts, net-worth/trend/export hooks, networth i18n
+- [x] 10-06-PLAN.md — Frontend foundation: @mui/x-charts, net-worth/trend/export hooks, networth i18n
 - [ ] 10-07-PLAN.md — Net Worth screen (hero total, composition, export button) + route + nav
 - [ ] 10-08-PLAN.md — Trend LineChart (@mui/x-charts) with honest accuracy boundary (NETW-02)
 **UI hint**: yes
@@ -369,7 +369,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 7. Document Attachments & Receipt Storage | 8/8 | Complete | 2026-07-17 |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
-| 10. Net Worth, Valuation & Data Export | 2/8 | In progress | 10-01, 10-02 |
+| 10. Net Worth, Valuation & Data Export | 3/8 | In progress | 10-01, 10-02, 10-06 |
 | 11. Goals & Spend Prediction | 0/TBD | Not started | - |
 | 12. Gamification | 0/TBD | Not started | - |
 

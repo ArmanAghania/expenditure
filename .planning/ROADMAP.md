@@ -376,7 +376,18 @@ Cross-cutting constraints:
   2. User earns badges/points for staying under category budgets.
   3. User earns badges for general engagement (goal milestones, reconciling accounts, etc.).
   4. Gamification mechanics are non-punitive (streaks pause rather than harshly reset) and fully dismissible/optional.
-**Plans**: TBD
+**Plans**: 10 plans
+Plans:
+- [ ] 12-01-PLAN.md — gamification app scaffold: EarnedBadge model + badge catalog + conftest factories
+- [ ] 12-02-PLAN.md — UserSettings gamification_enabled opt-out field + serializer
+- [ ] 12-03-PLAN.md — streak derive-on-read + monotonic points + award() helper (TDD)
+- [ ] 12-04-PLAN.md — award evaluators + closed-month under-budget + period_actual helper (TDD)
+- [ ] 12-05-PLAN.md — achievements read endpoint + payload + auth/scoping (TDD)
+- [ ] 12-06-PLAN.md — daily reconcile Celery beat (idempotent/backfill-once/computes-while-hidden) (TDD)
+- [ ] 12-07-PLAN.md — frontend foundation: useAchievements hook + achievements i18n (en/fa) + settings type
+- [ ] 12-08-PLAN.md — /achievements page (5 states) + StreakHero + PointsTally + BadgeGallery
+- [ ] 12-09-PLAN.md — Dashboard widget + earn toast + nav item + route (opt-out gated)
+- [ ] 12-10-PLAN.md — Settings opt-out toggle + form wiring
 
 ## Progress
 
@@ -396,7 +407,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
 | 11. Goals & Spend Prediction | 8/8 | Complete | 2026-07-18 |
-| 12. Gamification | 0/TBD | Not started | - |
+| 12. Gamification | 0/10 | Planned | - |
 
 ## Coverage Notes
 

@@ -120,6 +120,36 @@ class TestBuildExportZip:
         assert all(ord(ch) < 128 for h in en for ch in h)
         assert any(ord(ch) > 128 for h in fa for ch in h)
 
+    def test_csv_formula_injection_neutralized(self, alice):
+        # WR-04: a free-text field beginning with a formula trigger (= + - @) is
+        # executed as a formula when the CSV is opened in Excel/LibreOffice. Such a
+        # cell must be prefixed with a single quote so it renders as literal text.
+        Account.objects.create(
+            owner=alice, name='=HYPERLINK("http://evil","click")', currency="IRR",
+            opening_balance=Decimal("0.000"),
+        )
+        rows = _rows(_read_members(export.build_export_zip(alice, "en"))["accounts.csv"])
+        header, data = rows[0], rows[1:]
+        name_idx = header.index("name")
+        cell = data[0][name_idx]
+        # Neutralized: leading quote, no longer starts with the formula trigger.
+        assert cell.startswith("'=")
+        assert not cell.startswith("=")
+        # The original text is preserved verbatim after the guard quote.
+        assert cell == '\'=HYPERLINK("http://evil","click")'
+
+    def test_raw_money_column_not_quote_prefixed(self, alice):
+        # A negative money value ("-...") must round-trip exactly -- the money column
+        # is NOT passed through the free-text sanitizer, so no leading quote is added.
+        acct = Account.objects.create(
+            owner=alice, name="Overdraft", currency="IRR",
+            opening_balance=Decimal("-500.000"),
+        )
+        rows = _rows(_read_members(export.build_export_zip(alice, "en"))["accounts.csv"])
+        header, data = rows[0], rows[1:]
+        ob_idx = header.index("opening_balance")
+        assert data[0][ob_idx] == str(acct.opening_balance)  # "-500.000", no quote
+
     def test_owner_scoped_zip(self, alice, alice_data, bob):
         Account.objects.create(
             owner=bob, name="Bob Secret Account", currency="IRR",

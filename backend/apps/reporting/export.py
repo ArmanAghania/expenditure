@@ -88,6 +88,22 @@ HEADERS = {
 }
 
 
+def _csv_safe(v):
+    """WR-04: neutralize CSV formula/injection for a free-text cell. A value whose
+    first character is a formula trigger (``= + - @`` or a leading tab/CR) is
+    executed as a formula when the exported CSV is opened in Excel/LibreOffice
+    (e.g. ``=HYPERLINK(...)`` or ``=cmd|'/c calc'!A1``). Prefix a single quote so
+    the cell renders as literal text (OWASP CSV-injection guidance).
+
+    Applied ONLY to free-text columns. Raw-Decimal money columns are NOT passed
+    through here: they must round-trip exactly on re-import, and a leading ``-``
+    there is a numeric sign Excel reads as a number, not a formula."""
+    s = "" if v is None else str(v)
+    if s[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
+
+
 def _csv_bytes(header, rows):
     """Serialize (header + rows) as a `utf-8-sig` CSV byte string — the BOM makes
     Persian render in Excel. Member content only; the caller names the member."""
@@ -108,7 +124,7 @@ def _account_rows(user):
         current = a.opening_balance + txn_sum  # Decimal-only (Pitfall 1)
         created = a.created_at.date()
         rows.append([
-            a.name,
+            _csv_safe(a.name),  # free text -> sanitize (WR-04)
             a.currency,
             str(a.opening_balance),
             str(current),
@@ -129,11 +145,11 @@ def _transaction_rows(user):
             t.date.isoformat(),
             gregorian_to_jalali_str(t.date),
             t.kind,
-            t.account.name,
-            t.category.name if t.category_id else "",
-            t.income_source.name if t.income_source_id else "",
+            _csv_safe(t.account.name),  # free text -> sanitize (WR-04)
+            _csv_safe(t.category.name) if t.category_id else "",
+            _csv_safe(t.income_source.name) if t.income_source_id else "",
             str(t.amount),
-            t.note,
+            _csv_safe(t.note),
         ])
     return rows
 
@@ -143,7 +159,7 @@ def _cheque_rows(user):
     for c in Cheque.objects.for_user(user):
         rows.append([
             c.direction,
-            c.counterparty,
+            _csv_safe(c.counterparty),  # free text -> sanitize (WR-04)
             str(c.amount),
             c.currency,
             c.due_date.isoformat(),
@@ -151,8 +167,8 @@ def _cheque_rows(user):
             c.status,
             c.resolved_on.isoformat() if c.resolved_on else "",
             gregorian_to_jalali_str(c.resolved_on) if c.resolved_on else "",
-            c.bank_name,
-            c.cheque_number,
+            _csv_safe(c.bank_name),
+            _csv_safe(c.cheque_number),
         ])
     return rows
 
@@ -164,8 +180,8 @@ def _asset_rows(user, default_currency):
         v_default = pivot_irr_to(v_irr, default_currency)
         rows.append([
             a.kind,
-            a.name,
-            a.symbol,
+            _csv_safe(a.name),  # free text -> sanitize (WR-04)
+            _csv_safe(a.symbol),
             str(a.quantity) if a.quantity is not None else "",
             money_str(v_irr) or "",
             money_str(v_default) or "",

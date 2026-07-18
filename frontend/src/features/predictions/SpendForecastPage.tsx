@@ -68,7 +68,9 @@ export function SpendForecastPage() {
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
-      <Typography variant="h4">{t("predictions:heading")}</Typography>
+      {/* Page Display heading is "Spend forecast" (UI-SPEC §3); the card title
+          "Predicted vs. actual" (predictions:heading) lives inside the card (§3a). */}
+      <Typography variant="h4">{t("predictions:nav")}</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
         <bdi>{t("predictions:period", { month: monthLabel })}</bdi>
       </Typography>

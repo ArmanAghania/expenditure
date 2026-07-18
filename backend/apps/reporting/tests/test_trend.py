@@ -254,6 +254,26 @@ class TestReconstructionParity:
 
 
 @pytest.mark.django_db
+class TestHeroEqualsTrendLastPoint:
+    def test_future_dated_txn_excluded_from_current_total(self, alice):
+        # WR-03: net_worth(as_of=None) must equal the trend's today-point. The trend's
+        # walk only advances entries dated <= today, so a FUTURE-dated transaction must
+        # not inflate the current total either. Account 1000 + a +500 txn dated today+30:
+        # both the hero and the trend's last point must read 1000 (the future txn is not
+        # yet effective), never 1500.
+        acct = _account(alice, "IRR", "1000")
+        _income(alice, acct, "500", _today() + timedelta(days=30))
+
+        hero = services.net_worth(alice)["total"]
+        assert hero == "1000"
+
+        result = services.reconstruct_trend(alice, "3m")
+        last = result["points"][-1]
+        assert last["date"] == _today().isoformat()
+        assert last["value"] == hero == "1000"
+
+
+@pytest.mark.django_db
 class TestPointsShape:
     def test_points_shape(self, alice):
         _account(alice, "IRR", "250")

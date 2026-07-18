@@ -123,6 +123,13 @@ def net_worth(user, as_of=None):
         getattr(user, "settings", None), "default_currency", "IRR"
     )
 
+    # WR-03: the current total (as_of=None) must agree with the trend's today-point.
+    # The trend's cumulative walk only advances entries dated <= today, so a
+    # future-dated transaction/payment must NOT count toward "now" either. Clamp
+    # every dated leg to `cutoff` = as_of (a past point) or today (the current
+    # total) -- Tehran-anchored, matching the trend's `today` (services.py TEHRAN).
+    cutoff = as_of if as_of is not None else timezone.now().astimezone(TEHRAN).date()
+
     legs_irr = {key: Decimal("0") for key in _LEG_KEYS}
     # (slug, symbol, ignore_age) triples whose catalog health drives is_stale.
     stale_triples = set()
@@ -140,9 +147,7 @@ def net_worth(user, as_of=None):
     for row in opening_rows:
         balances[row["currency"]] = row["opening"] or Decimal("0")
 
-    txn = Transaction.objects.for_user(user)
-    if as_of is not None:
-        txn = txn.filter(date__lte=as_of)
+    txn = Transaction.objects.for_user(user).filter(date__lte=cutoff)
     delta_rows = (
         txn.values("account__currency")
         .annotate(s=Sum("amount"))
@@ -196,11 +201,12 @@ def net_worth(user, as_of=None):
         kind="installment", installment_count__isnull=False
     )
     for item in installments:
+        # WR-03: clamp paid payments to `cutoff` (today for the current total) so a
+        # future-dated payment does not reduce outstanding early -- keeping the
+        # current total in step with the trend's date-bounded walk.
         paid_qs = Occurrence.objects.for_user(user).filter(
-            recurring_item=item, transaction__isnull=False
+            recurring_item=item, transaction__isnull=False, transaction__date__lte=cutoff
         )
-        if as_of is not None:
-            paid_qs = paid_qs.filter(transaction__date__lte=as_of)
         remaining = max(item.installment_count - paid_qs.count(), 0)
         outstanding = item.amount * remaining
         irr = _to_irr(outstanding, item.currency, as_of) or Decimal("0")

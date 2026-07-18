@@ -454,7 +454,9 @@ def _rate(symbol, slug, as_of):
 
 **These are the decisions the planner/discuss-phase should confirm before locking** — chiefly A2 (what counts as debt) and A1 (installment template mutability).
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+*All resolved into concrete plan choices: Q1 (trend cache) → DEFER, on-demand is the source of truth (D-07; 10-03/10-04). Q2 (wide-range down-sampling) → daily ≤6 months, weekly beyond (10-04). Q3 (bounced/cancelled pre-boundary treatment) → leave `resolved_on` null for pre-phase transitions, approximate region flagged (10-02/10-04). A1 (mutable installment template — no edit history) and A2 (only `kind='installment'` with a fixed count counts as debt, open-ended bills excluded) → accepted per D-01 (10-03).*
 
 1. **Materialized trend cache (D-07) — build now or defer?**
    - Known: on-demand reconstruction is the source of truth; a rebuildable cache is permitted.

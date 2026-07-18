@@ -1,8 +1,8 @@
 ---
 phase: 10
 slug: 10-net-worth-valuation-data-export
-status: draft
-nyquist_compliant: false
+status: planned
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-07-18
 ---
@@ -93,6 +93,6 @@ Truth-anchored (task IDs provisional). New-file rows are Wave 0 gaps.
 - [ ] Wave 0 covers all MISSING references
 - [ ] No watch-mode flags
 - [ ] Feedback latency < 120s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-07-18 (plan-check PASSED — every load-bearing truth maps to a plan-created automated test)

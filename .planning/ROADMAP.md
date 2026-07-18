@@ -340,14 +340,31 @@ Plans:
   4. System predicts next month's spending per category, based on recent transaction history and known recurring items.
   5. User can view predicted vs. actual spend per category.
 **Plans**: 8 plans (3 waves)
-- [ ] 11-01-PLAN.md — Backend foundation: promote currency_to_irr, register apps + prediction beat, multi-currency/stale fixtures
-- [ ] 11-02-PLAN.md — Goals backend: Goal model + owner-scoped M2M CRUD API (GOAL-01/02)
-- [ ] 11-03-PLAN.md — Goals backend: per-leg goal_progress aggregator + serializer field (GOAL-03)
-- [ ] 11-04-PLAN.md — Predictions backend: immutable PredictionSnapshot + rolling-average/recurring split (PRED-01)
-- [ ] 11-05-PLAN.md — Predictions backend: monthly beat + predicted-vs-actual endpoint (PRED-01/02)
-- [ ] 11-06-PLAN.md — Goals frontend: /goals list + card + add/edit dialog
-- [ ] 11-07-PLAN.md — Predictions frontend: /spend-forecast predicted-vs-actual (reused BarChart)
-- [ ] 11-08-PLAN.md — App wiring: i18n namespaces + routes + AppBar nav
+Plans:
+
+**Wave 1**
+- [ ] 11-01-PLAN.md — Backend foundation: promote `currency_to_irr`, register `apps.goals`/`apps.predictions` + daily prediction beat, multi-currency/stale test fixtures
+- [ ] 11-06-PLAN.md — Goals frontend: /goals list + card + add/edit dialog (grouped Select-multiple links)
+- [ ] 11-07-PLAN.md — Predictions frontend: /spend-forecast predicted-vs-actual (reused @mui/x-charts BarChart, delta-only color)
+
+**Wave 2** *(blocked on Wave 1)*
+- [ ] 11-02-PLAN.md — Goals backend: Goal model + owner-scoped M2M CRUD API (GOAL-01/02) *(depends on 11-01)*
+- [ ] 11-04-PLAN.md — Predictions backend: immutable PredictionSnapshot + rolling-average/recurring split (PRED-01) *(depends on 11-01)*
+- [ ] 11-08-PLAN.md — App wiring: `goals`/`predictions` i18n namespaces + routes + AppBar nav *(depends on 11-06, 11-07)*
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 11-03-PLAN.md — Goals backend: per-leg `goal_progress` aggregator + serializer field (GOAL-03) *(depends on 11-01, 11-02)*
+- [ ] 11-05-PLAN.md — Predictions backend: monthly Jalali-period beat + predicted-vs-actual endpoint (PRED-01/02) *(depends on 11-01, 11-04)*
+
+Cross-cutting constraints:
+- Owner-scoped end-to-end — every leg/serializer/APIView/beat task calls `.for_user()`; goal M2M writes validate PKs through an owner-scoped queryset (forged cross-tenant PK → 400); the monthly beat scopes per user (repo Pitfall 7).
+- Decimal money only — `money_str` on the wire, `formatMoney` on the display; strings never coerced to `Number()`/`parseFloat()`/float (grep gate == 0), reused from Phase 4/8/10.
+- Single-currency aggregation — every per-account-currency leg is converted to `default_currency` before summing; per-currency sums are NEVER blended (goal progress + predictions), with a `-k multicurrency` test on both apps.
+- Exact recurring/variable split — the rolling average excludes recurring-originated transactions via `occurrence__isnull` (NOT `transaction__occurrence__isnull`); recurring counted once from the Phase-6 schedule → structurally no double-count.
+- Immutable snapshot — the monthly `PredictionSnapshot` is written via idempotent `get_or_create` and NEVER `.update()`d (`.update(` grep gate == 0); PRED-02 compares the LOCKED snapshot for month M against live actuals (D-04).
+- Goal progress composes per-leg (does not call `net_worth()` and slice); a stale linked asset still contributes last-known value (total never blanked, reused `StalePriceBadge`).
+- No new dependency — `@mui/x-charts` (Phase 10) is reused; each `@mui/icons-material` export name (`TrackChanges`/`Insights`/`Link`/`CalendarMonth`) verified before import.
+- Goal delete is reversible-by-default (Undo Snackbar, neutral trash, no confirm dialog); every mutation invalidates its query key.
 **UI hint**: yes
 
 ### Phase 12: Gamification
@@ -377,8 +394,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 7. Document Attachments & Receipt Storage | 8/8 | Complete | 2026-07-17 |
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
-| 10. Net Worth, Valuation & Data Export | 7/8 | In progress | 10-01, 10-02, 10-03, 10-04, 10-06, 10-07, 10-08 |
-| 11. Goals & Spend Prediction | 0/TBD | Not started | - |
+| 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
+| 11. Goals & Spend Prediction | 0/8 | Ready to execute | - |
 | 12. Gamification | 0/TBD | Not started | - |
 
 ## Coverage Notes

@@ -22,7 +22,13 @@ from apps.users.models import CURRENCY_CHOICES
 
 from . import catalog
 from .instruments import CRYPTO_COINS, GOLD_INSTRUMENTS
-from .models import Asset, PriceSource, TseInstrument, ValuationSnapshot
+from .models import (
+    Asset,
+    AssetQuantitySnapshot,
+    PriceSource,
+    TseInstrument,
+    ValuationSnapshot,
+)
 # Phase 10: the value/staleness chain (FX_SLUG/KIND_SLUG/PRICE_KINDS/MONEY_QUANTUM/
 # money_str + value_irr/pivot_irr_to/value_source_triples/rate_as_of) was LIFTED
 # verbatim into apps/assets/valuation.py so apps/reporting reuses the EXACT same
@@ -319,6 +325,16 @@ class AssetSerializer(serializers.ModelSerializer):
                     as_of_date=initial_as_of_date or date.today(),
                     note=initial_note or "",
                 )
+            # D-04: seed the append-only quantity log for a price-kind holding so a
+            # past-date quantity is reconstructable from today forward (mirrors the
+            # ValuationSnapshot seed above; manual assets have no quantity).
+            if asset.kind in PRICE_KINDS and asset.quantity is not None:
+                AssetQuantitySnapshot.objects.create(
+                    owner=asset.owner,
+                    asset=asset,
+                    quantity=asset.quantity,
+                    as_of_date=date.today(),
+                )
         return asset
 
     def update(self, instance, validated_data):
@@ -326,4 +342,22 @@ class AssetSerializer(serializers.ModelSerializer):
         # (append-only, D-11). kind is immutable post-create (D-02 classification).
         for field in ("initial_value", "initial_currency", "initial_as_of_date", "initial_note", "kind"):
             validated_data.pop(field, None)
-        return super().update(instance, validated_data)
+        # D-04: a quantity edit APPENDS a new dated quantity snapshot (append-only —
+        # the prior row is untouched). Only when quantity is explicitly sent, changes,
+        # and the holding is a price-kind. A PATCH omitting quantity appends nothing.
+        quantity_changed = (
+            "quantity" in validated_data
+            and instance.kind in PRICE_KINDS
+            and validated_data["quantity"] is not None
+            and validated_data["quantity"] != instance.quantity
+        )
+        with transaction.atomic():
+            asset = super().update(instance, validated_data)
+            if quantity_changed:
+                AssetQuantitySnapshot.objects.create(
+                    owner=asset.owner,
+                    asset=asset,
+                    quantity=asset.quantity,
+                    as_of_date=date.today(),
+                )
+        return asset

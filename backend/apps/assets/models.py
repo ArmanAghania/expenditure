@@ -157,3 +157,25 @@ class ValuationSnapshot(OwnedModel):
 
     def __str__(self):
         return f"{self.asset_id} = {self.value} {self.currency} @ {self.as_of_date}"
+
+
+class AssetQuantitySnapshot(OwnedModel):
+    """APPEND-ONLY dated holding-quantity log (D-04). Asset.quantity is a mutable
+    field, so a past-date holding quantity would otherwise be unrecoverable; this
+    log makes it reconstructable from this phase's ship date forward. Mirrors
+    ValuationSnapshot exactly — a new row is appended on create + on any quantity
+    edit, never overwritten. "Quantity as of D" = the latest row by as_of_date<=D,
+    falling back to the current Asset.quantity for pre-log dates (D-05 approximate)."""
+
+    asset = models.ForeignKey(
+        Asset, on_delete=models.CASCADE, related_name="quantity_snapshots"
+    )
+    # Absolute holding quantity — matches Asset.quantity precision (30/8).
+    quantity = models.DecimalField(max_digits=30, decimal_places=8)
+    as_of_date = models.DateField(db_index=True)  # Gregorian calendar day, never DateTimeField
+
+    class Meta:
+        ordering = ["-as_of_date", "-id"]
+
+    def __str__(self):
+        return f"{self.asset_id} qty {self.quantity} @ {self.as_of_date}"

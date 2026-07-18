@@ -18,7 +18,7 @@ discipline.
 from decimal import Decimal, InvalidOperation, localcontext
 
 from . import catalog
-from .models import FxRateSnapshot
+from .models import AssetQuantitySnapshot, FxRateSnapshot
 
 # The shared FX catalog slug (08-01). All currency symbol->IRR rates live under it
 # AND it is the display-pivot slug for the default_currency conversion.
@@ -82,14 +82,23 @@ def rate_as_of(symbol, slug, as_of):
 
 
 def quantity_as_of(asset, as_of):
-    """The holding's absolute quantity as of `as_of`.
+    """The holding's absolute quantity as of `as_of` (D-04).
 
-    STUB (10-01 Task 1): returns the current `asset.quantity` for both as_of=None
-    AND any date. `AssetQuantitySnapshot` does not exist yet (10-01 Task 2 creates
-    it), so importing/querying it here would break Task 1's extraction. Task 2
-    rewires this to read the latest snapshot `as_of_date__lte=as_of`, falling back
-    to `asset.quantity` when there is no log (D-05 approximation)."""
-    return asset.quantity
+    as_of=None (the serializer/LIST path) returns the CURRENT `asset.quantity`
+    unchanged. For a past date, read the newest AssetQuantitySnapshot with
+    `as_of_date__lte=as_of`, falling back to the current `asset.quantity` when
+    there is no log point on/before that date (pre-boundary approximation, D-05).
+    Returns None only when the current quantity itself is None."""
+    if as_of is None:
+        return asset.quantity
+    snap = (
+        AssetQuantitySnapshot.objects.filter(asset=asset, as_of_date__lte=as_of)
+        .order_by("-as_of_date", "-id")
+        .first()
+    )
+    if snap is not None and snap.quantity is not None:
+        return snap.quantity
+    return asset.quantity  # no log on/before as_of -> current quantity (approximate)
 
 
 def valuation_as_of(asset, as_of):

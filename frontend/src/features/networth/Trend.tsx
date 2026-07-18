@@ -66,10 +66,14 @@ export function Trend() {
   // Chronological labels, explicit oldest->newest order (RTL mirrors the frame, not time).
   const labels = points.map((p) => formatDate(p.date));
   // Number() is used ONLY for the plot geometry (allowed) -- displayed money stays a string.
+  // A null/empty value (the as-of pivot rate is missing at that date) maps to a GAP (null data
+  // point), NEVER 0 -- Number(null)===0 would draw a false crash-to-zero dip (WR-01).
+  const num = (v: string | null): number | null =>
+    v == null || v === "" ? null : Number(v);
   const approxData = points.map((p, i) =>
-    p.approximate || (hasApprox && i === boundaryIndex) ? Number(p.value) : null,
+    p.approximate || (hasApprox && i === boundaryIndex) ? num(p.value) : null,
   );
-  const exactData = points.map((p) => (p.approximate ? null : Number(p.value)));
+  const exactData = points.map((p) => (p.approximate ? null : num(p.value)));
   const boundaryLabel = exactFrom ? formatDate(exactFrom) : null;
 
   // The tooltip figure: the ORIGINAL decimal string through formatMoney (signed, Persian
@@ -80,6 +84,10 @@ export function Trend() {
   ): string => {
     const p = points[ctx.dataIndex];
     if (!p) return "";
+    // WR-01: a null value (missing as-of rate) has no figure to format -- show an
+    // explicit no-data label rather than calling formatMoney on null (which the
+    // gap already omits from the plot; this only fires if a null point is hovered).
+    if (p.value == null) return t("trend.noData");
     const money = formatMoney(p.value, currency, locale);
     return p.approximate ? `${money} · ${t("trend.tooltipApprox")}` : money;
   };

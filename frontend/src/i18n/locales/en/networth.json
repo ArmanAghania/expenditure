@@ -20,6 +20,7 @@
     "boundary": "Exact from {{date}}",
     "approxCaption": "Approximate before {{date}}",
     "tooltipApprox": "Approximate",
+    "noData": "No value (rate unavailable)",
     "empty": "Not enough history yet to show a trend."
   },
   "breakdown": {

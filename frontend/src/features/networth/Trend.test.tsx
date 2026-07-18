@@ -130,4 +130,29 @@ describe("Trend", () => {
     ).map((el) => el.textContent ?? "");
     expect(tickLabels.some((label) => label.includes("-"))).toBe(true);
   });
+
+  it("renders a NULL-value point as a gap, never a false 0 dip, and never crashes (WR-01)", () => {
+    // A point whose as-of pivot rate is missing arrives as value:null. Number(null)===0
+    // would plot a dramatic crash-to-zero dip; instead the point must be a gap and the
+    // axis extent must reflect only the real (non-null) values (~1000..3000, no 0 floor).
+    h.data = {
+      default_currency: "IRR",
+      exact_from: "2026-01-01",
+      points: [
+        { date: "2026-01-01", value: "1000", approximate: false },
+        { date: "2026-02-01", value: null, approximate: false },
+        { date: "2026-03-01", value: "3000", approximate: false },
+      ],
+    };
+    const { container } = renderTrend();
+
+    // The chart mounted (no crash from a null value in the data or a hovered tooltip).
+    expect(container.querySelector('[data-series-id="exact"]')).not.toBeNull();
+    // No axis tick sits at 0: the null point is a gap, not a plotted zero (a 0 dip would
+    // pull the y-domain down to a "0"/"IRR 0" tick). The domain stays within the real data.
+    const tickLabels = Array.from(
+      container.querySelectorAll(".MuiChartsAxis-tickLabel"),
+    ).map((el) => el.textContent ?? "");
+    expect(tickLabels).not.toContain("IRR 0");
+  });
 });

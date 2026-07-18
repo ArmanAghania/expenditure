@@ -23,14 +23,25 @@ rejects refresh_from_db's setattr, so status is always re-read via a fresh query
 import importlib
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
+from django.utils import timezone as dj_timezone
 from rest_framework.test import APIClient
 
 from apps.accounting.models import Account, Category
 from apps.cheques import services
 from apps.cheques.models import Cheque
 from apps.notifications.models import NotificationEvent
+
+TEHRAN = ZoneInfo("Asia/Tehran")
+
+
+def _tehran_today():
+    # IN-03: bounce/cancel stamp resolved_on in Asia/Tehran (matching the trend's
+    # day axis), not the UTC calendar date.
+    return dj_timezone.now().astimezone(TEHRAN).date()
+
 
 # The migration module name begins with a digit -> not importable via `import`;
 # load the backfill helper via importlib so the test exercises the REAL migration
@@ -106,7 +117,7 @@ class TestResolvedOnTransitionWiring:
         assert resp.status_code == 200, resp.data
         persisted = Cheque.objects.get(pk=cheque.pk)
         assert persisted.status == "bounced"
-        assert persisted.resolved_on == date.today()
+        assert persisted.resolved_on == _tehran_today()
 
     def test_cancel_sets_resolved_on_today(self, alice):
         cheque = _pending_cheque(alice, direction="issued")
@@ -116,7 +127,7 @@ class TestResolvedOnTransitionWiring:
         assert resp.status_code == 200, resp.data
         persisted = Cheque.objects.get(pk=cheque.pk)
         assert persisted.status == "cancelled"
-        assert persisted.resolved_on == date.today()
+        assert persisted.resolved_on == _tehran_today()
 
     def test_bounce_still_emits_exactly_one_notification_event(self, alice):
         # T-10-notifregress: setting resolved_on inside the bounce atomic block
@@ -133,7 +144,7 @@ class TestResolvedOnTransitionWiring:
         )
         assert events.count() == 1
         # and resolved_on committed alongside it
-        assert Cheque.objects.get(pk=cheque.pk).resolved_on == date.today()
+        assert Cheque.objects.get(pk=cheque.pk).resolved_on == _tehran_today()
 
 
 @pytest.mark.django_db

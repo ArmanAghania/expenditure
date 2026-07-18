@@ -10,9 +10,10 @@ Route registration lives in 06-04 (backend/api/urls.py); HTTP-level
 isolation/409/balance proofs land there too. This module's own verification is
 `manage.py check` + the model/service tests.
 """
-from datetime import date
+from zoneinfo import ZoneInfo
 
 from django.db import transaction
+from django.utils import timezone
 from django_fsm import TransitionNotAllowed
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status
@@ -20,6 +21,16 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.core.viewsets import OwnedModelViewSet
+
+# IN-03: the request path runs under TIME_ZONE="UTC", but the net-worth trend
+# anchors "today" in Asia/Tehran (reporting.services.TEHRAN). Stamp resolved_on in
+# the same zone so a bounce/cancel near the UTC/Tehran day boundary is not dated a
+# day off from the trend's day axis.
+TEHRAN = ZoneInfo("Asia/Tehran")
+
+
+def _tehran_today():
+    return timezone.now().astimezone(TEHRAN).date()
 
 from . import services
 from .filters import ChequeFilterSet
@@ -94,8 +105,9 @@ class ChequeViewSet(OwnedModelViewSet):
                 cheque.bounce()  # emits one deduped cheque_bounced NotificationEvent
                 # D-04: record the terminal-transition date INSIDE the same atomic
                 # block as the NotificationEvent+save, so resolved_on and the event
-                # commit together (no linked transaction here -> use today's date).
-                cheque.resolved_on = date.today()
+                # commit together (no linked transaction here -> use today's date,
+                # Tehran-anchored to match the trend's day axis, IN-03).
+                cheque.resolved_on = _tehran_today()
                 cheque.save()
         except TransitionNotAllowed:
             return Response(
@@ -110,8 +122,9 @@ class ChequeViewSet(OwnedModelViewSet):
             with transaction.atomic():
                 cheque.cancel()
                 # D-04: record the terminal-transition date (no linked transaction
-                # here -> use today's date) before persisting the status advance.
-                cheque.resolved_on = date.today()
+                # here -> use today's date, Tehran-anchored to match the trend's day
+                # axis, IN-03) before persisting the status advance.
+                cheque.resolved_on = _tehran_today()
                 cheque.save()
         except TransitionNotAllowed:
             return Response(

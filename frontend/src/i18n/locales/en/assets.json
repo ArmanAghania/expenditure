@@ -113,8 +113,7 @@
     "currencyRequired": "Select a currency.",
     "asOfDateRequired": "Select a date.",
     "nameRequired": "Enter a name.",
-    "amount": "Enter a valid amount.",
-    "tickerRequired": "Enter and resolve a ticker symbol."
+    "amount": "Enter a valid amount."
   },
   "empty": {
     "heading": "No assets yet",

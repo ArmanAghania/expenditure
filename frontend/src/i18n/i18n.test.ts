@@ -74,6 +74,20 @@ describe("i18n resources", () => {
     expect(i18n.t("common:recurringMenuItem")).toBe("تکرارشونده");
   });
 
+  it("resolves Persian plural forms for asset coin/share quantity rows (WR-01)", async () => {
+    // AssetsPage renders coin/share quantities with a `count`, so i18next resolves
+    // through _one/_other. The FA file must define those suffixed forms or the row
+    // falls back to the English unit word in the PRIMARY locale.
+    await i18n.changeLanguage("fa");
+    expect(i18n.t("assets:row.coins", { amount: "1", count: 1 })).toBe("1 عدد");
+    expect(i18n.t("assets:row.coins", { amount: "3", count: 2 })).toBe("3 عدد");
+    expect(i18n.t("assets:row.shares", { amount: "1", count: 1 })).toBe("1 سهم");
+    expect(i18n.t("assets:row.shares", { amount: "5", count: 2 })).toBe("5 سهم");
+    // Regression guard: the count keys must NOT fall back to the English unit words.
+    expect(i18n.t("assets:row.coins", { amount: "3", count: 2 })).not.toContain("coin");
+    expect(i18n.t("assets:row.shares", { amount: "5", count: 2 })).not.toContain("share");
+  });
+
   it("uses i18next plurals for dashboard relative-time count keys", async () => {
     await i18n.changeLanguage("en");
     expect(i18n.t("dashboard:relativeInDays", { count: 1 })).toBe("in 1 day");

@@ -53,9 +53,11 @@
     "breakEven": "بدون تغییر",
     "updatedRelative": "به‌روزرسانی {{relative}}",
     "grams": "{{amount}} گرم",
-    "coins": "{{amount}} عدد",
+    "coins_one": "{{amount}} عدد",
+    "coins_other": "{{amount}} عدد",
     "coinAmount": "{{amount}} {{symbol}}",
-    "shares": "{{amount}} سهم"
+    "shares_one": "{{amount}} سهم",
+    "shares_other": "{{amount}} سهم"
   },
   "ticker": {
     "checking": "در حال بررسی…",
@@ -111,8 +113,7 @@
     "currencyRequired": "یک واحد پول انتخاب کنید.",
     "asOfDateRequired": "یک تاریخ انتخاب کنید.",
     "nameRequired": "یک نام وارد کنید.",
-    "amount": "یک مبلغ معتبر وارد کنید.",
-    "tickerRequired": "نماد را وارد و بررسی کنید."
+    "amount": "یک مبلغ معتبر وارد کنید."
   },
   "empty": {
     "heading": "هنوز دارایی‌ای ندارید",

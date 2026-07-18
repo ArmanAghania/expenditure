@@ -200,6 +200,34 @@ class TestInstallmentAsOf:
 
 
 @pytest.mark.django_db
+class TestTerminalChequeNotPerpetuallyPending:
+    def test_legacy_bounced_cheque_null_resolved_on_not_counted_today(self, alice):
+        # WR-02: a bounced cheque with a NULL resolved_on (a legacy row the 0002
+        # backfill can't recover -- no linked transaction) must NOT count as a
+        # perpetually-pending receivable. Without the fix the trend adds +500 at
+        # creation and never reverses it, so today's point (1000 + 500 = 1500)
+        # disagrees with the hero total, which keys off status='pending' (1000).
+        _account(alice, "IRR", "1000")
+        cheque = Cheque.objects.create(
+            owner=alice, direction="received", counterparty="x",
+            amount=Decimal("500"), currency="IRR", due_date=_today(),
+        )
+        cheque.bounce()  # pending -> bounced (terminal)
+        cheque.save()
+        # Simulate the legacy pre-D-04 state: terminal but no resolved_on recorded.
+        Cheque.objects.filter(pk=cheque.pk).update(resolved_on=None)
+        assert Cheque.objects.get(pk=cheque.pk).resolved_on is None
+
+        result = services.reconstruct_trend(alice, "3m")
+        last = result["points"][-1]
+        assert last["date"] == _today().isoformat()
+        # Cheque leg contributes nothing now; today's point == the hero total.
+        hero = services.net_worth(alice)["total"]
+        assert hero == "1000"
+        assert last["value"] == hero == "1000"
+
+
+@pytest.mark.django_db
 class TestReconstructionParity:
     def test_reconstruction_matches_net_worth_asof(self, alice):
         # The trend replays the ONE aggregator (D-02): each point MUST equal

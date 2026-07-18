@@ -321,12 +321,25 @@ def reconstruct_trend(user, range="all"):
     # pending_as_of(D) = created<=D AND (resolved_on IS NULL OR resolved_on > D).
     cheque_events = []  # (date, currency, signed_delta)
     for c in Cheque.objects.for_user(user).values(
-        "direction", "currency", "amount", "created_at", "resolved_on"
+        "direction", "currency", "amount", "created_at", "resolved_on", "status"
     ):
         signed = c["amount"] if c["direction"] == "received" else -c["amount"]
-        cheque_events.append((c["created_at"].date(), c["currency"], signed))
-        if c["resolved_on"] is not None:
-            cheque_events.append((c["resolved_on"], c["currency"], -signed))
+        created_date = c["created_at"].date()
+        cheque_events.append((created_date, c["currency"], signed))
+        resolved = c["resolved_on"]
+        # WR-02: `status` is authoritative for "is this still pending NOW". A
+        # terminal (cashed/bounced/cancelled) cheque with a NULL resolved_on --
+        # legacy bounced/cancelled rows the 0002 backfill could not recover (no
+        # linked transaction), or a cashed cheque whose transaction was later
+        # deleted -- must NOT linger as a perpetually-pending receivable/payable.
+        # Reverse it at its creation date (net-zero contribution, flagged
+        # approximate in the pre-boundary region, D-05) so today's trend point
+        # counts ONLY genuinely-pending cheques and equals net_worth(as_of=None),
+        # which keys off status='pending'.
+        if resolved is None and c["status"] != "pending":
+            resolved = created_date
+        if resolved is not None:
+            cheque_events.append((resolved, c["currency"], -signed))
     cheque_events.sort(key=lambda e: e[0])
 
     # fixed-count installments only (bills + open-ended are not debt, A2). Each

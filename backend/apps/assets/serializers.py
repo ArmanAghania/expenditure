@@ -13,7 +13,7 @@ the viewset's `valuations` @action only ever appends — a latest-rate change
 can never rewrite a past snapshot's stored value (Pitfall 2 / snapshot-safe).
 """
 from datetime import date
-from decimal import Decimal, InvalidOperation, localcontext
+from decimal import Decimal
 
 from django.db import transaction
 from rest_framework import serializers
@@ -23,45 +23,24 @@ from apps.users.models import CURRENCY_CHOICES
 from . import catalog
 from .instruments import CRYPTO_COINS, GOLD_INSTRUMENTS
 from .models import Asset, PriceSource, TseInstrument, ValuationSnapshot
+# Phase 10: the value/staleness chain (FX_SLUG/KIND_SLUG/PRICE_KINDS/MONEY_QUANTUM/
+# money_str + value_irr/pivot_irr_to/value_source_triples/rate_as_of) was LIFTED
+# verbatim into apps/assets/valuation.py so apps/reporting reuses the EXACT same
+# ASSET-06 degrade / tse ignore_age / IRR-pivot logic (10-03/10-04). The serializer
+# re-imports these names and delegates its method fields with as_of=None -- a
+# zero-behavior-change extraction (the parity test is the gate).
+from .valuation import (  # noqa: F401  (re-exported for back-compat)
+    FX_SLUG,
+    KIND_SLUG,
+    MONEY_QUANTUM,
+    PRICE_KINDS,
+    money_str,
+    pivot_irr_to,
+    rate_as_of,
+    value_irr,
+    value_source_triples,
+)
 
-# The shared FX catalog slug (08-01). All currency symbol->IRR rates live under
-# it AND it is the display-pivot slug for the default_currency conversion.
-FX_SLUG = "freemarket_fx"
-# Phase 9 (D-09): a price-kind asset resolves its own value/staleness against its
-# OWN catalog class slug (gold/crypto/tse are all quoted directly in IRR). The
-# single Phase-8 FX_SLUG branch generalizes into this kind->slug map so the value
-# chain — which already iterates symbol sets — extends with no shape change.
-KIND_SLUG = {"currency": FX_SLUG, "gold": "gold", "crypto": "crypto", "tse": "tse"}
-# The kinds whose value is quantity x a live catalog rate (vs manual snapshots).
-PRICE_KINDS = ("currency", "gold", "crypto", "tse")
-# Money ceiling shared with Account (20,3). Values are quantized to it before
-# stringification so the wire format is a stable, plain decimal string.
-MONEY_QUANTUM = Decimal("0.001")
-
-
-def money_str(value):
-    """Render a money Decimal as a plain decimal string — never float, never
-    scientific notation, trailing zeros trimmed. `None` passes through so a
-    stale/never-fetched read surfaces as null WITHOUT crashing (ASSET-06)."""
-    if value is None:
-        return None
-    # `quantity` (DecimalField max_digits=30) is unbounded server-side, so an absurd
-    # holding (quantity x rate) can exceed the default 28-digit Decimal context and
-    # raise InvalidOperation from quantize() — that would 500 the ENTIRE asset list
-    # (one bad row breaks every row), violating the ASSET-06 "a read NEVER 500s"
-    # guarantee (WR-04). Quantize under a local high-precision context and, if even
-    # that overflows, degrade the single figure to null rather than crash the read.
-    try:
-        with localcontext() as ctx:
-            ctx.prec = 40
-            normalized = value.quantize(MONEY_QUANTUM).normalize()
-    except InvalidOperation:
-        return None
-    # normalize() can yield exponent form for large integral values (4.5E+9) or
-    # small ones (5E+3); the "f" format spec expands it back to a plain,
-    # non-scientific decimal string ("4500000000" / "5000") with no trailing
-    # zeros. str() pins the result to a plain wire string (never float — D-13).
-    return str(f"{normalized:f}")
 
 
 class ValuationSnapshotSerializer(serializers.ModelSerializer):
@@ -170,79 +149,27 @@ class AssetSerializer(serializers.ModelSerializer):
         return getattr(getattr(request.user, "settings", None), "default_currency", "IRR")
 
     def _rate_to_irr(self, symbol, slug=FX_SLUG):
-        """symbol -> IRR conversion rate under `slug` (the FX slug by default; a
-        price-kind passes its own KIND_SLUG class). IRR passes through as 1 (an
-        IRR value needs no catalog rate — Open Q3). Returns None when the catalog
-        has no rate yet (never-fetched) so the caller degrades to null, never
-        crashes."""
-        if not symbol or symbol == "IRR":
-            return Decimal(1)
-        return catalog.latest_rate(slug=slug, symbol=symbol)
-
-    def _latest_snapshot(self, obj):
-        """The latest ValuationSnapshot by as_of_date (Meta.ordering handles the
-        sort). Reads the prefetch cache — no extra query in the list path."""
-        snapshots = list(obj.valuations.all())
-        return snapshots[0] if snapshots else None
+        """symbol -> IRR conversion rate under `slug`. Thin as_of=None wrapper over
+        valuation.rate_as_of (kept so get_gain keeps its exact semantics). IRR
+        passes through as 1; a never-fetched source returns None (degrade)."""
+        return rate_as_of(symbol, slug, None)
 
     def _value_irr(self, obj):
-        """Canonical IRR value as a Decimal (or None). Price-kinds
-        (currency/gold/crypto/tse): quantity x latest symbol->IRR rate under the
-        kind's own catalog slug (gold/crypto/tse are all quoted directly in IRR —
-        D-09). Manual: latest snapshot value converted to IRR. Returns None (never
-        raises) when the required catalog rate is missing (ASSET-06 degrade)."""
-        if obj.kind in PRICE_KINDS:
-            if obj.quantity is None:
-                return None
-            rate = self._rate_to_irr(obj.symbol, KIND_SLUG[obj.kind])
-            if rate is None:
-                return None  # never-fetched source -> last-known is null, no crash
-            return obj.quantity * rate
-        # manual: current value is the latest dated snapshot, converted to IRR.
-        snapshot = self._latest_snapshot(obj)
-        if snapshot is None:
-            return None
-        rate = self._rate_to_irr(snapshot.currency)
-        if rate is None:
-            return None
-        return snapshot.value * rate
+        """Canonical IRR value as a Decimal (or None) — delegates to the extracted
+        pure chain with as_of=None (the CURRENT value). Zero behavior change: the
+        module logic was lifted verbatim from here (parity test is the gate)."""
+        return value_irr(obj)
 
     def _pivot_to_default(self, value_irr, default_currency):
-        """Display-convert an IRR figure to the user's default_currency. Identity
-        when default is IRR (never stale on that axis). Divides by the default
-        currency's symbol->IRR rate; returns None if that rate is unavailable."""
-        if value_irr is None:
-            return None
-        if default_currency == "IRR":
-            return value_irr
-        rate = catalog.latest_rate(slug=FX_SLUG, symbol=default_currency)
-        if rate is None or rate == 0:
-            return None
-        return value_irr / rate
+        """Display-convert an IRR figure to the user's default_currency — delegates
+        to valuation.pivot_irr_to with as_of=None (identity when default is IRR)."""
+        return pivot_irr_to(value_irr, default_currency)
 
     def _value_source_symbols(self, obj):
         """The `(slug, symbol, ignore_age)` catalog triples the DISPLAYED value
-        depends on (WR-01/D-06).
-
-        A shown figure is only as fresh as its stalest input, and the display
-        pivot divides by the `default_currency` symbol->IRR rate. So staleness /
-        last-fetch attribution must cover BOTH the asset's OWN rate symbol
-        (attributed to its own KIND_SLUG class, with `ignore_age=True` for tse so
-        a legitimate weekend last-close isn't falsely stale — D-06) AND — when the
-        display currency is non-IRR — the `default_currency` FX pivot rate
-        (always age-based, FX_SLUG). IRR needs no catalog rate (identity)."""
-        triples = set()
-        if obj.kind in PRICE_KINDS:
-            if obj.symbol and obj.symbol != "IRR":
-                triples.add((KIND_SLUG[obj.kind], obj.symbol, obj.kind == "tse"))
-        else:
-            snapshot = self._latest_snapshot(obj)
-            if snapshot is not None and snapshot.currency != "IRR":
-                triples.add((FX_SLUG, snapshot.currency, False))
-        default_currency = self._default_currency()
-        if default_currency != "IRR":
-            triples.add((FX_SLUG, default_currency, False))  # age-based FX pivot
-        return triples
+        depends on (WR-01/D-06) — delegates to valuation.value_source_triples.
+        Staleness is a current-health concept, so this is as_of-NONE only."""
+        return value_source_triples(obj, self._default_currency())
 
     # ------------------------------------------------------------ method fields
     def get_value_irr(self, obj):

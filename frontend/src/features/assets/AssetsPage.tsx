@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Alert,
   Box,
@@ -43,6 +43,7 @@ import {
 import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
 import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
 import { toPersianDigits } from "../../lib/date/persianDigits";
+import { plainDecimal } from "./plainDecimal";
 import { useLocale } from "../locale/LocaleProvider";
 import { StalePriceBadge } from "./StalePriceBadge";
 import { AddAssetDialog } from "./AddAssetDialog";
@@ -238,7 +239,55 @@ export function AssetsPage() {
   const valueText = (asset: Asset): string =>
     asset.value != null ? formatMoney(asset.value, defaultCurrency, locale) : "—";
 
-  const secondaryLine = (asset: Asset): string => {
+  // Grammatical plural selector for row.coins/row.shares -- STRING-only (a "1" /
+  // "1.0" quantity is singular), never a Number coercion (the display amount is
+  // always the exact plainDecimal string; count only picks _one vs _other).
+  const isSingularQty = (q: string | null): boolean =>
+    q != null && /^0*1(\.0+)?$/.test(q.trim());
+
+  const secondaryLine = (asset: Asset): ReactNode => {
+    // Phase-9 live-priced kinds: the quantity is a natural-unit QUANTITY, not
+    // currency -- render a plain digit-localized decimal + unit token via the
+    // 09-02 row.* keys. NEVER formatMoney (crypto 8dp must not truncate,
+    // T-09-precision); only the default_currency value figure uses formatMoney.
+    if (asset.kind === "gold" || asset.kind === "crypto" || asset.kind === "tse") {
+      const amount = plainDecimal(asset.quantity, locale);
+      let quantityNode: ReactNode;
+      if (asset.kind === "crypto") {
+        // row.coinAmount "{{amount}} {{symbol}}" -- the whole run is <bdi>-isolated
+        // so the Latin ticker never reorders the digit run in an RTL row (T-09-bidi).
+        quantityNode = (
+          <bdi>
+            {t("assets:row.coinAmount", { amount, symbol: asset.unit || asset.symbol })}
+          </bdi>
+        );
+      } else if (asset.kind === "gold" && asset.unit === "coin") {
+        quantityNode = t("assets:row.coins", { amount, count: isSingularQty(asset.quantity) ? 1 : 2 });
+      } else if (asset.kind === "gold") {
+        quantityNode = t("assets:row.grams", { amount });
+      } else {
+        quantityNode = t("assets:row.shares", { amount, count: isSingularQty(asset.quantity) ? 1 : 2 });
+      }
+      // Optional cost-basis caption -- reused verbatim from the currency row
+      // (gain/loss itself is rendered separately by renderGainLoss).
+      const cost =
+        asset.cost_basis != null
+          ? t("assets:row.costBasis", {
+              amount: formatMoney(
+                asset.cost_basis,
+                (asset.cost_currency || "IRR") as CurrencyCode,
+                locale,
+              ),
+            })
+          : null;
+      return (
+        <>
+          {quantityNode}
+          {cost ? ` · ${cost}` : null}
+        </>
+      );
+    }
+
     const holdingCurrency = asset.symbol as CurrencyCode;
     const bits: string[] = [];
     if (asset.quantity != null) {

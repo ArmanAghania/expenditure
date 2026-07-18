@@ -309,6 +309,41 @@ describe("AssetsPage", () => {
     );
   });
 
+  it("renders the quantity as a plain decimal + unit (NOT formatMoney) while the value uses formatMoney", () => {
+    // A crypto coin amount with 8 dp: plainDecimal trims trailing zeros to
+    // "0.5 BTC" -- formatMoney would instead round to a currency's places / add a
+    // currency prefix. The default_currency VALUE still goes through formatMoney.
+    h.assets = [
+      makeAsset({
+        kind: "crypto",
+        symbol: "BTC",
+        unit: "BTC",
+        quantity: "0.50000000",
+        value: "45000000000",
+        value_irr: "45000000000",
+      }),
+    ];
+    const { unmount } = renderPage();
+    // Plain-decimal quantity + unit (no currency prefix, not truncated to 2dp).
+    expect(screen.getByText("0.5 BTC")).toBeInTheDocument();
+    expect(screen.queryByText(/BTC 0/)).not.toBeInTheDocument();
+    // The value figure still uses formatMoney in the default currency.
+    expect(screen.getByText("IRR 45,000,000,000")).toBeInTheDocument();
+    unmount();
+
+    // Gold grams + tse shares render their own plain-decimal unit tokens.
+    h.assets = [makeAsset({ kind: "gold", symbol: "gold18k", unit: "gram", quantity: "12.5" })];
+    const { unmount: u2 } = renderPage();
+    expect(screen.getByText("12.5 g")).toBeInTheDocument();
+    u2();
+
+    h.assets = [
+      makeAsset({ kind: "tse", symbol: "35700344742885862", unit: "share", quantity: "150" }),
+    ];
+    renderPage();
+    expect(screen.getByText("150 shares")).toBeInTheDocument();
+  });
+
   it("opens the Add-asset dialog from the CTA", async () => {
     const user = userEvent.setup();
     renderPage();

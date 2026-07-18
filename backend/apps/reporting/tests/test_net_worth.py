@@ -33,6 +33,7 @@ from decimal import Decimal
 import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from rest_framework.test import APIClient
 
 from apps.accounting.models import Account, Category, IncomeSource, Transaction
 from apps.assets import catalog, valuation
@@ -331,3 +332,36 @@ class TestOwnerScoped:
 
         bob_total = services.net_worth(bob)["total"]
         assert bob_total != alice_total
+
+
+@pytest.mark.django_db
+class TestNetWorthEndpoint:
+    def test_net_worth_endpoint_authenticated(self, alice):
+        _account(alice, "IRR", "250")
+        client = APIClient()
+        client.force_authenticate(alice)
+        resp = client.get("/api/reporting/net-worth/")
+        assert resp.status_code == 200, resp.data
+        body = resp.json()
+        assert body["default_currency"] == "IRR"
+        assert body["total"] == "250"
+        assert body["is_stale"] is False
+        assert "last_successful_fetch_at" in body
+        assert isinstance(body["breakdown"], list)
+        keys = {b["key"] for b in body["breakdown"]}
+        assert {"accounts", "chequesReceivable", "installmentDebt"} <= keys
+
+    def test_net_worth_requires_auth(self):
+        client = APIClient()
+        resp = client.get("/api/reporting/net-worth/")
+        assert resp.status_code in (401, 403)
+
+    def test_net_worth_endpoint_owner_scoped(self, alice, bob):
+        # alice and bob get different totals from their own data (owner-scoped E2E).
+        _account(alice, "IRR", "111")
+        _account(bob, "IRR", "222")
+        client = APIClient()
+        client.force_authenticate(alice)
+        assert client.get("/api/reporting/net-worth/").json()["total"] == "111"
+        client.force_authenticate(bob)
+        assert client.get("/api/reporting/net-worth/").json()["total"] == "222"

@@ -47,6 +47,7 @@ class ChequeSerializer(serializers.ModelSerializer):
             "bank_name",
             "note",
             "status",
+            "resolved_on",
             "transaction",
             "attachments",
             "owner",
@@ -56,6 +57,10 @@ class ChequeSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "owner",
             "status",
+            # D-04: server-set on the pending->terminal transition; never a
+            # client-writable field (T-10-clientwrite) -- exposed read-only for
+            # the export column only.
+            "resolved_on",
             "transaction",
             "created_at",
             "updated_at",

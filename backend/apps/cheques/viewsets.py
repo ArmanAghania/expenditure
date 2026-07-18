@@ -10,6 +10,8 @@ Route registration lives in 06-04 (backend/api/urls.py); HTTP-level
 isolation/409/balance proofs land there too. This module's own verification is
 `manage.py check` + the model/service tests.
 """
+from datetime import date
+
 from django.db import transaction
 from django_fsm import TransitionNotAllowed
 from django_filters.rest_framework import DjangoFilterBackend
@@ -90,6 +92,10 @@ class ChequeViewSet(OwnedModelViewSet):
         try:
             with transaction.atomic():
                 cheque.bounce()  # emits one deduped cheque_bounced NotificationEvent
+                # D-04: record the terminal-transition date INSIDE the same atomic
+                # block as the NotificationEvent+save, so resolved_on and the event
+                # commit together (no linked transaction here -> use today's date).
+                cheque.resolved_on = date.today()
                 cheque.save()
         except TransitionNotAllowed:
             return Response(
@@ -101,8 +107,12 @@ class ChequeViewSet(OwnedModelViewSet):
     def cancel(self, request, pk=None):
         cheque = self.get_object()
         try:
-            cheque.cancel()
-            cheque.save()
+            with transaction.atomic():
+                cheque.cancel()
+                # D-04: record the terminal-transition date (no linked transaction
+                # here -> use today's date) before persisting the status advance.
+                cheque.resolved_on = date.today()
+                cheque.save()
         except TransitionNotAllowed:
             return Response(
                 {"detail": "invalid_transition"}, status=status.HTTP_409_CONFLICT

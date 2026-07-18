@@ -60,6 +60,13 @@ class Cheque(OwnedModel):
     bank_name = models.CharField(max_length=100, blank=True, default="")
     note = models.CharField(max_length=500, blank=True, default="")
     status = FSMField(default="pending", protected=True, choices=CHEQUE_STATUS_CHOICES)
+    # D-04: Gregorian date the cheque left `pending` (cashed/bounced/cancelled).
+    # Set on the pending->terminal transition; one field suffices because the
+    # FSM is terminal and `status` already records WHICH terminal state. Server-
+    # set only (never a writable serializer field). Makes the "which cheques were
+    # pending as-of date D" set reconstructable for NETW-02. Jalali only at the
+    # UI boundary (D-10).
+    resolved_on = models.DateField(null=True, blank=True, db_index=True)
     transaction = models.OneToOneField(
         "accounting.Transaction",
         on_delete=models.SET_NULL,

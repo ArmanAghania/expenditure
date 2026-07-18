@@ -42,6 +42,10 @@ def cash_cheque(*, cheque, owner, account, category, amount, date, income_source
         note=note,
     )
     cheque.transaction = txn
+    # D-04: record the terminal-transition date from the SAME confirmed ledger
+    # date we booked the Transaction with -- recoverable/exact, so the cheque's
+    # pending history is reconstructable to the exact day (RESEARCH §Event-Log a).
+    cheque.resolved_on = date
     cheque.cash()  # FSM guard pending->cashed; raises TransitionNotAllowed otherwise
     cheque.save()
     return cheque

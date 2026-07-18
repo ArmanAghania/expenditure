@@ -21,6 +21,7 @@
     "manual": "Manual"
   },
   "field": {
+    "kind": "Asset type",
     "name": "Name",
     "currency": "Currency",
     "quantity": "Quantity",
@@ -33,6 +34,15 @@
     "value": "Value",
     "asOfDate": "As of date",
     "note": "Note (optional)"
+  },
+  "kindGroup": {
+    "livePriced": "Live-priced",
+    "manual": "Manual"
+  },
+  "unit": {
+    "gram": "g",
+    "coin": "coin",
+    "shares": "shares"
   },
   "row": {
     "quantityHeld": "{{amount}} held",

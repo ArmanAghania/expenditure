@@ -6,12 +6,13 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControl,
   InputAdornment,
+  InputLabel,
+  ListSubheader,
   MenuItem,
   Select,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -31,21 +32,46 @@ import { dateObjectToApi } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
 
-// AddAssetDialog (UI-SPEC §3a/§3b) -- ONE type-adaptive add/edit dialog reusing
-// the Phase-4 AddTransactionDialog conventions verbatim: a ToggleButtonGroup
-// kind selector (Currency / Real estate / Vehicle / Other, default Currency)
-// whose visible fields adapt, per-currency dir="ltr" digit-normalized amount
-// validation via amountPatternFor(), and a Gregorian-ISO as-of date wire via
-// dateObjectToApi(). The kind toggle is DISABLED in edit (§3b -- kind drives the
-// currency-vs-manual model). A manual asset's value is NEVER edited here; it is
-// appended via Update-valuation (08-07, D-11), so edit-manual shows identity
-// fields only. Every mutation invalidates ["assets"] via the hook onSuccess.
+// AddAssetDialog (UI-SPEC §2/§3a/§3b) -- ONE type-adaptive add/edit dialog. The
+// kind selector is a GROUPED Select (Live-priced: Currency/Gold/Crypto/Stocks ·
+// Manual: Real estate/Vehicle/Other) -- Phase 9 promoted it from the Phase-8
+// 4-segment toggle group since seven kinds don't fit as toggles in a
+// maxWidth="xs" dialog (UI-SPEC §2a). Selecting a kind swaps the field set; the
+// selector is DISABLED in edit (kind is immutable, §3b). Live-priced kinds share
+// the quantity + optional-cost-basis pattern; gold/crypto/tse quantities are
+// natural units (grams/coins/coin-amount/shares) with a UNIT/SYMBOL adornment,
+// NOT a currency code, and use a plain unsigned-decimal (up to 8 dp) validity so
+// a crypto amount is never clamped by a currency pattern. Manual assets carry an
+// append-only valuation history (value appended via Update-valuation, D-11), so
+// edit-manual shows identity only. Every mutation invalidates ["assets"].
 
-// The four toggle segments map to (kind, subtype). Currency held IRR-in-IRR is
-// degenerate, so the held-currency Select excludes the base (IRR).
-type KindChoice = "currency" | "real_estate" | "vehicle" | "other";
-const KIND_SEGMENTS: KindChoice[] = ["currency", "real_estate", "vehicle", "other"];
+// The seven kinds map to (kind, subtype): live-priced kinds carry subtype "".
+type KindChoice =
+  | "currency"
+  | "gold"
+  | "crypto"
+  | "tse"
+  | "real_estate"
+  | "vehicle"
+  | "other";
 const HELD_CURRENCY_OPTIONS = CURRENCY_OPTIONS.filter((o) => o.code !== "IRR");
+
+// Curated gold instruments + crypto coins -- MIRROR the backend source of truth
+// (apps/assets/instruments.py GOLD_INSTRUMENTS / CRYPTO_COINS). The value is the
+// catalog `symbol` posted as Asset.symbol; the i18n suffix localizes the option
+// label; the unit drives the quantity adornment (gram vs coin).
+const GOLD_OPTIONS: { value: string; i18n: string; unit: "gram" | "coin" }[] = [
+  { value: "gold18k", i18n: "gold18k", unit: "gram" },
+  { value: "coin_emami", i18n: "coinEmami", unit: "coin" },
+  { value: "coin_bahar", i18n: "coinBahar", unit: "coin" },
+  { value: "coin_half", i18n: "coinHalf", unit: "coin" },
+  { value: "coin_quarter", i18n: "coinQuarter", unit: "coin" },
+];
+const CRYPTO_OPTIONS: { value: string; i18n: string }[] = [
+  { value: "BTC", i18n: "btc" },
+  { value: "ETH", i18n: "eth" },
+  { value: "USDT", i18n: "usdt" },
+];
 
 export type AddAssetDialogProps = {
   open: boolean;
@@ -58,6 +84,8 @@ export type AddAssetDialogProps = {
 type AssetFormValues = {
   name: string;
   symbol: CurrencyCode; // held foreign currency (currency kind)
+  goldInstrument: string; // catalog symbol (gold kind)
+  coin: string; // catalog symbol (crypto kind)
   quantity: string;
   costBasis: string;
   costCurrency: CurrencyCode;
@@ -70,6 +98,8 @@ type AssetFormValues = {
 const EMPTY_FORM: Omit<AssetFormValues, "asOfDate"> & { asOfDate: DateObject | null } = {
   name: "",
   symbol: "USD",
+  goldInstrument: "gold18k",
+  coin: "BTC",
   quantity: "",
   costBasis: "",
   costCurrency: "IRR",
@@ -88,14 +118,32 @@ function wireAmountToInput(amount: string | null): string {
   return unsigned.replace(/0+$/, "").replace(/\.$/, "");
 }
 
-const subtypeToChoice = (asset: Asset): KindChoice =>
-  asset.kind === "currency"
-    ? "currency"
-    : asset.subtype === "real_estate"
-      ? "real_estate"
-      : asset.subtype === "vehicle"
-        ? "vehicle"
-        : "other";
+// Plain unsigned-decimal validity (up to 8 fractional digits) for gold/crypto/
+// tse quantities -- NOT a currency pattern (T-09-precision: a crypto 8-dp amount
+// must never be clamped by a 2-dp currency rule). String-only, no Number().
+const PLAIN_QTY_PATTERN = /^\d{1,18}(\.\d{1,8})?$/;
+function plainAmountState(raw: string) {
+  const trimmed = (raw ?? "").trim();
+  const matches = PLAIN_QTY_PATTERN.test(trimmed);
+  const isZero = /^0*(\.0*)?$/.test(trimmed);
+  return {
+    showInvalid: trimmed.length > 0 && !matches,
+    showZero: trimmed.length > 0 && matches && isZero,
+    valid: trimmed.length > 0 && matches && !isZero,
+  };
+}
+
+const subtypeToChoice = (asset: Asset): KindChoice => {
+  if (asset.kind === "currency") return "currency";
+  if (asset.kind === "gold") return "gold";
+  if (asset.kind === "crypto") return "crypto";
+  if (asset.kind === "tse") return "tse";
+  return asset.subtype === "real_estate"
+    ? "real_estate"
+    : asset.subtype === "vehicle"
+      ? "vehicle"
+      : "other";
+};
 
 export function AddAssetDialog({
   open,
@@ -117,6 +165,11 @@ export function AddAssetDialog({
   const isEditMode = asset != null;
   const [kindChoice, setKindChoice] = useState<KindChoice>("currency");
   const isCurrency = kindChoice === "currency";
+  const isGold = kindChoice === "gold";
+  const isCrypto = kindChoice === "crypto";
+  const isTse = kindChoice === "tse";
+  const isManual = !isCurrency && !isGold && !isCrypto && !isTse;
+  const isLivePriced = isCurrency || isGold || isCrypto || isTse;
 
   const {
     control,
@@ -134,7 +187,9 @@ export function AddAssetDialog({
       reset({
         ...EMPTY_FORM,
         name: asset.name ?? "",
-        symbol: (asset.symbol || "USD") as CurrencyCode,
+        symbol: (asset.kind === "currency" ? asset.symbol || "USD" : "USD") as CurrencyCode,
+        goldInstrument: asset.kind === "gold" ? asset.symbol || "gold18k" : "gold18k",
+        coin: asset.kind === "crypto" ? asset.symbol || "BTC" : "BTC",
         quantity: wireAmountToInput(asset.quantity),
         costBasis: wireAmountToInput(asset.cost_basis),
         costCurrency: (asset.cost_currency || "IRR") as CurrencyCode,
@@ -150,12 +205,14 @@ export function AddAssetDialog({
 
   const watchedName = watch("name");
   const watchedSymbol = watch("symbol");
+  const watchedGoldInstrument = watch("goldInstrument");
+  const watchedCoin = watch("coin");
   const watchedQuantity = watch("quantity");
   const watchedValue = watch("value");
   const watchedValuationCurrency = watch("valuationCurrency");
   const watchedDate = watch("asOfDate");
 
-  // Unsigned amount validity for the currently-relevant amount field.
+  // Unsigned amount validity for a currency amount field (per-currency pattern).
   const amountState = (raw: string, currency: CurrencyCode) => {
     const trimmed = (raw ?? "").trim();
     const matches = amountPatternFor(currency, "unsigned").test(trimmed);
@@ -166,35 +223,62 @@ export function AddAssetDialog({
       valid: trimmed.length > 0 && matches && !isZero,
     };
   };
-  const quantityState = amountState(watchedQuantity, watchedSymbol);
+  // Currency quantity uses the per-currency pattern; gold/crypto/tse quantities
+  // use the plain up-to-8-dp validity (natural units, never a currency clamp).
+  const quantityState = isCurrency
+    ? amountState(watchedQuantity, watchedSymbol)
+    : plainAmountState(watchedQuantity);
   const valueState = amountState(watchedValue, watchedValuationCurrency);
   const nameValid = watchedName.trim().length > 0;
 
-  const requiredValid = isCurrency
-    ? quantityState.valid
-    : isEditMode
-      ? nameValid // edit-manual: identity only (value appended via Update-valuation)
-      : nameValid && valueState.valid && watchedDate != null;
+  // The selected gold instrument's unit token drives the quantity adornment
+  // (g / «گرم» for gram-gold, coin / «عدد» for coins) -- NOT a currency code.
+  const goldUnit = GOLD_OPTIONS.find((o) => o.value === watchedGoldInstrument)?.unit ?? "gram";
+
+  const requiredValid =
+    isCurrency || isGold || isCrypto
+      ? quantityState.valid
+      : isManual
+        ? isEditMode
+          ? nameValid // edit-manual: identity only (value appended via Update-valuation)
+          : nameValid && valueState.valid && watchedDate != null
+        : false; // tse gate added in Task 2
 
   const primaryDisabled = isEditMode ? !isDirty || !requiredValid : !requiredValid;
 
   const onSubmit = handleSubmit(async (values) => {
     try {
       const trimmedCost = values.costBasis.trim();
+      const costFields = {
+        cost_basis: trimmedCost ? trimmedCost : null,
+        cost_currency: trimmedCost ? values.costCurrency : undefined,
+      };
       if (isCurrency) {
         const base = {
           name: values.name.trim(),
           symbol: values.symbol,
           quantity: values.quantity.trim(),
-          cost_basis: trimmedCost ? trimmedCost : null,
-          cost_currency: trimmedCost ? values.costCurrency : undefined,
+          ...costFields,
         };
         if (isEditMode && asset) {
           await updateAsset.mutateAsync({ id: asset.id, ...base });
         } else {
           await createAsset.mutateAsync({ kind: "currency", ...base } as AssetCreatePayload);
         }
-      } else {
+      } else if (isGold || isCrypto) {
+        const base = {
+          symbol: isGold ? values.goldInstrument : values.coin,
+          quantity: values.quantity.trim(),
+          ...costFields,
+        };
+        if (isEditMode && asset) {
+          await updateAsset.mutateAsync({ id: asset.id, ...base });
+        } else if (isGold) {
+          await createAsset.mutateAsync({ kind: "gold", ...base } as AssetCreatePayload);
+        } else {
+          await createAsset.mutateAsync({ kind: "crypto", ...base } as AssetCreatePayload);
+        }
+      } else if (isManual) {
         // Manual: identity in edit; a create seeds the first append-only
         // ValuationSnapshot via the 08-04 write-only initial_* keys (D-11).
         if (isEditMode && asset) {
@@ -230,51 +314,52 @@ export function AddAssetDialog({
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>{isEditMode ? t("assets:editAsset") : t("assets:addAsset")}</DialogTitle>
       <DialogContent>
-        {/* DOM order Currency/Real estate/Vehicle/Other -- logical order flips
-            with theme.direction, never hardcoded. Kind is LOCKED in edit (§3b). */}
-        <ToggleButtonGroup
-          value={kindChoice}
-          exclusive
-          onChange={(_, next: KindChoice | null) => {
-            if (next) setKindChoice(next);
-          }}
-          fullWidth
-          color="primary"
-          sx={{ mb: 1, mt: 1 }}
-        >
-          {KIND_SEGMENTS.map((seg) => (
-            <ToggleButton key={seg} value={seg} disabled={isEditMode}>
-              {seg === "currency"
-                ? t("assets:kind.currency")
-                : seg === "real_estate"
-                  ? t("assets:kind.realEstate")
-                  : seg === "vehicle"
-                    ? t("assets:kind.vehicle")
-                    : t("assets:kind.other")}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+        {/* Kind selector -- a GROUPED Select (Live-priced / Manual) since seven
+            kinds don't fit as toggles in xs (§2a). LOCKED in edit (§3b). */}
+        <FormControl fullWidth sx={{ mt: 1, mb: 1 }}>
+          <InputLabel id="asset-kind-label">{t("assets:field.kind")}</InputLabel>
+          <Select
+            labelId="asset-kind-label"
+            label={t("assets:field.kind")}
+            value={kindChoice}
+            disabled={isEditMode}
+            onChange={(e) => setKindChoice(e.target.value as KindChoice)}
+          >
+            <ListSubheader>{t("assets:kindGroup.livePriced")}</ListSubheader>
+            <MenuItem value="currency">{t("assets:kind.currency")}</MenuItem>
+            <MenuItem value="gold">{t("assets:kind.gold")}</MenuItem>
+            <MenuItem value="crypto">{t("assets:kind.crypto")}</MenuItem>
+            <MenuItem value="tse">{t("assets:kind.tse")}</MenuItem>
+            <ListSubheader>{t("assets:kindGroup.manual")}</ListSubheader>
+            <MenuItem value="real_estate">{t("assets:kind.realEstate")}</MenuItem>
+            <MenuItem value="vehicle">{t("assets:kind.vehicle")}</MenuItem>
+            <MenuItem value="other">{t("assets:kind.other")}</MenuItem>
+          </Select>
+        </FormControl>
 
-        {/* Name -- required for manual, optional label for currency. */}
-        <Controller
-          name="name"
-          control={control}
-          render={({ field }) => (
-            <TextField
-              {...field}
-              label={t("assets:field.name")}
-              fullWidth
-              margin="normal"
-              required={!isCurrency}
-              error={!isCurrency && !!errors.name}
-              helperText={
-                !isCurrency && watchedName.trim().length === 0
-                  ? t("assets:validation.nameRequired")
-                  : undefined
-              }
-            />
-          )}
-        />
+        {/* Name -- required for manual, optional label for currency; hidden for
+            gold/crypto/tse (the instrument/coin/ticker is the identity). */}
+        {(isCurrency || isManual) && (
+          <Controller
+            name="name"
+            control={control}
+            render={({ field }) => (
+              <TextField
+                {...field}
+                label={t("assets:field.name")}
+                fullWidth
+                margin="normal"
+                required={!isCurrency}
+                error={!isCurrency && !!errors.name}
+                helperText={
+                  !isCurrency && watchedName.trim().length === 0
+                    ? t("assets:validation.nameRequired")
+                    : undefined
+                }
+              />
+            )}
+          />
+        )}
 
         {isCurrency && (
           <>
@@ -321,8 +406,113 @@ export function AddAssetDialog({
                 />
               )}
             />
+          </>
+        )}
 
-            {/* Optional cost basis -> drives gain/loss; omit for no delta. */}
+        {/* Gold branch -- curated instrument Select + quantity with the
+            instrument's UNIT adornment (g / coin), not a currency code (§2b). */}
+        {isGold && (
+          <>
+            <Typography id="asset-gold-instrument-label" variant="body2" sx={{ mt: 2 }}>
+              {t("assets:field.goldInstrument")}
+            </Typography>
+            <Controller
+              name="goldInstrument"
+              control={control}
+              render={({ field }) => (
+                <Select {...field} fullWidth labelId="asset-gold-instrument-label">
+                  {GOLD_OPTIONS.map((opt) => (
+                    <MenuItem key={opt.value} value={opt.value}>
+                      {t(`assets:instrument.${opt.i18n}`)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              )}
+            />
+
+            <Controller
+              name="quantity"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  onChange={(e) => field.onChange(toEnglishDigits(e.target.value))}
+                  label={t("assets:field.quantity")}
+                  fullWidth
+                  margin="normal"
+                  required
+                  error={quantityState.showInvalid || quantityState.showZero}
+                  helperText={
+                    quantityState.showInvalid
+                      ? t("assets:validation.amount")
+                      : quantityState.showZero
+                        ? t("assets:validation.quantityRequired")
+                        : undefined
+                  }
+                  slotProps={{
+                    htmlInput: { dir: "ltr", inputMode: "decimal" },
+                    input: amountAdornment(t(`assets:unit.${goldUnit}`)),
+                  }}
+                />
+              )}
+            />
+          </>
+        )}
+
+        {/* Crypto branch -- curated coin Select + quantity with the coin SYMBOL
+            adornment (<bdi>), up to 8 dp, never clamped (§2c). */}
+        {isCrypto && (
+          <>
+            <Typography id="asset-coin-label" variant="body2" sx={{ mt: 2 }}>
+              {t("assets:field.coin")}
+            </Typography>
+            <Controller
+              name="coin"
+              control={control}
+              render={({ field }) => (
+                <Select {...field} fullWidth labelId="asset-coin-label">
+                  {CRYPTO_OPTIONS.map((opt) => (
+                    <MenuItem key={opt.value} value={opt.value}>
+                      {t(`assets:coin.${opt.i18n}`)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              )}
+            />
+
+            <Controller
+              name="quantity"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  onChange={(e) => field.onChange(toEnglishDigits(e.target.value))}
+                  label={t("assets:field.quantity")}
+                  fullWidth
+                  margin="normal"
+                  required
+                  error={quantityState.showInvalid || quantityState.showZero}
+                  helperText={
+                    quantityState.showInvalid
+                      ? t("assets:validation.amount")
+                      : quantityState.showZero
+                        ? t("assets:validation.quantityRequired")
+                        : undefined
+                  }
+                  slotProps={{
+                    htmlInput: { dir: "ltr", inputMode: "decimal" },
+                    input: amountAdornment(watchedCoin),
+                  }}
+                />
+              )}
+            />
+          </>
+        )}
+
+        {/* Optional cost basis -> drives gain/loss; shared by every live-priced
+            kind (currency/gold/crypto/tse). Omit for no delta. */}
+        {isLivePriced && (
+          <>
             <Controller
               name="costBasis"
               control={control}
@@ -361,7 +551,7 @@ export function AddAssetDialog({
 
         {/* Manual initial valuation -- create only (value is appended via
             Update-valuation in edit, D-11 / §3b). */}
-        {!isCurrency && !isEditMode && (
+        {isManual && !isEditMode && (
           <>
             <Controller
               name="value"

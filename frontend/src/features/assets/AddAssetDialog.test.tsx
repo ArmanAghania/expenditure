@@ -77,6 +77,16 @@ function renderDialog(props: Partial<React.ComponentProps<typeof AddAssetDialog>
   return { onSaved, onError, onClose };
 }
 
+// Pick a kind from the grouped Select (Live-priced / Manual) -- the Phase-9
+// promotion of the Phase-8 4-segment ToggleButtonGroup (UI-SPEC §2a).
+async function selectKind(
+  user: ReturnType<typeof userEvent.setup>,
+  optionName: RegExp,
+) {
+  await user.click(screen.getByRole("combobox", { name: /asset type/i }));
+  await user.click(await screen.findByRole("option", { name: optionName }));
+}
+
 describe("AddAssetDialog", () => {
   beforeEach(() => {
     useAuthStore.setState({ accessToken: "fake-token", status: "authenticated" });
@@ -118,8 +128,8 @@ describe("AddAssetDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    // Switch to a manual kind -> the field set adapts.
-    await user.click(screen.getByRole("button", { name: /real estate/i }));
+    // Switch to a manual kind via the grouped Select -> the field set adapts.
+    await selectKind(user, /real estate/i);
     await user.type(screen.getByLabelText(/name/i), "Apartment — Tehran");
     await user.type(screen.getByLabelText(/value/i), "9000000000");
 
@@ -138,10 +148,61 @@ describe("AddAssetDialog", () => {
     expect(payload.initial_as_of_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("disables the kind toggle in edit mode", () => {
+  it("creates a gold holding: curated instrument symbol + quantity + unit adornment", async () => {
+    const user = userEvent.setup();
+    const { onSaved } = renderDialog();
+
+    await selectKind(user, /^gold$/i);
+    // The gold instrument Select defaults to 18k gold (a gram unit).
+    expect(screen.getByRole("combobox", { name: /gold type/i })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/quantity/i), "12.5");
+    // The quantity adornment is the instrument's UNIT (g), not a currency code.
+    expect(screen.getByText("g")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /add asset/i }));
+    await waitFor(() =>
+      expect(h.createAsset).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "gold", symbol: "gold18k", quantity: "12.5" }),
+      ),
+    );
+    expect(onSaved).toHaveBeenCalled();
+  });
+
+  it("creates a crypto holding and accepts an 8-dp amount (never clamped)", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await selectKind(user, /^crypto$/i);
+    // The coin Select defaults to BTC; the quantity adornment is the coin symbol.
+    await user.click(screen.getByRole("combobox", { name: /coin/i }));
+    await user.click(await screen.findByRole("option", { name: /ethereum/i }));
+    await user.type(screen.getByLabelText(/quantity/i), "0.12345678");
+
+    await user.click(screen.getByRole("button", { name: /add asset/i }));
+    await waitFor(() =>
+      expect(h.createAsset).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "crypto", symbol: "ETH", quantity: "0.12345678" }),
+      ),
+    );
+  });
+
+  it("blocks submit on a zero gold/crypto quantity", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await selectKind(user, /^crypto$/i);
+    const submit = screen.getByRole("button", { name: /add asset/i });
+    expect(submit).toBeDisabled(); // empty quantity
+    await user.type(screen.getByLabelText(/quantity/i), "0");
+    expect(submit).toBeDisabled(); // zero quantity
+  });
+
+  it("disables the grouped kind Select in edit mode", () => {
     renderDialog({ asset: makeAsset({}) });
-    expect(screen.getByRole("button", { name: /real estate/i })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /^currency$/i })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: /asset type/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("hides the value field when editing a manual asset (value is append-only)", () => {

@@ -21,6 +21,7 @@
     "manual": "دستی"
   },
   "field": {
+    "kind": "نوع دارایی",
     "name": "نام",
     "currency": "واحد پول",
     "quantity": "مقدار",
@@ -33,6 +34,15 @@
     "value": "ارزش",
     "asOfDate": "تاریخ ارزش‌گذاری",
     "note": "یادداشت (اختیاری)"
+  },
+  "kindGroup": {
+    "livePriced": "قیمت‌گذاری زنده",
+    "manual": "دستی"
+  },
+  "unit": {
+    "gram": "گرم",
+    "coin": "عدد",
+    "shares": "سهم"
   },
   "row": {
     "quantityHeld": "{{amount}} موجود",

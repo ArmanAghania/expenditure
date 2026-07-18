@@ -343,9 +343,9 @@ Plans:
 Plans:
 
 **Wave 1**
-- [ ] 11-01-PLAN.md — Backend foundation: promote `currency_to_irr`, register `apps.goals`/`apps.predictions` + daily prediction beat, multi-currency/stale test fixtures
-- [ ] 11-06-PLAN.md — Goals frontend: /goals list + card + add/edit dialog (grouped Select-multiple links)
-- [ ] 11-07-PLAN.md — Predictions frontend: /spend-forecast predicted-vs-actual (reused @mui/x-charts BarChart, delta-only color)
+- [x] 11-01-PLAN.md — Backend foundation: promote `currency_to_irr`, register `apps.goals`/`apps.predictions` + daily prediction beat, multi-currency/stale test fixtures
+- [x] 11-06-PLAN.md — Goals frontend: /goals list + card + add/edit dialog (grouped Select-multiple links)
+- [x] 11-07-PLAN.md — Predictions frontend: /spend-forecast predicted-vs-actual (reused @mui/x-charts BarChart, delta-only color)
 
 **Wave 2** *(blocked on Wave 1)*
 - [ ] 11-02-PLAN.md — Goals backend: Goal model + owner-scoped M2M CRUD API (GOAL-01/02) *(depends on 11-01)*
@@ -395,7 +395,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
-| 11. Goals & Spend Prediction | 0/8 | Ready to execute | - |
+| 11. Goals & Spend Prediction | 3/8 | In progress | 11-01, 11-06, 11-07 |
 | 12. Gamification | 0/TBD | Not started | - |
 
 ## Coverage Notes

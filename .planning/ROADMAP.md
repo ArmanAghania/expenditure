@@ -348,9 +348,9 @@ Plans:
 - [x] 11-07-PLAN.md — Predictions frontend: /spend-forecast predicted-vs-actual (reused @mui/x-charts BarChart, delta-only color)
 
 **Wave 2** *(blocked on Wave 1)*
-- [ ] 11-02-PLAN.md — Goals backend: Goal model + owner-scoped M2M CRUD API (GOAL-01/02) *(depends on 11-01)*
-- [ ] 11-04-PLAN.md — Predictions backend: immutable PredictionSnapshot + rolling-average/recurring split (PRED-01) *(depends on 11-01)*
-- [ ] 11-08-PLAN.md — App wiring: `goals`/`predictions` i18n namespaces + routes + AppBar nav *(depends on 11-06, 11-07)*
+- [x] 11-02-PLAN.md — Goals backend: Goal model + owner-scoped M2M CRUD API (GOAL-01/02) *(depends on 11-01)*
+- [x] 11-04-PLAN.md — Predictions backend: immutable PredictionSnapshot + rolling-average/recurring split (PRED-01) *(depends on 11-01)*
+- [x] 11-08-PLAN.md — App wiring: `goals`/`predictions` i18n namespaces + routes + AppBar nav *(depends on 11-06, 11-07)*
 
 **Wave 3** *(blocked on Wave 2)*
 - [ ] 11-03-PLAN.md — Goals backend: per-leg `goal_progress` aggregator + serializer field (GOAL-03) *(depends on 11-01, 11-02)*
@@ -395,7 +395,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
-| 11. Goals & Spend Prediction | 3/8 | In progress | 11-01, 11-06, 11-07 |
+| 11. Goals & Spend Prediction | 6/8 | In progress | 11-01, 11-02, 11-04, 11-06, 11-07, 11-08 |
 | 12. Gamification | 0/TBD | Not started | - |
 
 ## Coverage Notes

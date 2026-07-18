@@ -6,11 +6,15 @@ inside the delegated `services.net_worth` aggregator, which calls `.for_user(use
 on every owned leg (Pitfall 7). The service already returns a wire-ready dict of
 signed decimal strings, so `get` just delegates and wraps it in a Response.
 """
+from datetime import date
+
+from django.http import HttpResponse
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import services
+from .export import build_export_zip
 
 
 class NetWorthView(APIView):
@@ -44,3 +48,29 @@ class TrendView(APIView):
         if range_param not in self.ALLOWED_RANGES:
             return Response({"detail": "Invalid range."}, status=400)
         return Response(services.reconstruct_trend(request.user, range_param))
+
+
+class ExportView(APIView):
+    """GET /api/reporting/export/ — EXPORT-01: a synchronous, owner-scoped CSV
+    export as an in-memory ZIP of four per-entity CSVs (D-08). This is a data-exfil
+    surface (the phase's second-highest risk), so the controls are structural:
+    `IsAuthenticated` (unauth -> 401/403), every entity `.for_user(request.user)`
+    inside `build_export_zip` (the ZIP holds ONLY the requester's rows, Pitfall 7),
+    and hardcoded archive member names (no path traversal, V12).
+
+    Returns a plain `django.http.HttpResponse` (NOT a DRF Response) with
+    `content_type="application/zip"` and a `Content-Disposition: attachment`
+    filename so the browser downloads it. Header language follows the user's
+    `settings.locale` (en/fa)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        locale = getattr(getattr(request.user, "settings", None), "locale", "en")
+        data = build_export_zip(request.user, locale)
+        resp = HttpResponse(data, content_type="application/zip")
+        resp["Content-Disposition"] = (
+            'attachment; filename="expenditure-export-%s.zip"'
+            % date.today().isoformat()
+        )
+        return resp

@@ -25,7 +25,7 @@ from apps.notifications.views import (
 from apps.notifications.viewsets import NotificationViewSet
 from apps.recurring.upcoming import UpcomingView
 from apps.recurring.viewsets import OccurrenceViewSet, RecurringItemViewSet
-from apps.reporting.views import NetWorthView, TrendView
+from apps.reporting.views import ExportView, NetWorthView, TrendView
 from apps.users.views import UserSettingsView
 
 router = DefaultRouter()
@@ -99,4 +99,7 @@ urlpatterns = [
         TrendView.as_view(),
         name="net-worth-trend",
     ),
+    # CSV export (EXPORT-01, D-08) — a synchronous owner-scoped ZIP-of-CSVs.
+    # Literal path, before router.urls; adjacent to the other reporting paths.
+    path("reporting/export/", ExportView.as_view(), name="reporting-export"),
 ] + router.urls

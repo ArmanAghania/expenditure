@@ -77,14 +77,14 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Goals
 
-- [ ] **GOAL-01**: User can create a savings goal with a target amount and deadline
-- [ ] **GOAL-02**: User can link a goal to one or more specific accounts/assets
-- [ ] **GOAL-03**: User can view progress toward a goal, derived automatically from linked account/asset balances
+- [x] **GOAL-01**: User can create a savings goal with a target amount and deadline
+- [x] **GOAL-02**: User can link a goal to one or more specific accounts/assets
+- [x] **GOAL-03**: User can view progress toward a goal, derived automatically from linked account/asset balances
 
 ### Spend Prediction
 
-- [ ] **PRED-01**: System predicts next month's spending per category, based on recent transaction history and known recurring items
-- [ ] **PRED-02**: User can view predicted vs. actual spend per category
+- [x] **PRED-01**: System predicts next month's spending per category, based on recent transaction history and known recurring items
+- [x] **PRED-02**: User can view predicted vs. actual spend per category
 
 ### Gamification
 
@@ -184,11 +184,11 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | NETW-01 | Phase 10: Net Worth, Valuation & Data Export | Complete (Plan 10-03/10-07) |
 | NETW-02 | Phase 10: Net Worth, Valuation & Data Export | Complete (Plan 10-04/10-07) |
 | EXPORT-01 | Phase 10: Net Worth, Valuation & Data Export | Complete (Plan 10-05/10-07) |
-| GOAL-01 | Phase 11: Goals & Spend Prediction | Pending |
-| GOAL-02 | Phase 11: Goals & Spend Prediction | Pending |
-| GOAL-03 | Phase 11: Goals & Spend Prediction | Pending |
-| PRED-01 | Phase 11: Goals & Spend Prediction | Pending |
-| PRED-02 | Phase 11: Goals & Spend Prediction | Pending |
+| GOAL-01 | Phase 11: Goals & Spend Prediction | Complete |
+| GOAL-02 | Phase 11: Goals & Spend Prediction | Complete |
+| GOAL-03 | Phase 11: Goals & Spend Prediction | Complete |
+| PRED-01 | Phase 11: Goals & Spend Prediction | Complete |
+| PRED-02 | Phase 11: Goals & Spend Prediction | Complete |
 | GAME-01 | Phase 12: Gamification | Pending |
 | GAME-02 | Phase 12: Gamification | Pending |
 | GAME-03 | Phase 12: Gamification | Pending |

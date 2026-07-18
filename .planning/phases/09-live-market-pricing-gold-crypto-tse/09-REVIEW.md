@@ -26,7 +26,17 @@ findings:
   warning: 5
   info: 3
   total: 8
-status: issues_found
+status: resolved
+resolution:
+  resolved_at: 2026-07-18
+  WR-01: fixed (1f73da9)
+  WR-02: fixed (cb89916)
+  WR-03: fixed (eaa33ce)
+  WR-04: fixed (86a0f67)
+  WR-05: fixed (7c754bd)
+  IN-01: fixed (1f73da9)
+  IN-02: fixed (1f73da9)
+  IN-03: fixed (cb89916)
 ---
 
 # Phase 9: Code Review Report
@@ -66,6 +76,7 @@ defect and four robustness/quality issues are described below.
 
 ### WR-01: Persian gold-coin and TSE-share quantity lines fall back to English (missing i18next plural keys)
 
+**Status:** FIXED (1f73da9) — added `coins_one/_other`, `shares_one/_other` to fa/assets.json; i18n plural-parity test added.
 **File:** `frontend/src/i18n/locales/fa/assets.json:47-59` (and `AssetsPage.tsx:265,269`)
 **Issue:** `secondaryLine` renders gold-coin and share quantities with a `count`:
 ```ts
@@ -91,6 +102,7 @@ in the app's primary locale — it is guaranteed, not an edge case. (Gold *grams
 
 ### WR-02: `_tse_sync_queries` passes insCodes (not tickers) to the ticker-search endpoint
 
+**Status:** FIXED (cb89916) — held insCodes resolve to tickers via the local `TseInstrument` index; unresolvable insCodes contribute no query; tests lock both.
 **File:** `backend/apps/assets/tasks.py:121-136`
 **Issue:** The docstring states the union adds "the distinct **tickers** of what users already
 HOLD", but for a tse `Asset` the `symbol` column stores the **17-digit insCode**, not the
@@ -114,6 +126,7 @@ and union `held_tickers` (not raw symbols) with `_TSE_SYNC_SEED`.
 
 ### WR-03: `TseAdapter._parse_rate` raises instead of falling back when `pDrCotVal` is null/missing
 
+**Status:** FIXED (eaa33ce) — null/missing `pDrCotVal` falls back to `pClosing`; raises only when both are absent/invalid; null + missing + both-absent paths tested.
 **File:** `backend/apps/assets/adapters.py:441-445`
 **Issue:** The documented intent is "Prefer the last trade (`pDrCotVal`) when the board
 traded; **else the close** (`pClosing`)". But `last = self._to_decimal(info.get("pDrCotVal"), ...)`
@@ -134,6 +147,7 @@ return self._band_check(self._to_decimal(info.get("pClosing"), "pClosing"))
 
 ### WR-04: `money_str` can raise `InvalidOperation` on extreme magnitudes, violating the ASSET-06 "never 500" guarantee
 
+**Status:** FIXED (86a0f67) — quantize under a local `prec=40` context; a beyond-precision figure degrades to null instead of 500-ing the list; extreme-holding API test + direct `money_str` test added.
 **File:** `backend/apps/assets/serializers.py:42-53`
 **Issue:** `value.quantize(MONEY_QUANTUM)` runs under the default Decimal context
 (`prec=28`). `quantity` is a `DecimalField(max_digits=30, decimal_places=8)` — up to 22
@@ -157,6 +171,7 @@ magnitudes 400 at write time instead of degrading a read.
 
 ### WR-05: `TseAdapter.fetch` docstring contradicts the load-bearing tse fetch-set invariant
 
+**Status:** FIXED (7c754bd) — docstring now describes the holdings-derived fetch set via `held_tse_ins_codes()`; documentation-only.
 **File:** `backend/apps/assets/adapters.py:416-418`
 **Issue:** The docstring says: "When `ins_codes` is None the caller (`refresh_tse_rates`)
 passes the distinct owner-held **`PriceSource.symbol` values** under `slug="tse"`." That is
@@ -171,6 +186,7 @@ will mislead a future maintainer into re-introducing the chicken-and-egg bug.
 
 ### IN-01: Dead / unreachable FA locale keys after WR-01 fix
 
+**Status:** FIXED (1f73da9) — non-suffixed `row.coins`/`row.shares` removed as part of the WR-01 plural-key fix.
 **File:** `frontend/src/i18n/locales/fa/assets.json:56,58`
 **Issue:** The non-suffixed `row.coins` and `row.shares` keys are never resolved by any
 `t(...)` call (all call sites pass `count`, forcing `_one`/`_other`). They are dead once
@@ -179,6 +195,7 @@ WR-01 is fixed.
 
 ### IN-02: Unused validation string `validation.tickerRequired`
 
+**Status:** FIXED (1f73da9) — confirmed unreferenced (grep) and removed from both en/fa assets.json.
 **File:** `frontend/src/i18n/locales/en/assets.json:117` / `fa/assets.json:115`
 **Issue:** `validation.tickerRequired` is defined in both locales but never referenced — the
 ticker field surfaces state via `ticker.checking`/`resolved`/`notFound` instead. Harmless
@@ -187,6 +204,7 @@ but dead copy.
 
 ### IN-03: `_tse_sync_queries` and `refresh_tse_rates` duplicate the held-symbol query
 
+**Status:** FIXED (cb89916) — extracted `held_tse_ins_codes()` helper reused by both call sites (the natural home for the WR-02 fix).
 **File:** `backend/apps/assets/tasks.py:126-131,247-252`
 **Issue:** Both build `Asset.objects.filter(kind="tse").exclude(symbol="").values_list("symbol",
 flat=True).distinct()` inline. Minor duplication; extracting a small helper (e.g.

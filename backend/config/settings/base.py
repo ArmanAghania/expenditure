@@ -299,6 +299,31 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.assets.tasks.refresh_fx_rates",
         "schedule": crontab(minute=0),
     },
+    # Phase 9 (09-05, D-07/Pitfall 8): three INDEPENDENT per-source refreshes + the daily
+    # local-index sync, each on the `pricing` queue the worker ALREADY consumes — NO
+    # docker-compose change this phase (the -Q pricing fix shipped in 08-03). Per-class
+    # cadence (D-07): gold hourly, crypto ~10-min, tse only during بورس trading hours so
+    # the market-hours-aware staleness (09-04 ignore_age) reads a weekend/evening last-close
+    # as current, not stale. All four entry names are STABLE — never rename them or
+    # DatabaseScheduler orphans the old PeriodicTask row (Pitfall 8).
+    "refresh-gold-rates": {
+        "task": "apps.assets.tasks.refresh_gold_rates",
+        "schedule": crontab(minute=30),
+    },
+    "refresh-crypto-rates": {
+        "task": "apps.assets.tasks.refresh_crypto_rates",
+        "schedule": crontab(minute="*/10"),
+    },
+    # Sat–Wed 9:00–12:xx Tehran (CELERY_TIMEZONE) — بورس trading hours only.
+    "refresh-tse-rates": {
+        "task": "apps.assets.tasks.refresh_tse_rates",
+        "schedule": crontab(day_of_week="sat-wed", hour="9-12", minute="*/15"),
+    },
+    # Daily local TseInstrument index sync feeding the request-path resolve @action (D-11).
+    "sync-tse-instruments": {
+        "task": "apps.assets.tasks.sync_tse_instruments",
+        "schedule": crontab(hour=6, minute=0),
+    },
 }
 
 # --- Email (D-07: Mailpit in dev, D-08: env-var-driven real SMTP in prod) ---

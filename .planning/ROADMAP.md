@@ -353,8 +353,8 @@ Plans:
 - [x] 11-08-PLAN.md — App wiring: `goals`/`predictions` i18n namespaces + routes + AppBar nav *(depends on 11-06, 11-07)*
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 11-03-PLAN.md — Goals backend: per-leg `goal_progress` aggregator + serializer field (GOAL-03) *(depends on 11-01, 11-02)*
-- [ ] 11-05-PLAN.md — Predictions backend: monthly Jalali-period beat + predicted-vs-actual endpoint (PRED-01/02) *(depends on 11-01, 11-04)*
+- [x] 11-03-PLAN.md — Goals backend: per-leg `goal_progress` aggregator + serializer field (GOAL-03) *(depends on 11-01, 11-02)*
+- [x] 11-05-PLAN.md — Predictions backend: monthly Jalali-period beat + predicted-vs-actual endpoint (PRED-01/02) *(depends on 11-01, 11-04)*
 
 Cross-cutting constraints:
 - Owner-scoped end-to-end — every leg/serializer/APIView/beat task calls `.for_user()`; goal M2M writes validate PKs through an owner-scoped queryset (forged cross-tenant PK → 400); the monthly beat scopes per user (repo Pitfall 7).
@@ -395,7 +395,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 8. Asset Foundation — Manual Valuation & Currency Holdings | 8/8 | Complete | 2026-07-17 |
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
-| 11. Goals & Spend Prediction | 6/8 | In progress | 11-01, 11-02, 11-04, 11-06, 11-07, 11-08 |
+| 11. Goals & Spend Prediction | 8/8 | In progress | all 8 plans |
 | 12. Gamification | 0/TBD | Not started | - |
 
 ## Coverage Notes

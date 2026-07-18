@@ -298,6 +298,45 @@ class TestPriceKindValueResolution:
         assert resp.data["value_irr"] is None
         assert resp.data["is_stale"] is True
 
+    def test_extreme_magnitude_holding_never_500s_the_list(self, api_client, alice):
+        # WR-04 / ASSET-06: quantity is unbounded server-side, so an absurd holding
+        # (quantity x rate) produced a figure that exceeded the DEFAULT 28-digit
+        # Decimal context and raised InvalidOperation from quantize(), 500-ing the
+        # ENTIRE asset list (one bad row broke every row). The list must return 200
+        # and resolve the figure under the widened context instead of crashing.
+        self._seed_rate("crypto", "BTC", "60000000000")  # ~6e10 IRR
+        # 22 integer digits x 6e10 ~= 6e32 -> ~36 sig digits, over the 28-digit default.
+        qty = Decimal("9999999999999999999999")
+        Asset.objects.create(
+            owner=alice, kind="crypto", symbol="BTC", quantity=qty, name="Absurd"
+        )
+        # A normal holding shares the list — it must still resolve, proving the extreme
+        # row did not take the whole response down with it.
+        self._seed_rate("gold", "coin_emami", "300000000000")
+        Asset.objects.create(
+            owner=alice, kind="gold", symbol="coin_emami", quantity=Decimal("2"), name="Emami"
+        )
+        api_client.force_authenticate(alice)
+        resp = api_client.get(LIST_URL)
+        assert resp.status_code == 200  # never a 500 (ASSET-06)
+        rows = {row["name"]: row for row in resp.data["results"]}
+        # The extreme figure resolves under the widened context (no scientific notation)...
+        expected = str(f"{(qty * Decimal('60000000000')).normalize():f}")
+        assert rows["Absurd"]["value_irr"] == expected
+        # ...while the healthy row is unaffected (2 x 300000000000).
+        assert rows["Emami"]["value_irr"] == "600000000000"
+
+    def test_money_str_degrades_to_null_beyond_context_precision(self):
+        # WR-04: a figure larger than even the widened 40-digit context degrades to
+        # null (never raises), so no reachable magnitude can 500 a read.
+        from apps.assets.serializers import money_str
+
+        assert money_str(Decimal("1E45")) is None  # ~48 sig digits after quantize -> null
+        # A representable extreme still round-trips as a plain (non-scientific) string.
+        rendered = money_str(Decimal("6E32"))
+        assert rendered is not None and "E" not in rendered
+        assert Decimal(rendered) == Decimal("6E32")
+
     def test_display_metadata_supplied(self, api_client, alice, tse_instrument):
         # UI-SPEC §1b: the serializer SUPPLIES per-kind display metadata so the row
         # never hardcodes names. display_name is a PLAIN string|null — NEVER a dict.

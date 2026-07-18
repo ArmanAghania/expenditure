@@ -13,7 +13,7 @@ the viewset's `valuations` @action only ever appends — a latest-rate change
 can never rewrite a past snapshot's stored value (Pitfall 2 / snapshot-safe).
 """
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, localcontext
 
 from django.db import transaction
 from rest_framework import serializers
@@ -45,7 +45,18 @@ def money_str(value):
     stale/never-fetched read surfaces as null WITHOUT crashing (ASSET-06)."""
     if value is None:
         return None
-    normalized = value.quantize(MONEY_QUANTUM).normalize()
+    # `quantity` (DecimalField max_digits=30) is unbounded server-side, so an absurd
+    # holding (quantity x rate) can exceed the default 28-digit Decimal context and
+    # raise InvalidOperation from quantize() — that would 500 the ENTIRE asset list
+    # (one bad row breaks every row), violating the ASSET-06 "a read NEVER 500s"
+    # guarantee (WR-04). Quantize under a local high-precision context and, if even
+    # that overflows, degrade the single figure to null rather than crash the read.
+    try:
+        with localcontext() as ctx:
+            ctx.prec = 40
+            normalized = value.quantize(MONEY_QUANTUM).normalize()
+    except InvalidOperation:
+        return None
     # normalize() can yield exponent form for large integral values (4.5E+9) or
     # small ones (5E+3); the "f" format spec expands it back to a plain,
     # non-scientific decimal string ("4500000000" / "5000") with no trailing

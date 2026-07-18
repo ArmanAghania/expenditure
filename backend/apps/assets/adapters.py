@@ -437,8 +437,16 @@ class TseAdapter(PriceAdapter):
         info = payload.get("closingPriceInfo")
         if not isinstance(info, dict):
             raise ValueError("tse: missing closingPriceInfo")
-        # Prefer the last trade (pDrCotVal) when the board traded; else the close.
-        last = self._to_decimal(info.get("pDrCotVal"), "pDrCotVal")
+        # Prefer the last trade (pDrCotVal) when the board traded; else the close
+        # (pClosing). A null/missing pDrCotVal is the DOCUMENTED no-trade shape and
+        # must fall back to pClosing rather than raise (WR-03) — reading it through
+        # _to_decimal first raised on None and stale-degraded a perfectly good close.
+        # Only when BOTH are absent/invalid does the fetch raise (degrade to stale).
+        raw_last = info.get("pDrCotVal")
+        if raw_last is not None and not isinstance(raw_last, bool) and isinstance(raw_last, (str, int)):
+            last = self._to_decimal(raw_last, "pDrCotVal")
+        else:
+            last = Decimal(0)
         if last > 0:
             rate = last
         else:

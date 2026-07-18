@@ -79,6 +79,31 @@ def test_tse_falls_back_to_pclosing_when_no_last_trade():
     assert r.rate == Decimal("24800")  # pDrCotVal 0 → use pClosing
 
 
+def test_tse_falls_back_to_pclosing_when_last_trade_null():
+    # WR-03: a null pDrCotVal (a common no-trade shape) must fall back to pClosing,
+    # NOT raise — a valid close was previously stale-degraded by the None parse.
+    body = {"closingPriceInfo": {"pDrCotVal": None, "pClosing": "24800"}}
+    adapter = TseAdapter(transport=_price_transport(body))
+    (r,) = adapter.fetch([_INS])
+    assert r.rate == Decimal("24800")
+
+
+def test_tse_falls_back_to_pclosing_when_last_trade_missing():
+    # WR-03: pDrCotVal entirely absent also falls back to pClosing rather than raising.
+    body = {"closingPriceInfo": {"pClosing": "24800"}}
+    adapter = TseAdapter(transport=_price_transport(body))
+    (r,) = adapter.fetch([_INS])
+    assert r.rate == Decimal("24800")
+
+
+def test_tse_raises_when_both_prices_absent():
+    # WR-03: the raise path survives — BOTH pDrCotVal and pClosing missing degrades to stale.
+    body = {"closingPriceInfo": {"pDrCotVal": None}}
+    adapter = TseAdapter(transport=_price_transport(body))
+    with pytest.raises(ValueError):
+        adapter.fetch([_INS])
+
+
 def test_tse_sends_user_agent():
     captured: list[httpx.Request] = []
     adapter = TseAdapter(transport=_price_transport(capture=captured))

@@ -49,6 +49,8 @@ INSTALLED_APPS = [
     "apps.documents",
     "apps.assets",  # LOAD-BEARING name: CELERY_TASK_ROUTES below already routes
     # "apps.assets.tasks.*" to the pricing queue (Phase 1 skeleton, wired in Phase 8).
+    "apps.reporting",  # cross-cutting aggregation (net worth) + export; NO Celery
+    # routes — export is synchronous (D-08), so no CELERY_TASK_ROUTES entry.
 ]
 
 MIDDLEWARE = [

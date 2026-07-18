@@ -29,23 +29,50 @@ Critical invariants:
 - Liabilities count ONLY while pending/outstanding, so paying a cheque/installment is
   net-worth-neutral — the account leg already moved, no double-count (Pitfall 2).
 """
+import bisect
+from collections import defaultdict
+from datetime import timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
-from django.db.models import Q, Sum
+from dateutil.relativedelta import relativedelta
+from django.db.models import Min, Q, Sum
+from django.utils import timezone
 
 from apps.accounting.models import Account, Transaction
 from apps.assets import catalog, valuation
-from apps.assets.models import Asset, PriceSource
+from apps.assets.models import Asset, AssetQuantitySnapshot, FxRateSnapshot, PriceSource
 from apps.assets.valuation import (
     FX_SLUG,
+    KIND_SLUG,
+    PRICE_KINDS,
     money_str,
     pivot_irr_to,
+    quantity_as_of,
     rate_as_of,
     value_irr,
     value_source_triples,
 )
 from apps.cheques.models import Cheque
 from apps.recurring.models import Occurrence, RecurringItem
+
+# The request path runs under Django TIME_ZONE="UTC"; anchor "today" explicitly in
+# Asia/Tehran (the UpcomingView convention) so the trend's final point agrees with
+# the current net-worth total and the reminder scan (06-05).
+TEHRAN = ZoneInfo("Asia/Tehran")
+
+# NETW-02 range whitelist -> window delta (V5/DoS: the view rejects anything else
+# with a 400; None means "since the earliest owned data point").
+RANGE_DELTAS = {
+    "1m": relativedelta(months=1),
+    "3m": relativedelta(months=3),
+    "6m": relativedelta(months=6),
+    "1y": relativedelta(years=1),
+    "all": None,
+}
+# A3 down-sampling: daily points for narrow ranges, weekly beyond ~6 months so a
+# wide range never explodes the point count.
+_WEEKLY_RANGES = {"1y", "all"}
 
 # The signed breakdown keys (D-09). Bank-account balances live under "accounts";
 # the four price-kind asset classes + manual holdings each get their own leg; the
@@ -209,4 +236,282 @@ def net_worth(user, as_of=None):
         "is_stale": is_stale,
         "last_successful_fetch_at": _oldest_fetch(stale_triples),
         "breakdown": breakdown,
+    }
+
+
+# ---------------------------------------------------------------------------
+# NETW-02 — historical net-worth trend reconstruction (D-02/D-03/D-05).
+#
+# reconstruct_trend replays the append-only logs at each date over the range,
+# using THAT date's as-of rate — a past point is byte-stable across a later
+# Celery price refresh (Pitfall 2). The load-bearing efficiency rule (D-05): NO
+# per-date query. Every leg's history is pulled ONCE, up front, and the per-date
+# loop is pure Python — cumulative sums for accounts/cheques and a single ordered
+# pointer-walk (`_Walk`) over each rate/quantity/valuation history. So the query
+# count is bounded and INDEPENDENT of the number of days in the range (proven by
+# test_reconstruction_query_count). Each reconstructed point EQUALS
+# net_worth(user, as_of=D) — the same aggregator (D-02), never a second copy.
+# ---------------------------------------------------------------------------
+
+
+class _Walk:
+    """A forward-only pointer over an ascending ``(date, value)`` history.
+
+    Because the reconstruction dates march strictly forward, ``at(D)`` only ever
+    advances the pointer — amortized O(1) per date over the whole walk, NEVER a
+    per-date query (the Pitfall-2 as-of read done once instead of per point).
+    Before the first history point it returns ``fallback`` (None for a rate ->
+    the leg degrades to a 0 contribution; the current quantity for a holding ->
+    the D-05 pre-log approximation). Since the list is ascending, the LAST point
+    with ``point_date <= D`` wins — exactly ``fetched_at__date__lte=D`` newest-first.
+    """
+
+    def __init__(self, points, fallback=None):
+        self._points = points  # list[(date, value)] ascending by date
+        self._i = 0
+        self._current = fallback
+
+    def at(self, d):
+        pts = self._points
+        i = self._i
+        n = len(pts)
+        while i < n and pts[i][0] <= d:
+            self._current = pts[i][1]
+            i += 1
+        self._i = i
+        return self._current
+
+    def has_points(self):
+        return bool(self._points)
+
+
+def reconstruct_trend(user, range="all"):
+    """Reconstruct ``user``'s net-worth series over ``range`` (D-02/D-03).
+
+    Returns ``{default_currency, exact_from (ISO|None), points:[{date, value
+    (signed str), approximate:bool}]}`` chronological oldest->newest. ``range`` is
+    one of 1m/3m/6m/1y/all (the view whitelists it); daily granularity for <=6
+    months, weekly beyond (A3). Each point equals ``net_worth(user, as_of=date)``.
+    """
+    default_currency = getattr(
+        getattr(user, "settings", None), "default_currency", "IRR"
+    )
+    today = timezone.now().astimezone(TEHRAN).date()
+
+    # ---- pull ALL owned history ONCE (bounded queries, day-count-independent) ----
+    opening = {}
+    for row in (
+        Account.objects.for_user(user)
+        .values("currency")
+        .annotate(o=Sum("opening_balance"))
+        .order_by("currency")
+    ):
+        opening[row["currency"]] = row["o"] or Decimal("0")
+
+    # per-(date, currency) transaction deltas, ascending by date (Pitfall 6 order_by).
+    txn_deltas = list(
+        Transaction.objects.for_user(user)
+        .values("date", "account__currency")
+        .annotate(s=Sum("amount"))
+        .order_by("date")
+    )
+
+    # signed pending-cheque interval events: +amount at created_date, -amount at
+    # resolved_on (received +, issued -). Cumulative sum <= D reproduces
+    # pending_as_of(D) = created<=D AND (resolved_on IS NULL OR resolved_on > D).
+    cheque_events = []  # (date, currency, signed_delta)
+    for c in Cheque.objects.for_user(user).values(
+        "direction", "currency", "amount", "created_at", "resolved_on"
+    ):
+        signed = c["amount"] if c["direction"] == "received" else -c["amount"]
+        cheque_events.append((c["created_at"].date(), c["currency"], signed))
+        if c["resolved_on"] is not None:
+            cheque_events.append((c["resolved_on"], c["currency"], -signed))
+    cheque_events.sort(key=lambda e: e[0])
+
+    # fixed-count installments only (bills + open-ended are not debt, A2). Each
+    # item's paid dates come from Occurrence.transaction.date (no new log needed).
+    inst_items = list(
+        RecurringItem.objects.for_user(user).filter(
+            kind="installment", installment_count__isnull=False
+        )
+    )
+    inst_paid = {}  # item.id -> sorted list of paid transaction.date
+    for item in inst_items:
+        inst_paid[item.id] = sorted(
+            Occurrence.objects.for_user(user)
+            .filter(recurring_item=item, transaction__isnull=False)
+            .values_list("transaction__date", flat=True)
+        )
+
+    # assets, split into price-kind (qty x rate walks) and manual (valuation walk).
+    price_walks = []  # (qty _Walk, price _Walk)
+    manual_walks = []  # valuation _Walk yielding (value, currency)
+    fx_currencies = set(opening) | {r["account__currency"] for r in txn_deltas}
+    fx_currencies |= {e[1] for e in cheque_events}
+    fx_currencies |= {i.currency for i in inst_items}
+    fx_currencies.add(default_currency)
+
+    for asset in Asset.objects.for_user(user):
+        if asset.kind in PRICE_KINDS:
+            qsnaps = list(
+                AssetQuantitySnapshot.objects.filter(asset=asset)
+                .order_by("as_of_date", "id")
+                .values_list("as_of_date", "quantity")
+            )
+            qty_walk = _Walk(qsnaps, fallback=asset.quantity)
+            prows = list(
+                FxRateSnapshot.objects.filter(
+                    source__slug=KIND_SLUG[asset.kind], symbol=asset.symbol
+                )
+                .order_by("fetched_at", "id")
+                .values_list("fetched_at", "rate")
+            )
+            price_walk = _Walk([(fa.date(), r) for fa, r in prows], fallback=None)
+            price_walks.append((qty_walk, price_walk))
+        else:
+            snaps = list(
+                asset.valuations.order_by("as_of_date", "id").values_list(
+                    "as_of_date", "value", "currency"
+                )
+            )
+            for _d, _v, ccy in snaps:
+                fx_currencies.add(ccy)
+            manual_walks.append(
+                _Walk([(d, (v, ccy)) for d, v, ccy in snaps], fallback=None)
+            )
+
+    # one FX (symbol->IRR) rate walk per distinct non-IRR currency.
+    fx_walks = {}
+    for ccy in fx_currencies:
+        if not ccy or ccy == "IRR":
+            continue
+        rows = list(
+            FxRateSnapshot.objects.filter(source__slug=FX_SLUG, symbol=ccy)
+            .order_by("fetched_at", "id")
+            .values_list("fetched_at", "rate")
+        )
+        fx_walks[ccy] = _Walk([(fa.date(), r) for fa, r in rows], fallback=None)
+
+    def fx_rate(ccy, d):
+        """symbol->IRR at date d via the pointer-walk (IRR/blank passes through)."""
+        if not ccy or ccy == "IRR":
+            return Decimal("1")
+        return fx_walks[ccy].at(d)
+
+    # ---- exact_from boundary (D-05): the point from which BOTH D-04 forward logs
+    # are reliable = max(earliest quantity-log date, earliest cheque resolved_on).
+    # A point with date < exact_from carries approximate:true.
+    qty_start = AssetQuantitySnapshot.objects.for_user(user).aggregate(
+        m=Min("as_of_date")
+    )["m"]
+    chq_start = (
+        Cheque.objects.for_user(user)
+        .exclude(resolved_on__isnull=True)
+        .aggregate(m=Min("resolved_on"))["m"]
+    )
+    starts = [d for d in (qty_start, chq_start) if d is not None]
+    exact_from = max(starts) if starts else None
+
+    # ---- resolve the window + granularity, build the (ascending) date axis. ----
+    delta = RANGE_DELTAS.get(range, None)
+    if delta is None:  # "all" (or an unknown value routed here) -> earliest data.
+        candidates = []
+        if txn_deltas:
+            candidates.append(txn_deltas[0]["date"])
+        candidates += [e[0] for e in cheque_events]
+        for dates in inst_paid.values():
+            if dates:
+                candidates.append(dates[0])
+        for w in manual_walks:
+            if w.has_points():
+                candidates.append(w._points[0][0])
+        for qty_walk, _price in price_walks:
+            if qty_walk.has_points():
+                candidates.append(qty_walk._points[0][0])
+        start = min(candidates) if candidates else today
+    else:
+        start = today - delta
+
+    step = timedelta(weeks=1) if range in _WEEKLY_RANGES else timedelta(days=1)
+    axis = []
+    d = start
+    while d <= today:
+        axis.append(d)
+        d += step
+    if not axis or axis[-1] != today:
+        axis.append(today)  # today is always the final (current) point.
+
+    # ---- cumulative account balances + pending-cheque sums, advanced by a single
+    # forward pointer each (no per-date query). ----
+    bal = defaultdict(Decimal)
+    for ccy, o in opening.items():
+        bal[ccy] += o
+    chq_pending = defaultdict(Decimal)
+    ti = 0
+    ci = 0
+
+    points = []
+    for D in axis:
+        while ti < len(txn_deltas) and txn_deltas[ti]["date"] <= D:
+            bal[txn_deltas[ti]["account__currency"]] += txn_deltas[ti]["s"] or Decimal(
+                "0"
+            )
+            ti += 1
+        while ci < len(cheque_events) and cheque_events[ci][0] <= D:
+            _dt, ccy, dl = cheque_events[ci]
+            chq_pending[ccy] += dl
+            ci += 1
+
+        total_irr = Decimal("0")
+        # accounts + pending cheques: per-currency amount x as-of FX rate.
+        for ccy, amount in bal.items():
+            r = fx_rate(ccy, D)
+            if r is not None:
+                total_irr += amount * r
+        for ccy, amount in chq_pending.items():
+            r = fx_rate(ccy, D)
+            if r is not None:
+                total_irr += amount * r
+        # installment debt: outstanding = amount x (count - paid-by-D), subtracted.
+        for item in inst_items:
+            paid = bisect.bisect_right(inst_paid[item.id], D)
+            outstanding = item.amount * max(item.installment_count - paid, 0)
+            r = fx_rate(item.currency, D)
+            if r is not None:
+                total_irr -= outstanding * r
+        # price assets: quantity-as-of x rate-as-of (both via pointer walks).
+        for qty_walk, price_walk in price_walks:
+            q = qty_walk.at(D)
+            pr = price_walk.at(D)
+            if q is not None and pr is not None:
+                total_irr += q * pr
+        # manual assets: latest valuation snapshot value x its currency's FX rate.
+        for vwalk in manual_walks:
+            snap = vwalk.at(D)
+            if snap is not None:
+                v, ccy = snap
+                r = fx_rate(ccy, D)
+                if r is not None:
+                    total_irr += v * r
+
+        # pivot IRR -> default_currency at the as-of rate (identity for IRR).
+        if default_currency == "IRR":
+            total_default = total_irr
+        else:
+            dr = fx_rate(default_currency, D)
+            total_default = total_irr / dr if dr not in (None, 0) else None
+
+        points.append(
+            {
+                "date": D.isoformat(),
+                "value": money_str(total_default),
+                "approximate": bool(exact_from is not None and D < exact_from),
+            }
+        )
+
+    return {
+        "default_currency": default_currency,
+        "exact_from": exact_from.isoformat() if exact_from is not None else None,
+        "points": points,
     }

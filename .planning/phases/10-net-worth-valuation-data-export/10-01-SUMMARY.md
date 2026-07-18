@@ -124,6 +124,10 @@ None - no external service configuration required.
 - AssetQuantitySnapshot is the second of the two D-04 forward logs (Cheque.resolved_on is 10-02); both are needed for exact past-date reconstruction from ship date forward.
 - Wave 1 continues with 10-02 (Cheque.resolved_on) and 10-06 (frontend foundation).
 
+## Self-Check: PASSED
+
+All created files verified present; all task commits (08081ff, 551d6ca, d7a72ac, 6c179b5) + docs commit (7b7b993) verified in git log; worktree clean.
+
 ---
 *Phase: 10-net-worth-valuation-data-export*
 *Completed: 2026-07-18*

@@ -18,7 +18,12 @@ function json(body: unknown, status = 200) {
 
 /** Stateful mock of the settings + preferences + telegram REST surface. */
 function createMockApi(overrides?: { failSettings?: boolean; failPrefs?: boolean }) {
-  const settings = { locale: "en", calendar_pref: "jalali", default_currency: "IRR" };
+  const settings = {
+    locale: "en",
+    calendar_pref: "jalali",
+    default_currency: "IRR",
+    gamification_enabled: true,
+  };
   const prefs = {
     in_app_enabled: true,
     email_enabled: true,

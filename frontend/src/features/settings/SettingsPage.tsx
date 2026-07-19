@@ -13,6 +13,7 @@ import {
 import { LanguageToggle } from "../locale/LanguageToggle";
 import { CURRENCY_OPTIONS } from "../../lib/currency/currencyOptions";
 import { NotificationsSection, type SettingsFormValues } from "./NotificationsSection";
+import { AchievementsToggle } from "../achievements/AchievementsToggle";
 
 // The four preference fields belong to the SAME page form as the settings
 // fields (05-UI-SPEC §2 form-membership rule); the single Save button PATCHes
@@ -46,6 +47,7 @@ export function SettingsPage() {
     defaultValues: {
       calendar_pref: "jalali",
       default_currency: "IRR",
+      gamification_enabled: true,
       in_app_enabled: true,
       email_enabled: true,
       telegram_enabled: true,
@@ -60,6 +62,7 @@ export function SettingsPage() {
       reset({
         calendar_pref: settingsData.calendar_pref,
         default_currency: settingsData.default_currency,
+        gamification_enabled: settingsData.gamification_enabled,
         in_app_enabled: prefsData.in_app_enabled,
         email_enabled: prefsData.email_enabled,
         telegram_enabled: prefsData.telegram_enabled,
@@ -78,12 +81,14 @@ export function SettingsPage() {
       let mergedSettings = {
         calendar_pref: values.calendar_pref,
         default_currency: values.default_currency,
+        gamification_enabled: values.gamification_enabled,
       };
       if (settingsDirty) {
         const updated = await updateSettings.mutateAsync(mergedSettings);
         mergedSettings = {
           calendar_pref: updated.calendar_pref,
           default_currency: updated.default_currency,
+          gamification_enabled: updated.gamification_enabled,
         };
       }
 
@@ -156,6 +161,8 @@ export function SettingsPage() {
           )}
         />
       </Paper>
+
+      <AchievementsToggle control={control} />
 
       <NotificationsSection control={control} formDirty={isDirty} />
 

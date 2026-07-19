@@ -376,18 +376,36 @@ Cross-cutting constraints:
   2. User earns badges/points for staying under category budgets.
   3. User earns badges for general engagement (goal milestones, reconciling accounts, etc.).
   4. Gamification mechanics are non-punitive (streaks pause rather than harshly reset) and fully dismissible/optional.
-**Plans**: 10 plans
+**Plans**: 10 plans (4 waves)
 Plans:
-- [ ] 12-01-PLAN.md — gamification app scaffold: EarnedBadge model + badge catalog + conftest factories
-- [ ] 12-02-PLAN.md — UserSettings gamification_enabled opt-out field + serializer
-- [ ] 12-03-PLAN.md — streak derive-on-read + monotonic points + award() helper (TDD)
-- [ ] 12-04-PLAN.md — award evaluators + closed-month under-budget + period_actual helper (TDD)
-- [ ] 12-05-PLAN.md — achievements read endpoint + payload + auth/scoping (TDD)
-- [ ] 12-06-PLAN.md — daily reconcile Celery beat (idempotent/backfill-once/computes-while-hidden) (TDD)
-- [ ] 12-07-PLAN.md — frontend foundation: useAchievements hook + achievements i18n (en/fa) + settings type
-- [ ] 12-08-PLAN.md — /achievements page (5 states) + StreakHero + PointsTally + BadgeGallery
-- [ ] 12-09-PLAN.md — Dashboard widget + earn toast + nav item + route (opt-out gated)
-- [ ] 12-10-PLAN.md — Settings opt-out toggle + form wiring
+
+**Wave 1**
+- [ ] 12-01-PLAN.md — gamification app scaffold: `EarnedBadge` model (OwnedModel, append-only, UniqueConstraint owner/badge_slug/period) + code-constant badge catalog + conftest factories
+- [ ] 12-02-PLAN.md — `UserSettings.gamification_enabled` opt-out field + migration + serializer whitelist
+- [ ] 12-07-PLAN.md — frontend foundation: `useAchievements` hook + `achievements` i18n (en/fa) + settings type
+
+**Wave 2** *(blocked on Wave 1)*
+- [ ] 12-03-PLAN.md — streak derive-on-read + monotonic points + `award()` helper (TDD) *(depends on 12-01)*
+- [ ] 12-08-PLAN.md — /achievements page (5 states) + StreakHero + PointsTally + BadgeGallery *(depends on 12-07)*
+- [ ] 12-09-PLAN.md — Dashboard widget + earn toast + nav item + /achievements route (opt-out gated) *(depends on 12-07)*
+- [ ] 12-10-PLAN.md — Settings opt-out toggle + form wiring *(depends on 12-07)*
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 12-04-PLAN.md — award evaluators (under-budget/goal/volume/on-time) + closed-month `period_actual` helper (TDD) *(depends on 12-03)*
+
+**Wave 4** *(blocked on Wave 3)*
+- [ ] 12-05-PLAN.md — achievements read endpoint + payload + auth/owner-scoping (TDD) *(depends on 12-03, 12-04)*
+- [ ] 12-06-PLAN.md — daily reconcile Celery beat: idempotent / backfill-once / computes-while-hidden (TDD) *(depends on 12-04, 12-02)*
+
+Cross-cutting constraints:
+- Store-almost-nothing — the ONLY new table is the append-only owner-scoped `EarnedBadge` (UniqueConstraint owner/badge_slug/period, `get_or_create`-only = never award twice + free backfill, a structural twin of Phase-11 `PredictionSnapshot`). Streak is derived on read from `Transaction.created_at`; points are derived as `SUM(EarnedBadge.points)` (monotonic).
+- Owner-scoped end-to-end (AUTH-05, the primary control) — `EarnedBadge(OwnedModel)`, every read `.for_user()`, the reconcile re-derives ownership per user; the read endpoint takes no client id (no IDOR).
+- Streak keys off `created_at` collapsed to **Asia/Tehran** days (NOT `date`, NOT UTC) — back-dating cannot farm a streak; a missed day resets the current streak but preserves+foregrounds longest/total (non-punitive, D-03).
+- Under-budget evaluates the **just-closed Jalali month** (never the current partial month) via a new `period_actual` helper, reusing Phase-11 prediction services — tiered (tier1 actual<predicted, tier2 also <3mo-avg).
+- Awards are idempotent + backfill-once; the daily reconcile is the single award path (mirrors the Phase-11 beat); it **always computes regardless of the opt-out** (D-05).
+- Opt-out (GAME-04/D-05) = one `UserSettings.gamification_enabled` boolean (default ON, + serializer whitelist or it silently resets); the FRONTEND gates the nav item + Dashboard widget + earn toast; the backend keeps computing.
+- No email/Telegram (D-06) — earn feedback is a subtle in-app toast via a client-side last-seen compare, NO `NotificationEvent`.
+- NO new dependency (backend or frontend); NO `formatMoney` on any Phase-12 surface (points/streaks are plain integers via `toPersianDigits`, grep-gated); NO new hex/type/spacing token (approved UI-SPEC); `@mui/icons-material` export names verified before import.
 
 ## Progress
 

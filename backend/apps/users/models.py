@@ -71,3 +71,10 @@ class UserSettings(models.Model):
         max_length=10, default="jalali", choices=CALENDAR_CHOICES
     )
     telegram_chat_id = models.CharField(max_length=64, blank=True, null=True)
+    # Phase 12 (Plan 12-02, GAME-04 / D-05): opt-OUT of gamification surfaces.
+    # default=True → gamification is on-by-default for every existing/new row; the
+    # flag is read ONLY by the frontend to hide streak/badge/points UI — the backend
+    # keeps computing regardless (no data-gating on this flag by design). Must be added
+    # to UserSettingsSerializer's explicit whitelist or it is invisible to the API
+    # (RESEARCH.md Pitfall 6: a new UserSettings field silently resets otherwise).
+    gamification_enabled = models.BooleanField(default=True)

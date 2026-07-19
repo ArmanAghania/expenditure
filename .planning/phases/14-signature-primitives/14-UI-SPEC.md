@@ -1,10 +1,11 @@
 ---
 phase: 14
 slug: signature-primitives
-status: draft
+status: approved
 shadcn_initialized: false
 preset: not applicable (MUI, not shadcn)
 created: 2026-07-19
+reviewed_at: 2026-07-19
 consumes:
   - .planning/design/ALMANAC-DESIGN-SYSTEM.md
   - .planning/phases/13-design-system-foundation/13-UI-SPEC.md
@@ -281,14 +282,19 @@ Restyle the **two existing** `@mui/x-charts` charts to the almanac "ink-line" tr
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** APPROVED by gsd-ui-checker 2026-07-19 — all 6 dimensions PASS, faithful to the LOCKED `ALMANAC-DESIGN-SYSTEM.md` + the approved Phase-13 foundation, within v1.1 scope.
+
+### Checker recommendations (non-blocking — for the planner/executor)
+
+1. **Copywriting (D1):** the destructive-Dialog confirm label is the single verb "Delete" — acceptable because the dialog title "Delete {item}?" carries the noun. Consuming screens (Phase 17) may optionally restate the noun on the confirm button ("Delete {item}") for screen-reader users hearing the button out of title context. Refinement, not a defect.
+2. **Registry Safety (D6):** the "zero new dependency" claim is a milestone constraint. If the executor finds a new dep unavoidable for the custom-SVG YearWheel, the spec correctly requires it be RAISED as a deviation, not assumed — UIQA re-verifies the lockfile is unchanged.
 
 ---
 

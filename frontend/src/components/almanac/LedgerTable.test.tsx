@@ -115,4 +115,44 @@ describe("LedgerTable", () => {
     expect(figure).toBeInTheDocument();
     expect(figure.tagName.toLowerCase()).toBe("bdi");
   });
+
+  it("reveals rows via stagger('.ledger-row') on mount", () => {
+    renderWithProviders(<LedgerTable columns={COLUMNS} rows={ROWS} />);
+    expect(vi.mocked(stagger)).toHaveBeenCalledWith(".ledger-row");
+  });
+
+  it("keeps every row visible statically under reduced motion", () => {
+    stubReducedMotion(true);
+    const { container } = renderWithProviders(<LedgerTable columns={COLUMNS} rows={ROWS} />);
+    // stagger's reduced-motion guard snaps rows to their final (visible) state — every
+    // row stays in the DOM; none is dropped because motion is disabled.
+    expect(vi.mocked(stagger)).toHaveBeenCalledWith(".ledger-row");
+    expect(container.querySelectorAll(".ledger-row")).toHaveLength(ROWS.length);
+    expect(screen.getByText("Cash")).toBeInTheDocument();
+    expect(screen.getByText("Bank")).toBeInTheDocument();
+  });
+
+  it("renders an inline mini-bar only when showMiniBars is enabled and the row opts in", () => {
+    const theme = createAppTheme("ltr");
+    const barRows: LedgerEntry[] = [
+      { label: "Cash", figure: "1250000", currency: "IRR", miniBar: { fraction: 0.5, tone: "turq" } },
+    ];
+    const { container, rerender } = renderWithProviders(
+      <LedgerTable columns={COLUMNS} rows={barRows} />,
+    );
+    // No mini-bar without the table-level opt-in.
+    expect(container.querySelector(".ledger-minibar")).toBeNull();
+
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <LocaleProvider>
+          <LedgerTable columns={COLUMNS} rows={barRows} showMiniBars />
+        </LocaleProvider>
+      </I18nextProvider>,
+    );
+    const bar = container.querySelector(".ledger-minibar");
+    expect(bar).not.toBeNull();
+    // turq tone → the spend series color (geometry only, never on the money figure).
+    expect(bar).toHaveStyle({ backgroundColor: theme.palette.turq.main });
+  });
 });

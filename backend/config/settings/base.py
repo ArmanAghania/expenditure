@@ -55,6 +55,8 @@ INSTALLED_APPS = [
     # reusing the assets.valuation primitives — NO Celery routes (all read-path).
     "apps.predictions",  # Phase 11: next-month spend prediction (PRED-*); the monthly
     # snapshot beat below lands on the default `celery` queue (no CELERY_TASK_ROUTES entry).
+    "apps.gamification",  # Phase 12: badges/gamification (GAME-*); the daily reconcile
+    # beat below lands on the default `celery` queue (beat entry added in plan 12-06).
 ]
 
 MIDDLEWARE = [

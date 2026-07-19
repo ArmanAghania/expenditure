@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { Box, Stack, Typography, useTheme } from "@mui/material";
+import { Box, Typography, useTheme } from "@mui/material";
 import { useGSAP, draw } from "../../motion";
 
 export type MastheadProps = {
@@ -34,11 +34,14 @@ export function Masthead({ title, eyebrow, dateline, action }: MastheadProps) {
 
   return (
     <Box ref={scope}>
-      <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems="flex-start"
-        spacing={2}
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: 2,
+        }}
       >
         <Box>
           {eyebrow && (
@@ -64,7 +67,7 @@ export function Masthead({ title, eyebrow, dateline, action }: MastheadProps) {
           )}
         </Box>
         {action && <Box>{action}</Box>}
-      </Stack>
+      </Box>
       <Box
         className="masthead-rule"
         sx={{

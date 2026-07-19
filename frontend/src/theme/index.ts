@@ -111,6 +111,46 @@ export function createAppTheme(direction: "ltr" | "rtl") {
           root: ({ theme }) => ({ borderColor: theme.palette.leaf.main }),
         },
       },
+      // D-14-01 (LOCKED) — the ordinary-Button / `primary` treatment, finalizing the
+      // Phase-13 interim `primary.main = turq` (line 38). Outlined = manuscript default
+      // (leaf hairline + ivory text); contained + color="primary" already resolves to a
+      // turq fill / ink text via primary.main = turq — kept and finalized here. Garnet
+      // (color="error") is the destructive fill. Gold-filled buttons are BANNED — gold is
+      // identity-only (reserved-for list). Low radius is inherited (shape.borderRadius: 3).
+      MuiButton: {
+        defaultProps: { disableElevation: true },
+        styleOverrides: {
+          outlined: ({ theme }) => ({
+            borderColor: theme.palette.leaf.main,
+            color: theme.palette.text.primary,
+          }),
+          text: ({ theme }) => ({ color: theme.palette.text.primary }),
+          // contained/primary intentionally un-overridden: it already = turq fill / ink
+          // text. No gold-filled variant is defined, by design.
+        },
+      },
+      // Card — flat panel surface + leaf hairline inherited from MuiPaper; pin the low
+      // manuscript radius explicitly, keep elevation 0 (no heavy shadow).
+      MuiCard: {
+        styleOverrides: {
+          root: ({ theme }) => ({ borderRadius: theme.shape.borderRadius }),
+        },
+      },
+      // Chip — leaf-bordered outlined default (mirrors the cheque-status chip idiom).
+      // Semantic grow/turq/garnet come from per-usage `color`/`sx`. No filled-gold chip.
+      MuiChip: {
+        defaultProps: { variant: "outlined", size: "small" },
+        styleOverrides: {
+          outlined: ({ theme }) => ({ borderColor: theme.palette.leaf.main }),
+        },
+      },
+      // Dialog — the paper inherits the MuiPaper panel + leaf hairline; give the title the
+      // serif `sectionHeading` treatment so every confirm surface reads as manuscript.
+      MuiDialogTitle: {
+        styleOverrides: {
+          root: ({ theme }) => ({ ...theme.typography.sectionHeading }),
+        },
+      },
       // Global rule for raw figure elements — same fallback stack + tabular + ligatures off.
       MuiCssBaseline: {
         styleOverrides: {

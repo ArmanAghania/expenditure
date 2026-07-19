@@ -45,9 +45,9 @@ A re-skin + re-composition of the entire app into the Persian financial-almanac 
 
 | Req ID | Phase | Status |
 |--------|-------|--------|
-| UITH-01 | 13 | Pending |
-| UITH-02 | 13 | Pending |
-| UITH-03 | 13 | Pending |
+| UITH-01 | 13 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
+| UITH-02 | 13 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
+| UITH-03 | 13 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
 | UICO-01 | 14 | Pending |
 | UICO-02 | 14 | Pending |
 | UICO-03 | 14 | Pending |
@@ -57,6 +57,6 @@ A re-skin + re-composition of the entire app into the Persian financial-almanac 
 | UISC-04 | 18 | Pending |
 | UIQA-01 | 18 | Pending |
 | UIQA-02 | 18 | Pending |
-| OPS-01 | 13 | Pending |
+| OPS-01 | 13 | Code seal verified; ⚠ live token rotation pending operator (security) |
 | FIX-01 | 18 | Pending |
 | UAT-01 | 18 | Pending |

@@ -391,7 +391,7 @@ Plans:
 - [x] 12-10-PLAN.md — Settings opt-out toggle + form wiring *(depends on 12-07)*
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 12-04-PLAN.md — award evaluators (under-budget/goal/volume/on-time) + closed-month `period_actual` helper (TDD) *(depends on 12-03)*
+- [x] 12-04-PLAN.md — award evaluators (under-budget/goal/volume/on-time) + closed-month `period_actual` helper (TDD) *(depends on 12-03)*
 
 **Wave 4** *(blocked on Wave 3)*
 - [ ] 12-05-PLAN.md — achievements read endpoint + payload + auth/owner-scoping (TDD) *(depends on 12-03, 12-04)*
@@ -425,7 +425,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
 | 11. Goals & Spend Prediction | 8/8 | Complete | 2026-07-18 |
-| 12. Gamification | 7/10 | In progress | 12-01,02,03,07,08,09,10 |
+| 12. Gamification | 8/10 | In progress | 12-01,02,03,04,07,08,09,10 |
 
 ## Coverage Notes
 

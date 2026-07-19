@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1–12 (shipped 2026-07-19) — full detail in `milestones/v1.0-ROADMAP.md`
-- 📋 **v1.1** — not yet defined (run `/gsd-new-milestone`)
+- 🚧 **v1.1 "Ledger Almanac"** — Phases 13–18 (UI/UX overhaul, in progress)
 
 ## Phases
 
@@ -27,9 +27,18 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
 
 </details>
 
-### 📋 v1.1 (not yet defined)
+### 🚧 v1.1 "Ledger Almanac" — UI/UX overhaul (Phases 13–18)
 
-Candidate scope carried from v1.0 (see PROJECT.md → Requirements → Active): full-data export, seasonality-aware forecasting, projected-completion goal pace, gamification levels, transaction import. Plus deferred tech-debt (rotate the leaked Telegram token; close Nyquist gaps in Phases 3/7; clear the 4 human-UAT items). Run `/gsd-new-milestone` to define it.
+**Goal:** re-skin + re-compose the whole app into the Persian financial-almanac identity — editorial front page, illuminated-manuscript palette (lapis/gold/turquoise/garnet), serif figures, dense ledger data, the signature Jalali **year-wheel**, and a restrained GSAP motion layer — **without touching the v1.0 data layer, RTL/Jalali/Decimal engine, or owner-scoped backend.** Direction LOCKED: `.planning/design/ALMANAC-DESIGN-SYSTEM.md` · plan: `.planning/v1.1-PLAN.md` · reqs: `.planning/REQUIREMENTS.md`.
+
+- [ ] Phase 13: Design-system foundation — almanac MUI theme + self-hosted fonts + GSAP motion layer (UITH-01/02/03; + OPS-01 rotate Telegram token)
+- [ ] Phase 14: Signature primitives — Masthead/StatFigure/LedgerTable/Stamp/Card set + the `YearWheel` (a11y fallback) + ink-line chart restyle (UICO-01/02/03)
+- [ ] Phase 15: Dashboard / Net-worth = the almanac front page (UISC-01) — flagship
+- [ ] Phase 16: Forward-looking screens — Goals, Spend forecast, Achievements (UISC-02)
+- [ ] Phase 17: Ledger screens — Transactions, Cheques, Recurring, Accounts, Assets, Categories, Income sources (UISC-03)
+- [ ] Phase 18: Shell + auth + polish — nav/Settings/auth almanac skin, `/gsd-ui-review`, RTL/light-dark/reduced-motion/a11y pass, human UAT (UISC-04, UIQA-01/02, FIX-01, UAT-01)
+
+**Guardrails:** keep MUI (theme, not re-platform); one new dep (`gsap`/`@gsap/react`); fonts self-hosted; Decimal/`formatMoney` + Persian-digit + RTL parity + reduced-motion on every surface; radial charts get a tabular/aria fallback; app stays shippable each phase.
 
 ## Progress
 
@@ -47,5 +56,11 @@ Candidate scope carried from v1.0 (see PROJECT.md → Requirements → Active): 
 | 10. Net Worth, Valuation & Data Export | v1.0 | 8/8 | Complete | 2026-07-18 |
 | 11. Goals & Spend Prediction | v1.0 | 8/8 | Complete | 2026-07-18 |
 | 12. Gamification | v1.0 | 10/10 | Complete | 2026-07-19 |
+| 13. Design-system foundation | v1.1 | 0/TBD | Not started | - |
+| 14. Signature primitives | v1.1 | 0/TBD | Not started | - |
+| 15. Dashboard / Net-worth front page | v1.1 | 0/TBD | Not started | - |
+| 16. Forward-looking screens | v1.1 | 0/TBD | Not started | - |
+| 17. Ledger screens | v1.1 | 0/TBD | Not started | - |
+| 18. Shell + auth + polish | v1.1 | 0/TBD | Not started | - |
 
 *Full phase details, success criteria, and cross-cutting constraints for v1.0 are archived in `.planning/milestones/v1.0-ROADMAP.md`.*

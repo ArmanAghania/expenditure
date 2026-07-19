@@ -447,22 +447,22 @@ curl -s "https://api.telegram.org/bot<NEW_TOKEN>/getMe"   # expect {"ok":true, "
 | A4 | The old leaked token exists in historical `docker compose logs`; purging them is advisable | Runtime State Inventory | LOW — rotation invalidates the token regardless; log purge is defense-in-depth, not strictly required. |
 | A5 | `import.meta.env.DEV`-guarded `lazy()` import fully tree-shakes the gallery from the prod bundle | Pattern 7 | LOW — standard Vite static-replacement behavior; executor should confirm with a `npm run build` + bundle grep for "almanac". |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Does Vazirmatn Variable render `tabular-nums` for Persian digits reliably in both faces' fallback context?**
    - What we know: Vazirmatn is a comprehensive Persian variable font with numeral support; `font-variant-numeric: tabular-nums` is set on figure variants.
    - What's unclear: whether every Persian digit column aligns pixel-perfectly when JetBrains Mono handles Latin and Vazirmatn handles Persian in the *same* table.
-   - Recommendation: executor visually verifies a mixed FA/EN ledger column in the gallery (the design contract already requires this check).
+   - **RESOLVED:** treated as a manual/visual gate — plan 13-04's terminal `checkpoint:human-verify` requires a mixed FA/EN ledger column check in the `/dev/almanac` gallery (jsdom can't assert font rendering). No planning blocker.
 
 2. **Where does the deployment actually store `TELEGRAM_BOT_TOKEN` (server `.env`, compose env, or a secrets manager)?**
    - What we know: it's read via `env("TELEGRAM_BOT_TOKEN")`; not in git; `.env.example` documents it.
    - What's unclear: the concrete production storage location (out of repo scope).
-   - Recommendation: OPS-01 plan lists "update the token in every deployment env store" as an explicit step; the operator confirms the location at execution time.
+   - **RESOLVED:** plan 13-01 lists "update the token in every deployment env store" as an explicit operator step; the operator confirms the concrete location at execution time (out-of-repo, handled by the `checkpoint:human-action`).
 
 3. **Weights: is 400 + 600 sufficient, or is a Playfair italic needed for the "lede" pull-quote?**
    - What we know: UI-SPEC mandates two weights/family (400 + 600); the design doc mentions a serif *italic* "lede".
    - What's unclear: whether the italic is needed *this* phase (no screens) or first appears in Phase 15.
-   - Recommendation: import 400 + 600 upright now (covers the gallery type ramp); defer `400-italic.css` to when a lede surface actually ships (Phase 15). Note in plan.
+   - **RESOLVED:** import 400 + 600 upright this phase (covers the gallery type ramp — plan 13-02); the `400-italic` face is deferred to Phase 15 when a lede surface actually ships.
 
 ## Environment Availability
 

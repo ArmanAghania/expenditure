@@ -31,7 +31,11 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
 
 **Goal:** re-skin + re-compose the whole app into the Persian financial-almanac identity — editorial front page, illuminated-manuscript palette (lapis/gold/turquoise/garnet), serif figures, dense ledger data, the signature Jalali **year-wheel**, and a restrained GSAP motion layer — **without touching the v1.0 data layer, RTL/Jalali/Decimal engine, or owner-scoped backend.** Direction LOCKED: `.planning/design/ALMANAC-DESIGN-SYSTEM.md` · plan: `.planning/v1.1-PLAN.md` · reqs: `.planning/REQUIREMENTS.md`.
 
-- [ ] Phase 13: Design-system foundation — almanac MUI theme + self-hosted fonts + GSAP motion layer (UITH-01/02/03; + OPS-01 rotate Telegram token)
+- [ ] Phase 13: Design-system foundation — almanac MUI theme + self-hosted fonts + GSAP motion layer (UITH-01/02/03; + OPS-01 rotate Telegram token) — **4 plans, 3 waves**
+  - [ ] 13-01-PLAN.md — OPS-01: rotate leaked Telegram token (backend/ops, do-early, independent) [Wave 1]
+  - [ ] 13-02-PLAN.md — UITH-02: self-host the three @fontsource faces + close the missing Vazirmatn import [Wave 1]
+  - [ ] 13-03-PLAN.md — UITH-01: extend createAppTheme (almanac palette/type/shape/hairline + MUI v9 augmentation) [Wave 2]
+  - [ ] 13-04-PLAN.md — UITH-03: GSAP motion layer (reduced-motion guard + settle/draw/stagger) + DEV /dev/almanac gallery [Wave 3]
 - [ ] Phase 14: Signature primitives — Masthead/StatFigure/LedgerTable/Stamp/Card set + the `YearWheel` (a11y fallback) + ink-line chart restyle (UICO-01/02/03)
 - [ ] Phase 15: Dashboard / Net-worth = the almanac front page (UISC-01) — flagship
 - [ ] Phase 16: Forward-looking screens — Goals, Spend forecast, Achievements (UISC-02)
@@ -56,7 +60,7 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
 | 10. Net Worth, Valuation & Data Export | v1.0 | 8/8 | Complete | 2026-07-18 |
 | 11. Goals & Spend Prediction | v1.0 | 8/8 | Complete | 2026-07-18 |
 | 12. Gamification | v1.0 | 10/10 | Complete | 2026-07-19 |
-| 13. Design-system foundation | v1.1 | 0/TBD | Not started | - |
+| 13. Design-system foundation | v1.1 | 0/4 | Planned | - |
 | 14. Signature primitives | v1.1 | 0/TBD | Not started | - |
 | 15. Dashboard / Net-worth front page | v1.1 | 0/TBD | Not started | - |
 | 16. Forward-looking screens | v1.1 | 0/TBD | Not started | - |

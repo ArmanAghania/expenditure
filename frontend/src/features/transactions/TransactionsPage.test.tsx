@@ -10,6 +10,7 @@ import type { Category } from "../../lib/api/useCategories";
 import type { IncomeSource } from "../../lib/api/useIncomeSources";
 import type { Transaction, TransactionFilters, TransactionPage } from "../../lib/api/useTransactions";
 import { TransactionsPage } from "./TransactionsPage";
+import { createAppTheme } from "../../theme";
 
 // ---------------------------------------------------------------------------
 // The three child components are mocked ONLY for composition assertions (the
@@ -636,10 +637,17 @@ describe("TransactionsPage", () => {
     const transferAmount = screen.getByText("-IRR 2,500");
     const expenseAmount = screen.getByText("-IRR 5,000");
 
-    // MUI defaults: success.main #2e7d32; text.secondary rgba(0,0,0,0.6);
-    // text.primary rgba(0,0,0,0.87).
-    expect(incomeAmount.closest("p, span, div")).toHaveStyle({ color: "rgb(46, 125, 50)" });
-    expect(transferAmount.closest("p, span, div")).toHaveStyle({ color: "rgba(0, 0, 0, 0.6)" });
-    expect(expenseAmount.closest("p, span, div")).toHaveStyle({ color: "rgba(0, 0, 0, 0.87)" });
+    // Colors track the LIVE almanac theme (v1.1 dark palette, Phase 13): income uses
+    // success.main, transfer uses text.secondary (muted), expense uses text.primary
+    // (ivory). Derived from the theme so these follow the design system rather than
+    // stale v1.0 light-mode hexes — the component's token choices are unchanged.
+    const hexToRgb = (hex: string) => {
+      const n = parseInt(hex.replace("#", ""), 16);
+      return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+    };
+    const { palette } = createAppTheme("ltr");
+    expect(incomeAmount.closest("p, span, div")).toHaveStyle({ color: hexToRgb(palette.success.main) });
+    expect(transferAmount.closest("p, span, div")).toHaveStyle({ color: hexToRgb(palette.text.secondary) });
+    expect(expenseAmount.closest("p, span, div")).toHaveStyle({ color: hexToRgb(palette.text.primary) });
   });
 });

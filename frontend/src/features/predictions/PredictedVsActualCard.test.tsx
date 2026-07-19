@@ -8,14 +8,25 @@ import faPredictions from "../../i18n/locales/fa/predictions.json";
 import { LocaleProvider } from "../locale/LocaleProvider";
 import type { SpendForecastRow } from "../../lib/api/useSpendForecast";
 import { PredictedVsActualCard } from "./PredictedVsActualCard";
+import { createAppTheme } from "../../theme";
 
 // The delta-only-color + neutral-value + per-category-empty contract (UI-SPEC §3a /
 // §Color, 11-VALIDATION UI(PRED-02)) proven against the real card. The predictions
 // namespace is registered in i18n/index.ts by the wiring plan (11-08); until then the
 // component tests seed it directly so the card renders its real localized copy.
 
-const ATTENTION = "rgb(211, 47, 47)"; // error.main #D32F2F (over-budget)
-const POSITIVE = "rgb(46, 125, 50)"; // success.main #2E7D32 (under-budget)
+// Derive the semantic delta colors from the LIVE almanac theme so these
+// assertions track the design system: v1.1's dark palette (Phase 13) supersedes
+// the v1.0 light defaults, and error.main is now the almanac garnet. The
+// component's behavior is unchanged (over→error.main, under→success.main) — only
+// the theme's resolution of those tokens moved from light to dark.
+const hexToRgb = (hex: string) => {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+};
+const { palette: almanacPalette } = createAppTheme("ltr");
+const ATTENTION = hexToRgb(almanacPalette.error.main); // over-budget (error.main = almanac garnet)
+const POSITIVE = hexToRgb(almanacPalette.success.main); // under-budget (success.main)
 
 beforeAll(() => {
   i18n.addResourceBundle("en", "predictions", enPredictions, true, true);

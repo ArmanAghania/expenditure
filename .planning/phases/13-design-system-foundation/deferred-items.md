@@ -9,7 +9,9 @@ Out-of-scope discoveries logged during execution.
   - **Fix applied (Vite-native, no `@types/node` global pollution):** added the missing `frontend/src/vite-env.d.ts` (`/// <reference types="vite/client" />`) and rewrote `fonts.test.ts` to read `main.tsx` via a `?raw` import (`import mainSource from "../main.tsx?raw"`) instead of `node:fs`. This also supplies `import.meta.env` typing that Plan 13-04's DEV-guarded `/dev/almanac` route needs.
   - **Verification:** `tsc --noEmit` → 0 errors; `fonts.test.ts` 5/5 + `theme.test.ts` 8/8 green; `npm run build` → exit 0.
 
-## From Plan 13-04 (motion + gallery) — ⚠️ OPEN (out of scope for 13-04; belongs to the palette-supersession / screen-reskin owners)
+## From Plan 13-04 (motion + gallery) — ✅ RESOLVED (post-merge fix, orchestrator, 2026-07-19)
+
+- **Resolution:** the 3 stale screen tests were re-pointed at the LIVE theme instead of hardcoded light-mode hexes — each now derives its expected color from `createAppTheme("ltr").palette` (`success.main` / `error.main` / `text.secondary` / `text.primary`) via a local `hexToRgb` helper. The components' semantic-token choices are unchanged; only the tests' hardcoded expectations were stale under the dark almanac palette. **Verification:** full frontend suite **551/551 green** (was 548/551); `npm run build` exit 0. Original detail below.
 
 - **3 pre-existing screen tests assert the OLD v1.0 light-mode palette hexes and now fail under the almanac dark theme (introduced by Plan 13-03, NOT by 13-04).**
   - `src/features/transactions/TransactionsPage.test.tsx > colors income amounts success.main and transfer-leg amounts text.secondary` — expects `success.main` `rgb(46,125,50)` (`#2e7d32`, MUI light-mode default) but 13-03's `palette.mode:"dark"` yields `rgb(102,187,106)` (`#66bb6a`).

@@ -1,10 +1,11 @@
 ---
 phase: 15
 slug: dashboard-net-worth-front-page
-status: draft
+status: approved
 shadcn_initialized: false
 preset: not applicable (MUI, not shadcn)
 created: 2026-07-20
+reviewed_at: 2026-07-20
 consumes:
   - .planning/design/ALMANAC-DESIGN-SYSTEM.md
   - .planning/phases/13-design-system-foundation/13-UI-SPEC.md
@@ -300,14 +301,19 @@ Per the LOCKED doc, the front page gets **one orchestrated load sequence** (Phas
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** APPROVED by gsd-ui-checker 2026-07-20 — all 6 dimensions PASS, faithful to the LOCKED `ALMANAC-DESIGN-SYSTEM.md` + the approved Phase-13/14 foundation, within UISC-01 scope. The 4 Open Questions are planner decisions, not contract gaps.
+
+### Checker recommendations (non-blocking — for the planner/executor)
+
+1. **Copywriting (D1):** the front-page error state reuses the shared `common:genericError` key — acceptable reuse; the planner/executor should confirm that shared string carries a neutral, non-alarmist tone consistent with the almanac copy rules when it surfaces on this flagship screen.
+2. **YearWheel data feed (Open Q1):** the UI/interaction contract is fully specified; only the feed is open. Recommendation (Option 1: thin READ-ONLY `income[12]/spend[12]` endpoint) with Option 3(b) — degrade to the a11y table + "coming soon" — as the shippable fallback. Downstream planning decision. **The "do NOT blend currencies client-side (Option 2)" guardrail must carry into planning** (it's a correctness defect for multi-currency users).
 
 ---
 

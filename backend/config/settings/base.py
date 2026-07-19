@@ -345,6 +345,19 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.predictions.tasks.build_prediction_snapshots",
         "schedule": crontab(hour=2, minute=0),  # daily; task derives Jalali period + get_or_creates
     },
+    # Phase 12 (12-06, GAME-03/GAME-04/D-05/Pitfall 2): the SINGLE, idempotent daily
+    # award engine. Runs DAILY (NOT a Gregorian day-1 crontab) — the task derives the
+    # just-closed *Jalali* month itself and awards via get_or_create, so the first run
+    # backfills historical one-time badges once and every later run is a no-op. Scheduled
+    # AFTER build-prediction-snapshots (hour=2) so the closed period's snapshots are locked
+    # before under-budget reads them. The task IGNORES gamification_enabled (always computes
+    # — D-05); the flag only hides frontend surfaces. The entry name below is STABLE — never
+    # rename it or DatabaseScheduler orphans the old PeriodicTask row (Pitfall 8). Default
+    # `celery` queue (no CELERY_TASK_ROUTES entry, same as predictions).
+    "reconcile-gamification": {
+        "task": "apps.gamification.tasks.reconcile_gamification",
+        "schedule": crontab(hour=3, minute=0),  # daily; runs after build-prediction-snapshots
+    },
 }
 
 # --- Email (D-07: Mailpit in dev, D-08: env-var-driven real SMTP in prod) ---

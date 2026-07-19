@@ -352,21 +352,19 @@ MuiButton: {
 | A4 | `react-date-object` `persian_fa` locale exposes a month-name array reusable for spoke labels | §YearWheel Pattern 2 | LOW — alternative is a 12-item local `microLabel` constant (no new dep either way) |
 | A5 | `currentMonth` convention (0-based vs 1-based) is unspecified — executor fixes + documents it | §YearWheel | LOW — internal; UI-SPEC explicitly delegates this to the executor |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Primitive directory: `components/almanac/` (CONTEXT D-01) vs `features/shared/almanac/` (14-UI-SPEC §Design System / Scope table).**
    - What we know: The two locked docs literally disagree on the path. The runtime note states D-01..D-04 are LOCKED; CONTEXT is the decision-of-record.
-   - What's unclear: whether the UI-SPEC's `features/shared/almanac/` was a pre-decision draft.
-   - Recommendation: **Follow CONTEXT D-01 → `frontend/src/components/almanac/`.** Note the discrepancy in the plan so the checker doesn't flag "wrong path" against the UI-SPEC. (Functionally identical; only the folder differs.)
+   - **RESOLVED: Follow CONTEXT D-01 → `frontend/src/components/almanac/`.** CONTEXT is the later, locked discuss-phase authority; the 14-UI-SPEC now carries a superseded-by callout pointing here. All 6 plans use `components/almanac/`.
 
 2. **UICO-03 scope: reusable config + demo ONLY (CONTEXT D-02) vs "restyle in place" in `Trend.tsx`/`PredictedVsActualCard` (14-UI-SPEC §Scope table + Ink-line Contract table).**
    - What we know: CONTEXT D-02 forbids touching the live chart components this phase (they adopt the shared config in Ph15+). The UI-SPEC's Scope/Contract tables say "Restyle in place." Direct conflict.
-   - What's unclear: same as Q1 — which doc is newer.
-   - Recommendation: **Follow CONTEXT D-02 → build `almanacChartSx`/`inkLineSeries` (+ optional `<InkLineChart>`) + a gallery demo; do NOT edit `Trend.tsx`/`PredictedVsActualCard`.** This avoids re-skinning/re-testing live screens and matches the phase's "no real screen re-skin" boundary. Verify UICO-03's requirement text ("restyled … reusing existing data paths") is satisfied by the reusable config + demo — it is, since the requirement doesn't mandate in-place application this phase.
+   - **RESOLVED: Follow CONTEXT D-02 → build `almanacChartSx`/`inkLineSeries` (+ `<InkLineChart>`) + a gallery demo; do NOT edit `Trend.tsx`/`PredictedVsActualCard`** (plan 14-05 git-diff-gates both files empty). UICO-03's requirement text ("restyled … reusing existing data paths") is satisfied by the reusable config + demo — the requirement does not mandate in-place application this phase.
 
 3. **YearWheel petal draw-in animation vs the `draw()` scaleX helper (Pitfall 3).**
    - What we know: `draw()` is scaleX-only; the UI-SPEC maps petals → `draw`.
-   - Recommendation: use the rotated-`<g>` local-frame trick so `draw()` is correct (Pattern 2). If it reads wrong, call `gsap` directly guarded by the exported `prefersReducedMotion()`. Either is within spec; flag the chosen approach in the plan. Not a blocker.
+   - **RESOLVED: use the rotated-`<g>` local-frame trick so `draw()` is correct (Pattern 2); fall back to `gsap` directly guarded by the exported `prefersReducedMotion()` if it reads wrong.** Plan 14-04 picks the rotated-`<g>` approach. Non-blocking impl choice.
 
 ## Environment Availability
 

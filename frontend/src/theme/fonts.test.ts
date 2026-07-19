@@ -1,16 +1,14 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
+// Vite-native raw import (browser/Vite project — no node:fs, no @types/node):
+// `?raw` yields the file's source as a string, typed via vite/client (see
+// src/vite-env.d.ts). vitest resolves `?raw` through Vite's transform pipeline.
+import mainSource from "../main.tsx?raw";
 
 // Static source assertion (UITH-02): jsdom cannot render fonts, so we prove the
 // five @fontsource side-effect imports are present in main.tsx — the injection
 // point for the self-hosted @font-face rules. Critically this guards against a
 // regression of RESEARCH Pitfall 1: @fontsource-variable/vazirmatn was installed
 // but never imported, so Persian rendered via system fallback.
-const mainSource = readFileSync(
-  path.resolve(__dirname, "../main.tsx"),
-  "utf8",
-);
 
 describe("main.tsx @fontsource imports", () => {
   it("imports the Vazirmatn variable face (previously missing — closes Pitfall 1)", () => {

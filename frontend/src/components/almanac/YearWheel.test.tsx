@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import type { ReactNode } from "react";
@@ -48,14 +48,18 @@ describe("YearWheel — a11y core (Task 1)", () => {
 
   it("computes each month's net as subtractDecimals(income, spend)", () => {
     renderWithProviders(<YearWheel income={INCOME} spend={SPEND} currentMonth={5} />);
+    const rows = screen.getAllByTestId("yw-data-row");
+    // The net cell is the last cell of each row; scope to the row so a coincidentally-equal
+    // income/spend figure elsewhere in the table doesn't ambiguate the match.
+    const netCell = (i: number) => within(rows[i]).getAllByRole("cell").at(-1) as HTMLElement;
     // Month 1 (index 0): 1000000 - 600000 = 400000.
     const net0 = subtractDecimals(INCOME[0], SPEND[0]);
     expect(net0).toBe("400000");
-    expect(screen.getByText(formatMoney(net0, "IRR", "en"))).toBeInTheDocument();
+    expect(netCell(0)).toHaveTextContent(formatMoney(net0, "IRR", "en"));
     // A net that goes NEGATIVE (index 4: 1100000 - 1500000 = -400000) is shown, not clamped.
     const net4 = subtractDecimals(INCOME[4], SPEND[4]);
     expect(net4).toBe("-400000");
-    expect(screen.getByText(formatMoney(net4, "IRR", "en"))).toBeInTheDocument();
+    expect(netCell(4)).toHaveTextContent(formatMoney(net4, "IRR", "en"));
   });
 
   it("gives the SVG role=img and a non-empty aria-label year summary", () => {

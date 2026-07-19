@@ -1,10 +1,11 @@
 ---
 phase: 13
 slug: 13-design-system-foundation
-status: draft
+status: approved
 shadcn_initialized: false
 preset: not applicable (MUI, not shadcn)
 created: 2026-07-19
+reviewed_at: 2026-07-19
 ---
 
 # Phase 13 — UI Design Contract
@@ -204,14 +205,20 @@ Exceptions: none new (icon-button 44px touch target retained from v1.0).
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS (N/A — foundation phase, no user-facing copy; deliberate)
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: PASS (N/A — foundation phase, no user-facing copy; deliberate, verified legitimate)
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** APPROVED by gsd-ui-checker 2026-07-19 — all 6 dimensions PASS, faithful to the LOCKED `.planning/design/ALMANAC-DESIGN-SYSTEM.md`, within v1.1 scope.
+
+### Checker recommendations (non-blocking — for the planner/executor)
+
+1. **Typography (D4):** freeze these five type variants as the *only* app-wide MUI typography variants; Phases 14–18 must consume them and never introduce a 6th ad-hoc size, keeping the "5 = scale definition" exception legitimate.
+2. **Fonts (D6):** the executor records the concrete chosen serif + mono face and its confirmed OFL license in execution notes, so UIQA-01 re-verifies against an actual bundled file rather than the candidate list.
+3. **Contrast (D3):** run the 4.5:1 pair-check at build time for every declared fg/bg pair; keep `muted`/`faint` for non-essential/decorative text only. UIQA-01 re-audits.
 
 ---
 

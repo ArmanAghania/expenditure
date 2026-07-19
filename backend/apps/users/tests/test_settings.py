@@ -15,7 +15,12 @@ class TestUserSettingsView:
         api_client.force_authenticate(alice)
         resp = api_client.get(SETTINGS_URL)
         assert resp.status_code == 200
-        assert set(resp.data.keys()) == {"locale", "calendar_pref", "default_currency"}
+        assert set(resp.data.keys()) == {
+            "locale",
+            "calendar_pref",
+            "default_currency",
+            "gamification_enabled",
+        }
 
     def test_patch_locale_persists(self, api_client, alice):
         api_client.force_authenticate(alice)

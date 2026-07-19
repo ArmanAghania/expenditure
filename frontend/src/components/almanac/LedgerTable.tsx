@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { Box, CircularProgress, Typography, useTheme } from "@mui/material";
+import { useGSAP, stagger } from "../../motion";
 import { LedgerRow, type LedgerMiniBar } from "./LedgerRow";
 import type { CurrencyCode } from "../../lib/money/formatMoney";
 
@@ -58,6 +60,16 @@ export function LedgerTable({
   emptyBody,
 }: LedgerTableProps) {
   const theme = useTheme();
+  const scope = useRef<HTMLDivElement>(null);
+
+  // Reveal rows in order (short fade+rise); the stagger guard snaps every row to its
+  // final visible state under reduced motion, so the same rows show statically.
+  useGSAP(
+    () => {
+      stagger(".ledger-row");
+    },
+    { scope, dependencies: [rows] },
+  );
 
   if (loading) {
     return (
@@ -89,7 +101,7 @@ export function LedgerTable({
   }
 
   return (
-    <Box>
+    <Box ref={scope}>
       {/* Header row — microLabel; figure columns stay logical-end aligned. */}
       <Box
         sx={{

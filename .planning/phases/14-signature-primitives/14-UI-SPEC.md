@@ -26,6 +26,12 @@ consumes:
 
 Three requirements, all **reusable primitives + their `/dev/almanac` demos** — no real screen re-skins.
 
+> **⚠ Superseded on two implementation points by `14-CONTEXT.md` (discuss-phase, 2026-07-19 — the locked authority for HOW):**
+> 1. **Component home (D-01):** primitives live in a NEW `frontend/src/components/almanac/` dir (a design-system peer of `theme/`/`motion/`), **not** `features/shared/almanac/`. Wherever this contract says `features/shared/almanac/` below, read `components/almanac/`.
+> 2. **UICO-03 scope (D-02):** ship the ink-line treatment as a **reusable x-charts config/wrapper + `/dev/almanac` demo ONLY** — do **NOT** edit the live `features/networth/Trend.tsx` / `features/predictions/PredictedVsActualCard.tsx` this phase; those screens adopt the shared config in Phase 15+. Wherever this contract says "restyle in place" for UICO-03, that is deferred to the screens' re-skin phases.
+>
+> The visual/interaction treatment in this UI-SPEC is unchanged and authoritative; only the *code home* and *when the live charts are touched* moved, per the later discuss-phase decisions.
+
 | Req | Deliverable | Surface |
 |-----|-------------|---------|
 | **UICO-01** | Restyle the shared primitive set to the almanac language: **Masthead**, **StatFigure**, **LedgerTable / LedgerRow**, **Stamp**, and the **Card / Button / Chip / Dialog** set (Button/`primary` treatment FINALIZED here). | New `frontend/src/features/shared/almanac/` components + theme `components` overrides for Card/Button/Chip/Dialog. Demoed in `/dev/almanac`. |

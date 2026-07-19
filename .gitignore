@@ -11,6 +11,9 @@ venv/
 # Node
 node_modules/
 
+# Frontend build output
+frontend/dist/
+
 # Django
 *.sqlite3
 staticfiles/

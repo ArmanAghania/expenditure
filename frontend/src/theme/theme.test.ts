@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { createAppTheme } from "./index";
+
+// Wave 0 unit test for UITH-01 (almanac palette + type scale + shape/hairline) and the
+// figure-family/ligature half of UITH-02. jsdom cannot render fonts, so these are pure
+// theme-object assertions; the visual (Persian-digit tabular alignment) gate lives in the
+// /dev/almanac gallery checkpoint (plan 13-04). Every hex is verified verbatim against
+// .planning/design/ALMANAC-DESIGN-SYSTEM.md.
+
+const FIGURE_STACK = '"JetBrains Mono", "Vazirmatn Variable", monospace';
+
+describe("createAppTheme — almanac palette (UITH-01)", () => {
+  const theme = createAppTheme("ltr");
+
+  it("maps the almanac background/text/error tokens onto MUI slots", () => {
+    expect(theme.palette.mode).toBe("dark");
+    expect(theme.palette.background.default).toBe("#0C1330");
+    expect(theme.palette.background.paper).toBe("#111A3D");
+    expect(theme.palette.error.main).toBe("#D06D63");
+    expect(theme.palette.text.primary).toBe("#F2ECD8");
+  });
+
+  it("exposes the custom gold/turq/grow/leaf palette entries", () => {
+    expect(theme.palette.gold.main).toBe("#E3C06A");
+    expect(theme.palette.leaf.main).toBe("rgba(227,192,106,.22)");
+    expect(theme.palette.turq.main).toBeDefined();
+    expect(theme.palette.grow.main).toBeDefined();
+  });
+
+  it("never uses the identity gold as MUI primary", () => {
+    expect(theme.palette.primary.main).not.toBe(theme.palette.gold.main);
+  });
+});
+
+describe("createAppTheme — type scale (UITH-01 / UITH-02)", () => {
+  const theme = createAppTheme("ltr");
+
+  it("registers the 5-variant scale's three custom variants", () => {
+    expect(theme.typography.microLabel).toBeDefined();
+    expect(theme.typography.sectionHeading).toBeDefined();
+    expect(theme.typography.headlineFigure).toBeDefined();
+  });
+
+  it("routes the mono micro-label to JetBrains Mono and the headline figure to Playfair", () => {
+    expect(theme.typography.microLabel.fontFamily).toContain("JetBrains Mono");
+    expect(theme.typography.headlineFigure.fontFamily).toContain("Playfair Display");
+  });
+
+  it("uses the Persian-digit figure fallback stack with ligatures OFF", () => {
+    // The mono figure stack must fall through Latin→JetBrains Mono, Persian→Vazirmatn.
+    expect(theme.typography.microLabel.fontFamily).toBe(FIGURE_STACK);
+    expect(theme.typography.microLabel.fontVariantNumeric).toBe("tabular-nums");
+    // Code ligatures disabled so "->"/"!=" never appear in money (D-02).
+    expect(theme.typography.microLabel.fontFeatureSettings).toContain('"liga" 0');
+  });
+});
+
+describe("createAppTheme — direction-agnostic (RTL contract)", () => {
+  it("builds the rtl theme without throwing", () => {
+    expect(() => createAppTheme("rtl")).not.toThrow();
+  });
+
+  it("carries no hardcoded physical-direction props in either direction", () => {
+    for (const dir of ["ltr", "rtl"] as const) {
+      const theme = createAppTheme(dir);
+      const serialized = JSON.stringify([theme.components, theme.typography]);
+      expect(serialized).not.toMatch(/"(left|right)"/);
+      expect(serialized).not.toMatch(/row-reverse/);
+    }
+  });
+});

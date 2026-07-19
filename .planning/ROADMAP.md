@@ -380,9 +380,9 @@ Cross-cutting constraints:
 Plans:
 
 **Wave 1**
-- [ ] 12-01-PLAN.md — gamification app scaffold: `EarnedBadge` model (OwnedModel, append-only, UniqueConstraint owner/badge_slug/period) + code-constant badge catalog + conftest factories
-- [ ] 12-02-PLAN.md — `UserSettings.gamification_enabled` opt-out field + migration + serializer whitelist
-- [ ] 12-07-PLAN.md — frontend foundation: `useAchievements` hook + `achievements` i18n (en/fa) + settings type
+- [x] 12-01-PLAN.md — gamification app scaffold: `EarnedBadge` model (OwnedModel, append-only, UniqueConstraint owner/badge_slug/period) + code-constant badge catalog + conftest factories
+- [x] 12-02-PLAN.md — `UserSettings.gamification_enabled` opt-out field + migration + serializer whitelist
+- [x] 12-07-PLAN.md — frontend foundation: `useAchievements` hook + `achievements` i18n (en/fa) + settings type
 
 **Wave 2** *(blocked on Wave 1)*
 - [ ] 12-03-PLAN.md — streak derive-on-read + monotonic points + `award()` helper (TDD) *(depends on 12-01)*
@@ -425,7 +425,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
 | 11. Goals & Spend Prediction | 8/8 | Complete | 2026-07-18 |
-| 12. Gamification | 0/10 | In progress | - |
+| 12. Gamification | 3/10 | In progress | 12-01, 12-02, 12-07 |
 
 ## Coverage Notes
 

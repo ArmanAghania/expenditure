@@ -25,9 +25,10 @@ Celery task, not an OwnedModelViewSet), so EVERY DB read is `.for_user(user)`
 Decimal, no formatMoney).
 """
 from datetime import timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 
 from apps.accounting.models import Transaction
@@ -140,3 +141,141 @@ def award(user, slug, *, period=""):
         defaults={"points": catalog.BADGES[slug]["points"]},
     )
     return obj
+
+
+# --------------------------------------------------------------------------- #
+# Award evaluators (GAME-02 under-budget / GAME-03 engagement families).
+#
+# Each evaluator COMPUTES which badges the owner qualifies for over existing
+# owned rows and writes ONLY through the idempotent `award()` above — it never
+# re-implements a write, never re-derives money math (it reuses the tested
+# predictions/goal services), and takes no client-supplied slug/id (T-12-tamper).
+# EVERY read is `.for_user(user)` (scoping is never automatic here — these run
+# from a Celery reconcile task, T-12-tenant / AUTH-05). Called by the daily
+# reconcile beat (12-06), the under-budget leg once per just-closed period.
+# --------------------------------------------------------------------------- #
+
+
+def _period_ym(period):
+    """Split a Jalali "YYYY-MM" period into (int year, int month)."""
+    year, month = period.split("-")
+    return int(year), int(month)
+
+
+def award_under_budget(user, period):
+    """Award the under-budget tiers for a CLOSED Jalali `period` (GAME-02 / D-01).
+
+    Per LOCKED PredictionSnapshot in `period`, compare the category's full
+    closed-month actual (`predictions.services.period_actual` — the closed-month
+    window, NEVER the partial current-month figure) against the snapshot's locked
+    `predicted_amount`:
+      - tier1 (`under_budget_t1`): actual < predicted.
+      - tier2 (`under_budget_t2`): additionally actual < the 3-month rolling
+        average (reusing `rolling_average`, anchored at the closed month's start
+        so its window is the 3 months immediately before it).
+    Each award is scoped `period=f"{period}:{category_id}"` so it is earned once
+    per category per month, and is idempotent via `award()`. No new budget engine
+    and no re-implemented multi-currency/Jalali math — the predictions services
+    own that (T-12-window)."""
+    from apps.predictions import services as pred
+    from apps.predictions.models import PredictionSnapshot
+
+    default_currency = pred._default_currency(user)
+    month_start = pred._jalali_month_start(*_period_ym(period))
+
+    snapshots = (
+        PredictionSnapshot.objects.for_user(user)
+        .filter(period=period)
+        .select_related("category")
+    )
+    for snap in snapshots:
+        actual = pred.period_actual(user, snap.category, period, default_currency)
+        if actual < snap.predicted_amount:
+            scope = f"{period}:{snap.category_id}"
+            award(user, "under_budget_t1", period=scope)
+            avg3 = pred.rolling_average(
+                user, snap.category, default_currency, months=3, today=month_start
+            )
+            if actual < avg3:
+                award(user, "under_budget_t2", period=scope)
+
+
+def award_goal_milestones(user):
+    """Award `goal_reached` when any owned Goal is funded to >= 100% (D-08).
+
+    Reuses `goals.services.goal_progress` (its `progress_pct` is a plain money
+    string → compared as `Decimal(pct) >= 100`); one-time badge (blank period),
+    idempotent via `award()`. A `first_goal` badge is intentionally NOT in the
+    catalog, so it is not awarded here."""
+    from apps.goals.models import Goal
+    from apps.goals.services import goal_progress
+    from apps.predictions import services as pred
+
+    default_currency = pred._default_currency(user)
+    for goal in Goal.objects.for_user(user):
+        progress = goal_progress(goal, user, default_currency)
+        if Decimal(progress["progress_pct"]) >= Decimal("100"):
+            award(user, "goal_reached")
+
+
+def award_volume(user):
+    """Award every `volume_*` threshold the owner's cumulative Transaction count
+    has crossed (D-08). Count is `.for_user(user)` (T-12-tenant); each threshold
+    badge is one-time (blank period), idempotent via `award()`."""
+    count = Transaction.objects.for_user(user).count()
+    for slug, meta in catalog.BADGES.items():
+        if meta["family"] == "volume" and count >= meta["threshold"]:
+            award(user, slug)
+
+
+def award_feature_adoption(user):
+    """Award the feature-adoption badges for the owner's first Transaction /
+    Asset / Cheque (D-08 / Open-Q3 — there is deliberately no `feature_export`).
+    Each `.exists()` probe is owner-scoped; awards are one-time + idempotent."""
+    from apps.assets.models import Asset
+    from apps.cheques.models import Cheque
+
+    if Transaction.objects.for_user(user).exists():
+        award(user, "feature_txn")
+    if Asset.objects.for_user(user).exists():
+        award(user, "feature_asset")
+    if Cheque.objects.for_user(user).exists():
+        award(user, "feature_cheque")
+
+
+def award_on_time(user):
+    """Award `on_time` when the owner has any on-time obligation (D-08):
+    a `Cheque` resolved on-or-before its `due_date`, OR a paid `Occurrence` whose
+    linked ledger transaction's date is on-or-before its `due_date`. Both probes
+    are owner-scoped (`.for_user`); the badge is one-time + idempotent."""
+    from apps.cheques.models import Cheque
+    from apps.recurring.models import Occurrence
+
+    on_time_cheque = (
+        Cheque.objects.for_user(user)
+        .filter(resolved_on__isnull=False, resolved_on__lte=F("due_date"))
+        .exists()
+    )
+    on_time_occurrence = (
+        Occurrence.objects.for_user(user)
+        .filter(
+            status="paid",
+            transaction__isnull=False,
+            transaction__date__lte=F("due_date"),
+        )
+        .exists()
+    )
+    if on_time_cheque or on_time_occurrence:
+        award(user, "on_time")
+
+
+def award_streak_milestones(user, today=None):
+    """Award each `streak*` catalog milestone the owner's streak has reached
+    (GAME-01 family / D-03). Compares `max(current, longest)` against each
+    threshold so a milestone crossed and then paused still persists (D-03 —
+    `longest` is preserved). One-time badges, idempotent via `award()`."""
+    streak = compute_streak(user, today)
+    best = max(streak["current"], streak["longest"])
+    for slug, meta in catalog.BADGES.items():
+        if meta["family"] == "streak" and best >= meta["threshold"]:
+            award(user, slug)

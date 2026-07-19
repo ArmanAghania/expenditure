@@ -231,6 +231,49 @@ def current_month_actual(user, category, month_start, today, default_currency):
     return _pivot_sum(magnitude_legs, "total", "currency", default_currency)
 
 
+def period_actual(user, category, period, default_currency):
+    """Full-month expense actual for one category over a CLOSED Jalali `period`,
+    pivoted to `default_currency` (the input to the under-budget award, GAME-02).
+
+    Sibling of `current_month_actual`, but bounded to the ENTIRE closed month
+    ``[month_start, month_end)`` rather than the current partial-month
+    ``[month_start, today]`` — the closed-month window is what an award may key
+    off (Pitfall 3 / T-12-window): a transaction dated in the current partial
+    month can never fall inside a closed period's window. `period` is the Jalali
+    "YYYY-MM" bucket; the window is the Gregorian span of that Jalali month
+    (`_jalali_month_start` of the period → of the next month, exclusive).
+
+    Expense-only, owner-scoped (`.for_user` — scoping is never automatic outside
+    an OwnedModelViewSet). Each per-`account__currency` leg is negated (signed
+    storage → positive magnitude) and converted to `default_currency` BEFORE
+    summing via the shared `_pivot_sum` — raw per-currency amounts are never
+    blended (Pitfall 3). The explicit `.order_by()` keeps `Meta.ordering` out of
+    the GROUP BY (Pitfall 1). Returns a Decimal magnitude."""
+    j_year, j_month = (int(part) for part in period.split("-"))
+    month_start = _jalali_month_start(j_year, j_month)
+    next_y, next_m = _shift_jalali_months(j_year, j_month, 1)
+    month_end = _jalali_month_start(next_y, next_m)  # exclusive — next month's day 1
+
+    legs = (
+        Transaction.objects.for_user(user)
+        .filter(
+            kind="expense",
+            category=category,
+            date__gte=month_start,
+            date__lt=month_end,
+        )
+        .values("account__currency")
+        .annotate(total=Sum("amount"))
+        .order_by("account__currency")  # explicit — Pitfall 1
+    )
+    magnitude_legs = [
+        {"currency": leg["account__currency"], "total": -leg["total"]}
+        for leg in legs
+        if leg["total"] is not None
+    ]
+    return _pivot_sum(magnitude_legs, "total", "currency", default_currency)
+
+
 def predicted_vs_actual(user):
     """PRED-02: per-category ``{predicted, actual, delta}`` for the CURRENT Jalali
     period, comparing the LOCKED PredictionSnapshot (the source of truth — D-04, an

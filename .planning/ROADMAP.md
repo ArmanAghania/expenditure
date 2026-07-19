@@ -385,10 +385,10 @@ Plans:
 - [x] 12-07-PLAN.md — frontend foundation: `useAchievements` hook + `achievements` i18n (en/fa) + settings type
 
 **Wave 2** *(blocked on Wave 1)*
-- [ ] 12-03-PLAN.md — streak derive-on-read + monotonic points + `award()` helper (TDD) *(depends on 12-01)*
-- [ ] 12-08-PLAN.md — /achievements page (5 states) + StreakHero + PointsTally + BadgeGallery *(depends on 12-07)*
-- [ ] 12-09-PLAN.md — Dashboard widget + earn toast + nav item + /achievements route (opt-out gated) *(depends on 12-07)*
-- [ ] 12-10-PLAN.md — Settings opt-out toggle + form wiring *(depends on 12-07)*
+- [x] 12-03-PLAN.md — streak derive-on-read + monotonic points + `award()` helper (TDD) *(depends on 12-01)*
+- [x] 12-08-PLAN.md — /achievements page (5 states) + StreakHero + PointsTally + BadgeGallery *(depends on 12-07)*
+- [x] 12-09-PLAN.md — Dashboard widget + earn toast + nav item + /achievements route (opt-out gated) *(depends on 12-07)*
+- [x] 12-10-PLAN.md — Settings opt-out toggle + form wiring *(depends on 12-07)*
 
 **Wave 3** *(blocked on Wave 2)*
 - [ ] 12-04-PLAN.md — award evaluators (under-budget/goal/volume/on-time) + closed-month `period_actual` helper (TDD) *(depends on 12-03)*
@@ -425,7 +425,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
 | 11. Goals & Spend Prediction | 8/8 | Complete | 2026-07-18 |
-| 12. Gamification | 3/10 | In progress | 12-01, 12-02, 12-07 |
+| 12. Gamification | 7/10 | In progress | 12-01,02,03,07,08,09,10 |
 
 ## Coverage Notes
 

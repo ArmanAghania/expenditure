@@ -26,7 +26,10 @@ import { apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
 import { MarkCashedPaidDialog } from "../shared/MarkCashedPaidDialog";
+import { AchievementsWidget } from "../achievements/AchievementsWidget";
+import { useEarnToast } from "../achievements/useEarnToast";
 import { dueRelativeTime } from "./dueRelativeTime";
+import { Snackbar, AlertTitle } from "@mui/material";
 
 // Combined Upcoming/Due Dashboard (UI-SPEC §2, D-09) -- the authenticated
 // landing payoff view. Read-only aggregation across cheques + recurring
@@ -112,6 +115,12 @@ export function UpcomingDuePage() {
     settings?.calendar_pref ?? (locale === "fa" ? "jalali" : "gregorian");
   const { calendar, locale: dateLocale } = useCalendarConfig(calendarPref);
   const navigate = useNavigate();
+  // Gamification opt-out (D-05): the Dashboard widget + earn toast are shown ONLY when
+  // the flag is ON. The earn toast is a client-side localStorage compare (D-06) -- it is
+  // self-suppressing when opted out, but we also gate its Snackbar render here so the
+  // landing surfaces a freshly-earned badge for opted-in users.
+  const gamificationEnabled = settings?.gamification_enabled === true;
+  const earnToast = useEarnToast();
 
   const { data, isLoading, isError, refetch } = useUpcomingQuery();
 
@@ -384,6 +393,10 @@ export function UpcomingDuePage() {
 
       {expectedStrip}
 
+      {/* Compact achievements widget in the existing vertical flow, beneath the Expected
+          strip -- rendered ONLY when the gamification opt-out is ON (D-04/D-05). */}
+      {gamificationEnabled && <AchievementsWidget />}
+
       <Box sx={{ mt: 4 }}>{listContent}</Box>
 
       {markTarget?.type === "cheque" && (
@@ -409,6 +422,23 @@ export function UpcomingDuePage() {
             {snackbar.message}
           </Alert>
         </Box>
+      )}
+
+      {/* Earn toast (D-06): a subtle in-app success Snackbar for a freshly-earned badge,
+          driven by the client-side localStorage last-seen compare. Only meaningful when
+          opted in; the hook itself is already suppressed when opted out. NO
+          NotificationEvent, no email/Telegram, no server push. */}
+      {gamificationEnabled && (
+        <Snackbar
+          open={earnToast.open}
+          autoHideDuration={5000}
+          onClose={earnToast.onClose}
+        >
+          <Alert severity="success" onClose={earnToast.onClose}>
+            <AlertTitle>{earnToast.title}</AlertTitle>
+            <bdi>{earnToast.body}</bdi>
+          </Alert>
+        </Snackbar>
       )}
     </Container>
   );

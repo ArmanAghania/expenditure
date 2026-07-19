@@ -15,6 +15,7 @@ import { AssetsPage } from "../features/assets/AssetsPage";
 import { NetWorthPage } from "../features/networth/NetWorthPage";
 import { GoalsPage } from "../features/goals/GoalsPage";
 import { SpendForecastPage } from "../features/predictions/SpendForecastPage";
+import { AchievementsPage } from "../features/achievements/AchievementsPage";
 import { AppBar } from "./AppBar";
 
 export function AppRouter() {
@@ -60,6 +61,12 @@ export function AppRouter() {
         <Route
           path="/spend-forecast"
           element={<ProtectedRoute><SpendForecastPage /></ProtectedRoute>}
+        />
+        {/* /achievements is ProtectedRoute-gated like /goals, but NOT opt-out-gated:
+            a direct URL while opted out renders the neutral opted-out notice (12-08). */}
+        <Route
+          path="/achievements"
+          element={<ProtectedRoute><AchievementsPage /></ProtectedRoute>}
         />
         <Route
           path="/categories"

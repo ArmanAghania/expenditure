@@ -88,10 +88,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Gamification
 
-- [ ] **GAME-01**: User sees a streak counter for consecutive days with at least one logged transaction
-- [ ] **GAME-02**: User earns badges/points for staying under category budgets
-- [ ] **GAME-03**: User earns badges for general engagement (goal milestones, reconciling accounts, etc.)
-- [ ] **GAME-04**: Gamification mechanics are non-punitive (e.g. streaks pause rather than harshly reset) and fully dismissible/optional
+- [x] **GAME-01**: User sees a streak counter for consecutive days with at least one logged transaction
+- [x] **GAME-02**: User earns badges/points for staying under category budgets
+- [x] **GAME-03**: User earns badges for general engagement (goal milestones, reconciling accounts, etc.)
+- [x] **GAME-04**: Gamification mechanics are non-punitive (e.g. streaks pause rather than harshly reset) and fully dismissible/optional
 
 ### Documents & Storage
 
@@ -189,10 +189,10 @@ Populated during roadmap creation. See .planning/ROADMAP.md for full phase detai
 | GOAL-03 | Phase 11: Goals & Spend Prediction | Complete |
 | PRED-01 | Phase 11: Goals & Spend Prediction | Complete |
 | PRED-02 | Phase 11: Goals & Spend Prediction | Complete |
-| GAME-01 | Phase 12: Gamification | Pending |
-| GAME-02 | Phase 12: Gamification | Pending |
-| GAME-03 | Phase 12: Gamification | Pending |
-| GAME-04 | Phase 12: Gamification | Pending |
+| GAME-01 | Phase 12: Gamification | Complete |
+| GAME-02 | Phase 12: Gamification | Complete |
+| GAME-03 | Phase 12: Gamification | Complete |
+| GAME-04 | Phase 12: Gamification | Complete |
 
 **Coverage:**
 - v1 requirements: 51 total (corrected from a stale "42" recorded at initial definition — recount during roadmap creation found 51 distinct REQ-IDs across 16 categories)

@@ -23,7 +23,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 9: Live Market Pricing — Gold, Crypto & TSE** - Users track gold, crypto, and Iran stock market holdings with periodically-refreshed, gracefully-degrading pricing
 - [x] **Phase 10: Net Worth, Valuation & Data Export** - Users see unified net worth across all accounts/assets in their default currency, with history and CSV export
 - [x] **Phase 11: Goals & Spend Prediction** - Users set balance-linked savings goals and see next-month spend predictions per category — completed 2026-07-18
-- [ ] **Phase 12: Gamification** - Users get non-punitive, dismissible feedback on logging streaks and financial-discipline milestones
+- [x] **Phase 12: Gamification** - Users get non-punitive, dismissible feedback on logging streaks and financial-discipline milestones — completed 2026-07-19
 
 ## Phase Details
 
@@ -425,7 +425,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
 | 11. Goals & Spend Prediction | 8/8 | Complete | 2026-07-18 |
-| 12. Gamification | 10/10 | In progress | all 10 plans |
+| 12. Gamification | 10/10 | Complete | 2026-07-19 |
 
 ## Coverage Notes
 

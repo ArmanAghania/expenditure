@@ -394,8 +394,8 @@ Plans:
 - [x] 12-04-PLAN.md — award evaluators (under-budget/goal/volume/on-time) + closed-month `period_actual` helper (TDD) *(depends on 12-03)*
 
 **Wave 4** *(blocked on Wave 3)*
-- [ ] 12-05-PLAN.md — achievements read endpoint + payload + auth/owner-scoping (TDD) *(depends on 12-03, 12-04)*
-- [ ] 12-06-PLAN.md — daily reconcile Celery beat: idempotent / backfill-once / computes-while-hidden (TDD) *(depends on 12-04, 12-02)*
+- [x] 12-05-PLAN.md — achievements read endpoint + payload + auth/owner-scoping (TDD) *(depends on 12-03, 12-04)*
+- [x] 12-06-PLAN.md — daily reconcile Celery beat: idempotent / backfill-once / computes-while-hidden (TDD) *(depends on 12-04, 12-02)*
 
 Cross-cutting constraints:
 - Store-almost-nothing — the ONLY new table is the append-only owner-scoped `EarnedBadge` (UniqueConstraint owner/badge_slug/period, `get_or_create`-only = never award twice + free backfill, a structural twin of Phase-11 `PredictionSnapshot`). Streak is derived on read from `Transaction.created_at`; points are derived as `SUM(EarnedBadge.points)` (monotonic).
@@ -425,7 +425,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 9. Live Market Pricing — Gold, Crypto & TSE | 8/8 | Complete | - |
 | 10. Net Worth, Valuation & Data Export | 8/8 | Complete | 2026-07-18 |
 | 11. Goals & Spend Prediction | 8/8 | Complete | 2026-07-18 |
-| 12. Gamification | 8/10 | In progress | 12-01,02,03,04,07,08,09,10 |
+| 12. Gamification | 10/10 | In progress | all 10 plans |
 
 ## Coverage Notes
 

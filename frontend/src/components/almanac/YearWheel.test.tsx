@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import type { ReactNode } from "react";
@@ -52,6 +52,12 @@ const SPEND = [
   "600000", "1300000", "400000", "900000", "1500000", "700000",
   "500000", "1100000", "600000", "1000000", "800000", "1200000",
 ];
+
+// Start every test from a known LTR/en baseline so a prior fa test can't leak its
+// direction into the direction-sensitive draw()/season-label assertions.
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
 
 afterEach(async () => {
   vi.unstubAllGlobals();

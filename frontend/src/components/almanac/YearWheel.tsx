@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Box, Button, useTheme } from "@mui/material";
+import { useGSAP, draw } from "../../motion";
 import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
 import { useLocale } from "../../features/locale/LocaleProvider";
 // CROSS-FEATURE IMPORT (2nd consumer): decimalMath.ts is assets-local and its header notes
@@ -52,6 +53,31 @@ const MONTHS_EN = [
   "Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar",
   "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand",
 ];
+// Season labels: بهار (months 1–3 / idx 0–2), تابستان (4–6), پاییز (7–9), زمستان (10–12).
+const SEASONS_FA = ["بهار", "تابستان", "پاییز", "زمستان"];
+const SEASONS_EN = ["Spring", "Summer", "Autumn", "Winter"];
+
+// --- Geometry constants (px, in the 360×360 viewBox) -------------------------------------------
+const SIZE = 360;
+const CENTER = SIZE / 2; // 180
+const R0 = 90; // baseline ring radius
+const MAX_PETAL = 70; // px a full-magnitude petal spans from the ring
+const PETAL_W = 9; // petal half-width at its base
+const DIVIDER_R = 168; // season-divider hairline length from center
+const SEASON_LABEL_R = 150; // season-label placement radius
+const rad = (deg: number) => (deg * Math.PI) / 180;
+
+/**
+ * Spoke i's angle in DEGREES: top (فروردین) at −90°, 30° apart. Under RTL the sign flips
+ * (angleDir = −1) so the months read counter-clockwise — the reading direction — WITHOUT a
+ * horizontal-mirror transform on the group (which would flip the digits/labels too; the angle
+ * sign is the mirror instead, 14-RESEARCH Pitfall 4). Exported pure so the RTL mirroring is
+ * unit-testable without rendering SVG geometry.
+ */
+export function spokeAngleDeg(i: number, direction: "ltr" | "rtl"): number {
+  const angleDir = direction === "rtl" ? -1 : 1;
+  return -90 + angleDir * i * 30;
+}
 
 // The CLIP visually-hidden technique. ANTI-PATTERN (D-03 / 14-RESEARCH): do NOT hide the table
 // by removing it from layout — that strips it from the accessibility tree. Instead clip it to a
@@ -73,9 +99,12 @@ export function YearWheel({ income, spend, currentMonth, currency = "IRR" }: Yea
   const theme = useTheme();
   const { locale } = useLocale();
   const [view, setView] = useState<"wheel" | "table">("wheel");
+  const scope = useRef<HTMLDivElement>(null);
 
   const isFa = locale === "fa";
   const months = isFa ? MONTHS_FA : MONTHS_EN;
+  const seasons = isFa ? SEASONS_FA : SEASONS_EN;
+  const direction = theme.direction; // "ltr" | "rtl" — drives the angle-sign flip + the draw sweep
   // 0-based index of the lit spoke (see the currentMonth 1-based convention above).
   const litIndex = currentMonth - 1;
   const litMonth = months[litIndex]; // undefined when currentMonth is out of 1–12 range
@@ -97,6 +126,31 @@ export function YearWheel({ income, spend, currentMonth, currency = "IRR" }: Yea
     ? view === "wheel" ? "نمایش جدول داده‌ها" : "نمایش چرخه"
     : view === "wheel" ? "Show data table" : "Show wheel";
 
+  // Petal magnitude normalization. Number() here is GEOMETRY ONLY — never for a displayed money
+  // figure (those always route through formatMoney / subtractDecimals). Normalizing across BOTH
+  // series keeps the outward (income) and inward (spend) directions directly comparable.
+  const maxVal = Math.max(0, ...income.map(Number), ...spend.map(Number));
+  const petalLen = (v: string) => (maxVal === 0 ? 0 : (Number(v) / maxVal) * MAX_PETAL);
+
+  // Per-spoke accessible name: month + precise income/spend (Persian digits in fa via formatMoney).
+  const spokeAria = (i: number) => {
+    const inc = formatMoney(income[i], currency, locale);
+    const sp = formatMoney(spend[i], currency, locale);
+    return isFa
+      ? `${months[i]}: درآمد ${inc}، هزینه ${sp}`
+      : `${months[i]}: income ${inc}, spending ${sp}`;
+  };
+
+  // Petals draw() outward on mount (small stagger). draw()'s reduced-motion guard renders the
+  // FINAL fully-drawn state statically — a reduced-motion user sees the same petals, no animation
+  // (14-RESEARCH Pitfall 3: the rotated-<g> local frame turns draw()'s scaleX into a radial grow).
+  useGSAP(
+    () => {
+      draw(".yw-petal", { direction, stagger: 0.03 });
+    },
+    { scope, dependencies: [income, spend, direction, view] },
+  );
+
   const fig = (v: string) => (
     <bdi className="figure" style={{ fontVariantNumeric: "tabular-nums" }}>
       {formatMoney(v, currency, locale)}
@@ -104,7 +158,7 @@ export function YearWheel({ income, spend, currentMonth, currency = "IRR" }: Yea
   );
 
   return (
-    <Box sx={{ position: "relative", display: "inline-block" }}>
+    <Box ref={scope} sx={{ position: "relative", display: "inline-block" }}>
       <Button
         variant="outlined"
         size="small"
@@ -117,23 +171,123 @@ export function YearWheel({ income, spend, currentMonth, currency = "IRR" }: Yea
       {view === "wheel" && (
         // Fully code-generated SVG (no raw-string injection). role=img + aria-label make the
         // graphic a single labeled image for AT; the always-in-DOM table below carries the detail.
-        // Geometry (petals / spokes / seasons) is filled in Task 2 — this baseline is the a11y shell.
         <svg
           role="img"
           aria-label={yearSummary}
-          viewBox="0 0 360 360"
-          width={360}
-          height={360}
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          width={SIZE}
+          height={SIZE}
           style={{ maxWidth: "100%", height: "auto", display: "block" }}
         >
+          {/* Baseline ring the petals grow out of / into. */}
           <circle
-            cx={180}
-            cy={180}
-            r={90}
+            cx={CENTER}
+            cy={CENTER}
+            r={R0}
             fill="none"
             stroke={theme.palette.leaf.main}
             strokeWidth={1}
           />
+
+          {/* Four season-quadrant dividers (leaf hairlines) at the boundaries between seasons. */}
+          {[2.5, 5.5, 8.5, 11.5].map((boundary, s) => {
+            const a = spokeAngleDeg(boundary, direction);
+            return (
+              <line
+                key={`div-${s}`}
+                className="yw-season-divider"
+                x1={CENTER}
+                y1={CENTER}
+                x2={CENTER + DIVIDER_R * Math.cos(rad(a))}
+                y2={CENTER + DIVIDER_R * Math.sin(rad(a))}
+                stroke={theme.palette.leaf.main}
+                strokeWidth={1}
+              />
+            );
+          })}
+
+          {/* Season labels (faint microLabel) at each quarter's mid-angle. Kept UPRIGHT (placed by
+              trig, never rotated) so text/digits never mirror under RTL (Pitfall 4). */}
+          {seasons.map((season, s) => {
+            const center = s * 3 + 1; // season mid month index: 1, 4, 7, 10
+            const a = spokeAngleDeg(center, direction);
+            return (
+              <text
+                key={`season-${s}`}
+                className="yw-season-label figure"
+                x={CENTER + SEASON_LABEL_R * Math.cos(rad(a))}
+                y={CENTER + SEASON_LABEL_R * Math.sin(rad(a))}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill={theme.palette.text.disabled}
+                style={{ fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase" }}
+              >
+                {season}
+              </text>
+            );
+          })}
+
+          {/* 12 month labels, UPRIGHT at the ring; the lit month is brighter. */}
+          {months.map((month, i) => {
+            const a = spokeAngleDeg(i, direction);
+            const isLit = i === litIndex;
+            return (
+              <text
+                key={`label-${i}`}
+                className="yw-month-label figure"
+                x={CENTER + (R0 - 16) * Math.cos(rad(a))}
+                y={CENTER + (R0 - 16) * Math.sin(rad(a))}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill={isLit ? theme.palette.gold.main : theme.palette.text.secondary}
+                style={{ fontSize: 10, opacity: isLit ? 1 : 0.85 }}
+              >
+                {month}
+              </text>
+            );
+          })}
+
+          {/* Manual :focus-visible outline — SVG sub-element focus rings are browser-inconsistent
+              (Pitfall 2); the robust keyboard path remains the always-in-DOM sr-only table below. */}
+          <style>{`.yw-spoke:focus-visible { outline: 2px solid ${theme.palette.gold.main}; outline-offset: 2px; }`}</style>
+
+          {/* 12 spokes. Each is a rotated <g>: local +x points along the spoke, the ring point at
+              (R0,0). The income petal grows OUTWARD (gold) along local +x, the spend petal INWARD
+              (turq) along local −x. In this local frame draw()'s scaleX IS a radial grow-from-ring.
+              Each spoke is a real focusable element (tabIndex + role=img + aria-label). */}
+          {months.map((_, i) => {
+            const a = spokeAngleDeg(i, direction);
+            const isLit = i === litIndex;
+            const li = petalLen(income[i]);
+            const ls = petalLen(spend[i]);
+            const incomePts = `${R0},0 ${R0 + li * 0.4},${-PETAL_W} ${R0 + li},0 ${R0 + li * 0.4},${PETAL_W}`;
+            const spendPts = `${R0},0 ${R0 - ls * 0.4},${-PETAL_W} ${R0 - ls},0 ${R0 - ls * 0.4},${PETAL_W}`;
+            return (
+              <g
+                key={`spoke-${i}`}
+                className={`yw-spoke${isLit ? " yw-lit" : ""}`}
+                data-month-index={i}
+                tabIndex={0}
+                role="img"
+                aria-label={spokeAria(i)}
+                transform={`translate(${CENTER} ${CENTER}) rotate(${a})`}
+                style={{ opacity: isLit ? 1 : 0.78, outline: "none" }}
+              >
+                <polygon
+                  className="yw-petal yw-petal-income"
+                  points={incomePts}
+                  fill={theme.palette.gold.main}
+                  style={{ transformBox: "fill-box", transformOrigin: "left center" }}
+                />
+                <polygon
+                  className="yw-petal yw-petal-spend"
+                  points={spendPts}
+                  fill={theme.palette.turq.main}
+                  style={{ transformBox: "fill-box", transformOrigin: "right center" }}
+                />
+              </g>
+            );
+          })}
         </svg>
       )}
 

@@ -5,6 +5,11 @@ export type UserSettings = {
   locale: "fa" | "en";
   calendar_pref: "jalali" | "gregorian";
   default_currency: "IRR" | "USD" | "EUR" | "XAU";
+  // GAME-04 / D-03: the achievements opt-out. When false, every gamification surface
+  // (page, dashboard widget, nav badge, toast) is hidden, but progress keeps being
+  // tracked server-side so nothing is lost on re-enable. Written via the existing
+  // useUpdateUserSettings mutation (already accepts Partial<UserSettings>).
+  gamification_enabled: boolean;
 };
 
 const SETTINGS_PATH = "/api/users/me/settings/";

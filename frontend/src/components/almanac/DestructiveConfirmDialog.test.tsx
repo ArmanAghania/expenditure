@@ -40,7 +40,9 @@ describe("DestructiveConfirmDialog", () => {
   it("gives the confirm button the garnet contained-error treatment", () => {
     renderDialog(<DestructiveConfirmDialog {...baseProps} />);
     const confirm = screen.getByRole("button", { name: "Delete" });
-    expect(confirm.className).toMatch(/MuiButton-containedError/);
+    // This MUI version emits the contained + colorError classes separately.
+    expect(confirm.className).toMatch(/MuiButton-contained/);
+    expect(confirm.className).toMatch(/MuiButton-colorError/);
   });
 
   it("calls onConfirm when the garnet button is clicked", async () => {

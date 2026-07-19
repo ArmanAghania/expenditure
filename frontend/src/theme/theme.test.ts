@@ -55,6 +55,34 @@ describe("createAppTheme — type scale (UITH-01 / UITH-02)", () => {
   });
 });
 
+describe("createAppTheme — Button/surface overrides (D-14-01 / UICO-01)", () => {
+  const theme = createAppTheme("ltr");
+  type StyleCallback = (props: {
+    theme: ReturnType<typeof createAppTheme>;
+  }) => Record<string, unknown>;
+
+  it("styles the outlined (manuscript default) Button with a leaf hairline + ivory text", () => {
+    const outlined = theme.components?.MuiButton?.styleOverrides?.outlined as StyleCallback;
+    expect(outlined).toBeTypeOf("function");
+    const style = outlined({ theme });
+    expect(style.borderColor).toBe(theme.palette.leaf.main);
+    expect(style.color).toBe(theme.palette.text.primary);
+  });
+
+  it("keeps turq (never identity gold) as the contained-primary fill", () => {
+    expect(theme.palette.primary.main).toBe("#48C4B0");
+    expect(theme.palette.primary.main).not.toBe(theme.palette.gold.main);
+  });
+
+  it("carries the Chip + Dialog panel overrides (leaf hairline surfaces)", () => {
+    const chipOutlined = theme.components?.MuiChip?.styleOverrides?.outlined as StyleCallback;
+    expect(chipOutlined).toBeTypeOf("function");
+    expect(chipOutlined({ theme }).borderColor).toBe(theme.palette.leaf.main);
+    expect(theme.components?.MuiDialogTitle).toBeDefined();
+    expect(theme.components?.MuiCard).toBeDefined();
+  });
+});
+
 describe("createAppTheme — direction-agnostic (RTL contract)", () => {
   it("builds the rtl theme without throwing", () => {
     expect(() => createAppTheme("rtl")).not.toThrow();

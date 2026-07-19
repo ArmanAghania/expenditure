@@ -1,0 +1,72 @@
+{
+  "nav": "Achievements",
+  "heading": "Achievements",
+  "streak": {
+    "active_one": "{{count}}-day streak",
+    "active_other": "{{count}}-day streak",
+    "unit": "day streak",
+    "paused": "Streak paused — pick it back up.",
+    "pausedShort": "Paused — pick it back up",
+    "longest_one": "Longest streak {{count}}",
+    "longest_other": "Longest streak {{count}}",
+    "total_one": "Total days logged {{count}}",
+    "total_other": "Total days logged {{count}}"
+  },
+  "points": {
+    "caption": "points",
+    "heading": "Points"
+  },
+  "badges": {
+    "title": "Badges"
+  },
+  "badge": {
+    "earned": "Earned",
+    "earnedOn": "Earned {{date}}",
+    "locked": "Not yet earned"
+  },
+  "family": {
+    "streak": "Streak milestone",
+    "underBudget": "Under budget",
+    "goal": "Goal milestone",
+    "feature": "Getting started",
+    "volume": "Logging volume",
+    "onTime": "On-time payment"
+  },
+  "criteria": {
+    "streak7": "Log a transaction 7 days in a row.",
+    "streak30": "Keep a 30-day streak.",
+    "streak100": "Reach a 100-day streak.",
+    "underBudget": "Spend under a category's forecast for the month.",
+    "underBudget2": "Beat both the forecast and your 3-month average.",
+    "goalReached": "Reach 100% of a savings goal.",
+    "volume_one": "Log {{count}} transaction in total.",
+    "volume_other": "Log {{count}} transactions in total.",
+    "onTime": "Cash a cheque or pay an installment on or before its due date.",
+    "feature": "Try a feature for the first time."
+  },
+  "loading": "Loading your achievements",
+  "empty": {
+    "heading": "No achievements yet",
+    "body": "Log a transaction to start your first streak and earn your first badge. It all builds on what you already do."
+  },
+  "widget": {
+    "heading": "Your streak",
+    "empty": "Log a transaction to start your streak.",
+    "latestBadge": "Latest badge",
+    "goTo": "Go to Achievements"
+  },
+  "optedOut": {
+    "heading": "Achievements are turned off",
+    "body": "You can turn streaks, badges and points back on in Settings. Your progress is still being tracked.",
+    "link": "Open Settings"
+  },
+  "settings": {
+    "toggleLabel": "Achievements & streaks",
+    "toggleHelper": "Show streaks, badges and points across the app. Turning this off hides them everywhere; your progress keeps being tracked, so nothing is lost if you turn it back on."
+  },
+  "toast": {
+    "badge": "New badge earned",
+    "streak": "Streak milestone!",
+    "body": "{{name}}"
+  }
+}

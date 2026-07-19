@@ -17,6 +17,7 @@ import enAssets from "./locales/en/assets.json";
 import enNetworth from "./locales/en/networth.json";
 import enGoals from "./locales/en/goals.json";
 import enPredictions from "./locales/en/predictions.json";
+import enAchievements from "./locales/en/achievements.json";
 import faCommon from "./locales/fa/common.json";
 import faSettings from "./locales/fa/settings.json";
 import faAuth from "./locales/fa/auth.json";
@@ -32,6 +33,7 @@ import faAssets from "./locales/fa/assets.json";
 import faNetworth from "./locales/fa/networth.json";
 import faGoals from "./locales/fa/goals.json";
 import faPredictions from "./locales/fa/predictions.json";
+import faAchievements from "./locales/fa/achievements.json";
 
 i18n
   .use(LanguageDetector)
@@ -54,6 +56,7 @@ i18n
         networth: enNetworth,
         goals: enGoals,
         predictions: enPredictions,
+        achievements: enAchievements,
       },
       fa: {
         common: faCommon,
@@ -71,10 +74,11 @@ i18n
         networth: faNetworth,
         goals: faGoals,
         predictions: faPredictions,
+        achievements: faAchievements,
       },
     },
     fallbackLng: "en",
-    ns: ["common", "settings", "auth", "accounts", "categories", "transactions", "notifications", "cheques", "recurring", "dashboard", "attachments", "assets", "networth", "goals", "predictions"],
+    ns: ["common", "settings", "auth", "accounts", "categories", "transactions", "notifications", "cheques", "recurring", "dashboard", "attachments", "assets", "networth", "goals", "predictions", "achievements"],
     defaultNS: "common",
     detection: {
       // D-02's precedence: an explicit prior user choice (localStorage) wins over

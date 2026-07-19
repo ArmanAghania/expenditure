@@ -34,6 +34,7 @@ import type { ApiMutationError } from "../../lib/api/client";
 export type SettingsFormValues = {
   calendar_pref: "jalali" | "gregorian";
   default_currency: "IRR" | "USD" | "EUR" | "XAU";
+  gamification_enabled: boolean;
   in_app_enabled: boolean;
   email_enabled: boolean;
   telegram_enabled: boolean;

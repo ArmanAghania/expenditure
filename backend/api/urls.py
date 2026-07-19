@@ -15,6 +15,7 @@ from apps.assets.viewsets import AssetViewSet
 from apps.cheques.viewsets import ChequeViewSet
 from apps.core.viewsets import ExampleOwnedRecordViewSet
 from apps.documents.viewsets import AttachmentViewSet
+from apps.gamification.views import AchievementsView
 from apps.goals.viewsets import GoalViewSet
 from apps.notifications.views import (
     NotificationPreferenceView,
@@ -110,4 +111,13 @@ urlpatterns = [
     # derived server-side (no untrusted param) and the snapshot is the locked
     # source of truth (D-04).
     path("predictions/current/", SpendForecastView.as_view(), name="spend-forecast"),
+    # Achievements read (GAME-01/03) — the /achievements screen + widget's single
+    # owner-scoped read. Literal path, before router.urls by the file's ordering
+    # convention; user/period derived server-side (no untrusted param), payload
+    # lists earned + locked catalog badges. Matches the 12-07 useAchievements hook.
+    path(
+        "gamification/achievements/",
+        AchievementsView.as_view(),
+        name="achievements",
+    ),
 ] + router.urls

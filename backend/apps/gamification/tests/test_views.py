@@ -44,7 +44,9 @@ def test_empty_payload_200(user):
 
     assert resp.status_code == 200
     body = resp.json()
-    assert body["streak"] == {"current": 0, "longest": 0, "total": 0, "paused": False}
+    # A never-logged user has no run ending today/yesterday, so the locked 12-03
+    # compute_streak reports paused=True (non-punitive: longest/total stay 0 too).
+    assert body["streak"] == {"current": 0, "longest": 0, "total": 0, "paused": True}
     assert body["points"] == 0
     slugs = {b["slug"] for b in body["badges"]}
     assert slugs == set(catalog.BADGES)  # every catalog slug present (locked gallery)

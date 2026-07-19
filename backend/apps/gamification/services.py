@@ -124,6 +124,40 @@ def points_for(user):
     return EarnedBadge.objects.for_user(user).aggregate(s=Sum("points"))["s"] or 0
 
 
+def achievements_payload(user):
+    """Assemble the single owner-scoped read the frontend surfaces consume
+    (GAME-01/03) — `{streak, points, badges}` for `user`.
+
+    Owner scoping is enforced HERE, not by a viewset: this runs from a plain
+    `APIView` (AchievementsView), so every read is `.for_user(user)`
+    (`EarnedBadge.for_user`, plus the already-scoped `compute_streak`/`points_for`),
+    never leaking another owner's rows (T-12-tenant / AUTH-05).
+
+    `badges` lists EVERY `catalog.BADGES` slug — earned rows carry `earned=True`
+    and an ISO `earned_at` (the earliest `created_at` per slug, for stable gallery
+    ordering); every other catalog slug is a LOCKED card (`earned=False`,
+    `earned_at=None`) so the gallery renders the full set. Points/streak are plain
+    ints/bools — no Decimal, no formatMoney (this phase renders no money)."""
+    earned = {}
+    for b in EarnedBadge.objects.for_user(user).order_by("created_at"):
+        # earliest earned_at wins per slug (the gallery / last-seen toast order).
+        earned.setdefault(b.badge_slug, b.created_at)
+    badges = [
+        {
+            "slug": slug,
+            "family": meta["family"],
+            "earned": slug in earned,
+            "earned_at": earned[slug].isoformat() if slug in earned else None,
+        }
+        for slug, meta in catalog.BADGES.items()
+    ]
+    return {
+        "streak": compute_streak(user),  # {current, longest, total, paused} — ints/bool
+        "points": points_for(user),      # plain int (D-07), never a money string
+        "badges": badges,
+    }
+
+
 def award(user, slug, *, period=""):
     """The ONLY badge write path — idempotent `get_or_create` against the unique
     (owner, badge_slug, period) key (mirrors predictions/tasks.py's award

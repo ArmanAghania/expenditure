@@ -26,11 +26,11 @@
   },
   "family": {
     "streak": "Streak milestone",
-    "underBudget": "Under budget",
+    "under_budget": "Under budget",
     "goal": "Goal milestone",
     "feature": "Getting started",
     "volume": "Logging volume",
-    "onTime": "On-time payment"
+    "on_time": "On-time payment"
   },
   "criteria": {
     "streak7": "Log a transaction 7 days in a row.",

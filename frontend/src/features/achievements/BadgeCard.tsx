@@ -36,11 +36,11 @@ export type BadgeCardProps = {
 // family -> its verified, non-directional glyph.
 const FAMILY_GLYPH: Record<string, SvgIconComponent> = {
   streak: LocalFireDepartment,
-  underBudget: PriceCheck,
+  under_budget: PriceCheck,
   goal: TrackChanges,
   feature: AutoAwesome,
   volume: ReceiptLong,
-  onTime: EventAvailable,
+  on_time: EventAvailable,
 };
 
 // slug -> the criterion-hint i18n key (+ interpolation vars). volume_* slugs carry the

@@ -35,11 +35,11 @@ import { useLocale } from "../locale/LocaleProvider";
 // family -> its verified, non-directional glyph (mirrors BadgeCard's map).
 const FAMILY_GLYPH: Record<string, SvgIconComponent> = {
   streak: LocalFireDepartment,
-  underBudget: PriceCheck,
+  under_budget: PriceCheck,
   goal: TrackChanges,
   feature: AutoAwesome,
   volume: ReceiptLong,
-  onTime: EventAvailable,
+  on_time: EventAvailable,
 };
 
 // The most-recently-earned badge (max earned_at among earned) -- the widget's Line 2.

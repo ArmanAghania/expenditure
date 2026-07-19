@@ -73,6 +73,24 @@ describe("AchievementsWidget", () => {
     expect(screen.getByText(/go to achievements/i)).toBeInTheDocument();
   });
 
+  it("renders the real glyph + label for a wire-shaped under_budget latest badge (not the fallback)", () => {
+    // Regression guard: the backend sends snake_case families ("under_budget"). If the
+    // widget's FAMILY_GLYPH / family.* keys drift back to camelCase, this line falls
+    // through to the EmojiEvents glyph + "Getting started" fallback.
+    h.data = {
+      streak: { current: 3, longest: 9, total: 40, paused: false },
+      points: 500,
+      badges: [
+        { slug: "under_budget_t1", family: "under_budget", tier: 1, points: 15, earned: true, earned_at: "2026-04-01" },
+      ],
+    };
+    renderWidget();
+    expect(screen.getByTestId("PriceCheckIcon")).toBeInTheDocument();
+    expect(screen.queryByTestId("EmojiEventsIcon")).not.toBeInTheDocument();
+    expect(screen.getByText(/under budget/i)).toBeInTheDocument();
+    expect(screen.queryByText(/getting started/i)).not.toBeInTheDocument();
+  });
+
   it("renders its own first-run empty state when there is no streak and no earned badge", () => {
     h.data = {
       streak: { current: 0, longest: 0, total: 0, paused: false },

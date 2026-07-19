@@ -36,13 +36,13 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
   - [x] 13-02-PLAN.md — UITH-02: self-host the three @fontsource faces + close the missing Vazirmatn import [Wave 1]
   - [x] 13-03-PLAN.md — UITH-01: extend createAppTheme (almanac palette/type/shape/hairline + MUI v9 augmentation) [Wave 2]
   - [x] 13-04-PLAN.md — UITH-03: GSAP motion layer (reduced-motion guard + settle/draw/stagger) + DEV /dev/almanac gallery — ⚠ **visual browser pass pending human** [Wave 3]
-- [ ] Phase 14: Signature primitives — Masthead/StatFigure/LedgerTable/Stamp/Card set + the `YearWheel` (a11y fallback) + ink-line chart restyle (UICO-01/02/03) — **6 plans, 2 waves** (verified, 0 blockers)
-  - [ ] 14-01-PLAN.md — UICO-01: theme Card/Button/Chip/Dialog overrides (D-14-01) + reusable DestructiveConfirmDialog [Wave 1]
-  - [ ] 14-02-PLAN.md — UICO-01: StatFigure (opt-in count-up) + Masthead + Stamp [Wave 1]
-  - [ ] 14-03-PLAN.md — UICO-01: LedgerTable/LedgerRow (gold total row, states, stagger, mini-bars) [Wave 1]
-  - [ ] 14-04-PLAN.md — UICO-02: YearWheel custom SVG + always-in-DOM a11y table + toggle [Wave 1]
-  - [ ] 14-05-PLAN.md — UICO-03: reusable ink-line x-charts config/wrapper (config-only, no live-chart edits) [Wave 1]
-  - [ ] 14-06-PLAN.md — barrel + extend /dev/almanac gallery (demo per primitive incl. YearWheel toggle + ink-line) [Wave 2]
+- [ ] Phase 14: Signature primitives — Masthead/StatFigure/LedgerTable/Stamp/Card set + the `YearWheel` (a11y fallback) + ink-line chart restyle (UICO-01/02/03) — **6 plans, 2 waves** — code executed + verified (24/24 automated must-haves; almanac 52/52, FE 606/606, build exit 0); **1 human-UAT item open** (`/dev/almanac` visual pass — see `14-HUMAN-UAT.md`)
+  - [x] 14-01-PLAN.md — UICO-01: theme Card/Button/Chip/Dialog overrides (D-14-01) + reusable DestructiveConfirmDialog [Wave 1]
+  - [x] 14-02-PLAN.md — UICO-01: StatFigure (opt-in count-up) + Masthead + Stamp [Wave 1]
+  - [x] 14-03-PLAN.md — UICO-01: LedgerTable/LedgerRow (gold total row, states, stagger, mini-bars) [Wave 1]
+  - [x] 14-04-PLAN.md — UICO-02: YearWheel custom SVG + always-in-DOM a11y table + toggle [Wave 1]
+  - [x] 14-05-PLAN.md — UICO-03: reusable ink-line x-charts config/wrapper (config-only, live charts untouched) [Wave 1]
+  - [x] 14-06-PLAN.md — barrel + extend /dev/almanac gallery (demo per primitive incl. YearWheel toggle + ink-line) [Wave 2]
 - [ ] Phase 15: Dashboard / Net-worth = the almanac front page (UISC-01) — flagship
 - [ ] Phase 16: Forward-looking screens — Goals, Spend forecast, Achievements (UISC-02)
 - [ ] Phase 17: Ledger screens — Transactions, Cheques, Recurring, Accounts, Assets, Categories, Income sources (UISC-03)
@@ -67,7 +67,7 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
 | 11. Goals & Spend Prediction | v1.0 | 8/8 | Complete | 2026-07-18 |
 | 12. Gamification | v1.0 | 10/10 | Complete | 2026-07-19 |
 | 13. Design-system foundation | v1.1 | 4/4 | Verified* — human-UAT open | - |
-| 14. Signature primitives | v1.1 | 0/6 | Planned | - |
+| 14. Signature primitives | v1.1 | 6/6 | Verified* — human-UAT open | - |
 | 15. Dashboard / Net-worth front page | v1.1 | 0/TBD | Not started | - |
 | 16. Forward-looking screens | v1.1 | 0/TBD | Not started | - |
 | 17. Ledger screens | v1.1 | 0/TBD | Not started | - |

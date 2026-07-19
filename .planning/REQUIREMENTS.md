@@ -48,9 +48,9 @@ A re-skin + re-composition of the entire app into the Persian financial-almanac 
 | UITH-01 | 13 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
 | UITH-02 | 13 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
 | UITH-03 | 13 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
-| UICO-01 | 14 | Pending |
-| UICO-02 | 14 | Pending |
-| UICO-03 | 14 | Pending |
+| UICO-01 | 14 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
+| UICO-02 | 14 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
+| UICO-03 | 14 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
 | UISC-01 | 15 | Pending |
 | UISC-02 | 16 | Pending |
 | UISC-03 | 17 | Pending |

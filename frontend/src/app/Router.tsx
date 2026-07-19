@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router";
 import { Toolbar } from "@mui/material";
 import { ProtectedRoute } from "../auth/ProtectedRoute";
@@ -17,6 +18,15 @@ import { GoalsPage } from "../features/goals/GoalsPage";
 import { SpendForecastPage } from "../features/predictions/SpendForecastPage";
 import { AchievementsPage } from "../features/achievements/AchievementsPage";
 import { AppBar } from "./AppBar";
+
+// DEV-only specimen gallery (D-07 / UITH-03). `import.meta.env.DEV` is statically replaced
+// with `false` in the production build, so Vite drops this branch AND the lazy dynamic import
+// entirely — the AlmanacGallery chunk never ships to prod (verified by a dist bundle grep;
+// threat T-13-12). The app's FIRST lazy()/<Suspense> usage. Not ProtectedRoute-wrapped by
+// design: it is a dev specimen with no auth surface.
+const AlmanacGallery = import.meta.env.DEV
+  ? lazy(() => import("../dev/almanac/AlmanacGallery"))
+  : null;
 
 export function AppRouter() {
   return (
@@ -80,6 +90,16 @@ export function AppRouter() {
           path="/income-sources"
           element={<ProtectedRoute><IncomeSourcesPage /></ProtectedRoute>}
         />
+        {import.meta.env.DEV && AlmanacGallery && (
+          <Route
+            path="/dev/almanac"
+            element={
+              <Suspense fallback={null}>
+                <AlmanacGallery />
+              </Suspense>
+            }
+          />
+        )}
       </Routes>
     </>
   );

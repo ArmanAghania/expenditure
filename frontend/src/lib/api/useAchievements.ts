@@ -10,14 +10,16 @@ import { apiFetch } from "./client";
 
 // One badge in the catalog, with the caller's earned state stamped on. `earned_at` is a
 // server date STRING (or null when not yet earned) -- formatted at the display boundary,
-// never parsed to a numeric type. `tier`/`points` describe the badge; `family` groups it
-// (streak / underBudget / goal / feature / volume / onTime) for the i18n family + criteria
-// copy.
+// never parsed to a numeric type. `family` groups it (streak / under_budget / goal /
+// feature / volume / on_time) for the i18n family + criteria copy, and `slug` IS the
+// criteria key. `tier`/`points` are optional catalog metadata the current surfaces do not
+// consume (the achievements endpoint omits them; badge criteria/tier are derived from the
+// slug) -- kept optional so the declared type matches the real payload.
 export type AchievementBadge = {
   slug: string;
   family: string;
-  tier: number;
-  points: number;
+  tier?: number;
+  points?: number;
   earned: boolean;
   earned_at: string | null;
 };

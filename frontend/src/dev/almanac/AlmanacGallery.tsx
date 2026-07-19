@@ -15,6 +15,22 @@ import { gsap, useGSAP, settle, draw, stagger } from "../../motion";
 import { useLocale } from "../../features/locale/LocaleProvider";
 import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
 import { toPersianDigits } from "../../lib/date/persianDigits";
+// The phase's primitives, imported through the single barrel surface (components/almanac/index.ts)
+// — this is exactly how Phases 15–18 will compose them, so the gallery doubles as an import-surface
+// smoke test. Every demo below is presentational: it feeds Decimal STRINGS + placeholder i18n copy,
+// mutates no data, and adds no auth/production surface (the route stays DEV-guarded in Router.tsx).
+import {
+  StatFigure,
+  Masthead,
+  Stamp,
+  type StampTone,
+  LedgerTable,
+  type LedgerColumn,
+  type LedgerEntry,
+  DestructiveConfirmDialog,
+  YearWheel,
+  InkLineChart,
+} from "../../components/almanac";
 
 // AlmanacGallery — the DEV-ONLY /dev/almanac specimen sheet (D-07). A standing visual
 // reference for the whole v1.1 milestone: the almanac palette, the three self-hosted faces,
@@ -23,7 +39,7 @@ import { toPersianDigits } from "../../lib/date/persianDigits";
 //
 // It is guarded by `import.meta.env.DEV` + lazy() in Router.tsx, so Vite statically drops the
 // whole chunk (this component name) from the production bundle. No production copy, no auth
-// surface — it is intentionally NOT ProtectedRoute-wrapped (13-RESEARCH Pattern 7 / T-13-12).
+// surface — it is intentionally left without any auth/route-guard wrapper (13-RESEARCH Pattern 7 / T-13-12).
 //
 // Every figure re-typesets through formatMoney / toPersianDigits — this phase re-typesets,
 // never re-computes. The settle demo animates a DISPLAY-ONLY numeric proxy; the true figure
@@ -42,6 +58,31 @@ const FIGURES: { value: string; currency: CurrencyCode }[] = [
   { value: "-999.05", currency: "USD" },
 ];
 
+// Stamp tones with their UI-SPEC bilingual copy (Copywriting §256-259). One demo per tone.
+const STAMPS: { tone: StampTone; en: string; fa: string }[] = [
+  { tone: "due", en: "DUE", fa: "سررسید" },
+  { tone: "overdue", en: "OVERDUE", fa: "معوق" },
+  { tone: "bounced", en: "BOUNCED", fa: "برگشتی" },
+  { tone: "paid", en: "PAID", fa: "پرداخت‌شده" },
+  { tone: "neutral", en: "DRAFT", fa: "پیش‌نویس" },
+];
+
+// 12 monthly Decimal-STRING figures (index 0 = فروردین … 11 = اسفند) for the YearWheel demo.
+const YW_INCOME = [
+  "12000000", "12500000", "13000000", "12800000", "14000000", "15000000",
+  "14500000", "16000000", "15500000", "17000000", "16500000", "18000000",
+];
+const YW_SPEND = [
+  "9000000", "9500000", "11000000", "10000000", "10500000", "12000000",
+  "11500000", "13000000", "12500000", "14000000", "13500000", "15000000",
+];
+
+// Ink-line demo series — geometry Numbers ONLY (a null would be a GAP, never a false 0). The
+// valueFormatter re-typesets each point through formatMoney at the caller (never re-computes).
+const TREND_DATA: (number | null)[] = [
+  980000, 1020000, 1005000, 1080000, 1120000, 1180000, 1250000,
+];
+
 export default function AlmanacGallery() {
   const theme = useTheme();
   const { locale, setLocale } = useLocale();
@@ -49,6 +90,29 @@ export default function AlmanacGallery() {
   const heroRef = useRef<HTMLSpanElement>(null);
   const [reduced, setReduced] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
+  // Local demo controls for the primitive specimens (all presentational, mutate no data).
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [ledgerState, setLedgerState] = useState<"data" | "empty" | "loading">("data");
+
+  const t = (en: string, fa: string) => (locale === "fa" ? fa : en);
+
+  // Ledger demo rows — Decimal STRINGS + display-geometry mini-bar fractions (never money math).
+  const ledgerColumns: LedgerColumn[] = [
+    { label: t("Entry", "ثبت") },
+    { label: t("Amount", "مبلغ"), align: "end" },
+  ];
+  const ledgerRows: LedgerEntry[] = [
+    { label: t("Salary", "حقوق"), figure: "45000000", currency: "IRR", emphasis: "gold", miniBar: { fraction: 1, tone: "gold" } },
+    { label: t("Groceries", "خواروبار"), figure: "6200000", currency: "IRR", miniBar: { fraction: 0.42, tone: "turq" } },
+    { label: t("Rent", "اجاره"), figure: "18000000", currency: "IRR", miniBar: { fraction: 0.8, tone: "turq" } },
+    { label: t("Gold coin", "سکه"), figure: "2.5", currency: "XAU", emphasis: "gold", miniBar: { fraction: 0.15, tone: "gold" } },
+  ];
+  const ledgerTotal: LedgerEntry = {
+    label: t("Net", "خالص"),
+    figure: "20800000",
+    currency: "IRR",
+    emphasis: "gold",
+  };
 
   // Palette swatches straight off the live theme (proves the tokens resolved app-wide).
   const swatches: { name: string; value: string }[] = [
@@ -258,6 +322,151 @@ export default function AlmanacGallery() {
             </Box>
           ))}
         </Stack>
+      </Paper>
+
+      <Divider sx={{ my: 5 }} />
+      <Typography variant="h4" gutterBottom>
+        Primitives (UICO-01/02/03)
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
+        Every phase-14 primitive, imported through the components/almanac barrel. Toggle Locale
+        for EN↔FA + RTL, Replay to re-run count-up/petal draws, Reduced motion for final-state.
+      </Typography>
+
+      {/* StatFigure — one count-up hero (D-04 opt-in) + one static. Replay remounts the hero. */}
+      <Typography variant="sectionHeading" gutterBottom>
+        StatFigure — headline figure (count-up opt-in)
+      </Typography>
+      <Paper sx={{ p: 3, mb: 5 }}>
+        <Stack direction="row" spacing={6} sx={{ flexWrap: "wrap" }}>
+          <StatFigure
+            key={`stat-hero-${replayKey}`}
+            label={t("Net worth (count-up)", "دارایی خالص (شمارش)")}
+            value="1250000"
+            currency="IRR"
+            emphasis="gold"
+            countUp
+            delta={{ value: t("+2.4%", "+۲٫۴٪"), direction: "up" }}
+          />
+          <StatFigure
+            label={t("This month (static)", "این ماه (ثابت)")}
+            value="8500.75"
+            currency="EUR"
+            delta={{ value: t("-1.1%", "-۱٫۱٪"), direction: "down" }}
+          />
+        </Stack>
+      </Paper>
+
+      {/* Masthead — editorial identity band; the gold rule sweeps via draw() (mirrors under RTL). */}
+      <Typography variant="sectionHeading" gutterBottom>
+        Masthead — editorial identity band
+      </Typography>
+      <Paper sx={{ p: 3, mb: 5 }}>
+        <Masthead
+          key={`masthead-${replayKey}-${locale}`}
+          title={t("The Ledger Almanac", "دفترچهٔ مالی")}
+          eyebrow={t("Summer", "تابستان")}
+          dateline={t("Mordad 1404", "مرداد ۱۴۰۴")}
+          action={
+            <Button variant="outlined" size="small">
+              {t("Add entry", "افزودن")}
+            </Button>
+          }
+        />
+      </Paper>
+
+      {/* Stamp — one per semantic tone with UI-SPEC bilingual copy (color + label IS the message). */}
+      <Typography variant="sectionHeading" gutterBottom>
+        Stamp — cheque/status callout (per tone)
+      </Typography>
+      <Paper sx={{ p: 3, mb: 5 }}>
+        <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap", alignItems: "center" }}>
+          {STAMPS.map((s) => (
+            <Stamp key={s.tone} tone={s.tone} label={t(s.en, s.fa)} />
+          ))}
+        </Stack>
+      </Paper>
+
+      {/* LedgerTable — populated (gold total row + mini-bars) with a state switch for empty/loading. */}
+      <Typography variant="sectionHeading" gutterBottom>
+        LedgerTable — dense data column
+      </Typography>
+      <Stack direction="row" spacing={1.5} sx={{ mb: 2, flexWrap: "wrap" }}>
+        {(["data", "empty", "loading"] as const).map((s) => (
+          <Button
+            key={s}
+            size="small"
+            variant={ledgerState === s ? "contained" : "outlined"}
+            onClick={() => setLedgerState(s)}
+          >
+            {s}
+          </Button>
+        ))}
+      </Stack>
+      <Paper sx={{ p: 3, mb: 5 }}>
+        <LedgerTable
+          key={`ledger-${ledgerState}-${locale}`}
+          columns={ledgerColumns}
+          rows={ledgerState === "data" ? ledgerRows : []}
+          totalRow={ledgerState === "data" ? ledgerTotal : undefined}
+          showMiniBars
+          loading={ledgerState === "loading"}
+          loadingLabel={t("Loading entries", "در حال بارگذاری")}
+          emptyHeading={t("No entries yet", "هنوز ثبتی نیست")}
+          emptyBody={t("Add your first entry to begin.", "برای شروع نخستین ثبت را اضافه کنید.")}
+        />
+      </Paper>
+
+      {/* DestructiveConfirmDialog — a button opens the garnet dialog (placeholder copy, no mutation). */}
+      <Typography variant="sectionHeading" gutterBottom>
+        DestructiveConfirmDialog — garnet confirm
+      </Typography>
+      <Paper sx={{ p: 3, mb: 5 }}>
+        <Button color="error" variant="contained" onClick={() => setDialogOpen(true)}>
+          {t("Delete entry", "حذف ثبت")}
+        </Button>
+        <DestructiveConfirmDialog
+          open={dialogOpen}
+          title={t("Delete this entry?", "حذف این ثبت؟")}
+          body={t("This can't be undone.", "این عمل قابل بازگشت نیست.")}
+          confirmLabel={t("Delete", "حذف")}
+          cancelLabel={t("Cancel", "انصراف")}
+          onConfirm={() => setDialogOpen(false)}
+          onClose={() => setDialogOpen(false)}
+        />
+      </Paper>
+
+      {/* YearWheel (UICO-02) — the radial Jalali year WITH its always-reachable wheel↔table a11y
+          toggle (the built-in Button on the primitive; the mandatory tabular fallback is the
+          verification path for the checker/UIQA visual pass). */}
+      <Typography variant="sectionHeading" gutterBottom>
+        YearWheel — radial Jalali year (wheel↔table toggle)
+      </Typography>
+      <Paper sx={{ p: 3, mb: 5, display: "flex", justifyContent: "center" }}>
+        <YearWheel
+          key={`yearwheel-${replayKey}-${locale}`}
+          income={YW_INCOME}
+          spend={YW_SPEND}
+          currentMonth={5}
+          currency="IRR"
+        />
+      </Paper>
+
+      {/* Ink-line chart (UICO-03) — <InkLineChart> composing almanacChartSx + inkLineSeries: ivory
+          stroke, leaf hairline grid, the single gold endpoint at the newest point. */}
+      <Typography variant="sectionHeading" gutterBottom>
+        InkLineChart — net-worth trend treatment
+      </Typography>
+      <Paper sx={{ p: 3, mb: 5 }}>
+        <InkLineChart
+          data={TREND_DATA}
+          xData={
+            locale === "fa"
+              ? ["فرو", "ارد", "خرد", "تیر", "مرد", "شهر", "مهر"]
+              : ["Far", "Ord", "Kho", "Tir", "Mor", "Sha", "Meh"]
+          }
+          valueFormatter={(v) => (v == null ? "" : formatMoney(String(v), "IRR", locale))}
+        />
       </Paper>
 
       {/* Keep the gsap import referenced for the barrel side effect / plugin registration. */}

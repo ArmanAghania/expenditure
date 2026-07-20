@@ -1,6 +1,7 @@
 import { Alert, Box, CircularProgress, Container, Typography } from "@mui/material";
 import Insights from "@mui/icons-material/Insights";
 import { useTranslation } from "react-i18next";
+import { Masthead } from "../../components/almanac";
 import { useSpendForecastQuery } from "../../lib/api/useSpendForecast";
 import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
 import { type CurrencyCode } from "../../lib/money/formatMoney";
@@ -67,13 +68,15 @@ export function SpendForecastPage() {
   })();
 
   return (
-    <Container maxWidth="md" sx={{ py: 3 }}>
-      {/* Page Display heading is "Spend forecast" (UI-SPEC §3); the card title
-          "Predicted vs. actual" (predictions:heading) lives inside the card (§3a). */}
-      <Typography variant="h4">{t("predictions:nav")}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-        <bdi>{t("predictions:period", { month: monthLabel })}</bdi>
-      </Typography>
+    <Container maxWidth="md" sx={{ py: 4 }}>
+      {/* Almanac masthead: the serif "Spend forecast" identity (predictions:nav) with a
+          Jalali period eyebrow (dateline → microLabel), the gold rule self-drawing. No CTA
+          — the locked monthly PredictionSnapshot is read-only (D-04). The card title
+          "Predicted vs. actual" (predictions:heading) still lives inside the card (§3a). */}
+      <Masthead
+        title={t("predictions:nav")}
+        dateline={t("predictions:period", { month: monthLabel })}
+      />
       {content}
     </Container>
   );

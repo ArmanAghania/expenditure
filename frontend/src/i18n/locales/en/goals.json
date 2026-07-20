@@ -20,6 +20,7 @@
   "linkedCount_one": "{{count}} linked",
   "linkedCount_other": "{{count}} linked",
   "reached": "Reached",
+  "totalSaved": "Total saved",
   "saved": "Goal saved",
   "saveError": "Couldn't save this goal. Please try again.",
   "deleted": "Goal deleted",

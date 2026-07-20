@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Alert,
   Box,
@@ -7,6 +7,7 @@ import {
   Container,
   Snackbar,
   Typography,
+  useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 // Icon export verified in the running container against @mui/icons-material before
@@ -15,6 +16,11 @@ import AddIcon from "@mui/icons-material/Add";
 import TrackChanges from "@mui/icons-material/TrackChanges";
 import { useTranslation } from "react-i18next";
 import { useGoalsQuery, useDeleteGoal, useCreateGoal, type Goal } from "../../lib/api/useGoals";
+import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
+import { addDecimals } from "../../lib/money/decimalMath";
+import { type CurrencyCode } from "../../lib/money/formatMoney";
+import { Masthead, StatFigure } from "../../components/almanac";
+import { useGSAP, draw, stagger, prefersReducedMotion } from "../../motion";
 import { GoalCard } from "./GoalCard";
 import { AddEditGoalDialog } from "./AddEditGoalDialog";
 
@@ -35,9 +41,29 @@ type SnackbarState = {
 
 export function GoalsPage() {
   const { t } = useTranslation(["goals", "cheques", "common"]);
+  const theme = useTheme();
+  const scope = useRef<HTMLDivElement>(null);
+  // Call-time reduced-motion read (hard guard): drives the aggregate hero's count-up
+  // suppression and mirrors the draw/stagger guards in the load sequence below.
+  const reducedMotion = prefersReducedMotion();
   const { data: goals = [], isLoading, isError } = useGoalsQuery();
+  const { data: settings } = useUserSettingsQuery();
+  const defaultCurrency = (settings?.default_currency ?? "IRR") as CurrencyCode;
   const deleteGoal = useDeleteGoal();
   const createGoal = useCreateGoal();
+
+  // D-03 aggregate hero: total saved toward goals, folding each goal's `current` Decimal
+  // string with the promoted addDecimals (BigInt-exact, NEVER Number() on money). A single
+  // null current makes the sum indeterminate -> "" (the hero renders the neutral em-dash via
+  // formatMoney), never a false 0 (the LedgerBand precedent).
+  const totalSaved = ((): string => {
+    let acc = "0";
+    for (const g of goals) {
+      if (g.progress.current == null) return "";
+      acc = addDecimals(acc, g.progress.current);
+    }
+    return acc;
+  })();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Goal | null>(null);
@@ -96,6 +122,17 @@ export function GoalsPage() {
     }
   };
 
+  // The ONE orchestrated load sequence: the Masthead self-draws its gold rule; here the
+  // quest cards stagger in and each progress bar draws from the logical start. Every helper
+  // self-guards reduced-motion (snaps to the final static state) at call time.
+  useGSAP(
+    () => {
+      stagger(".goal-card");
+      draw(".goal-bar", { direction: theme.direction });
+    },
+    { scope, dependencies: [theme.direction, goals.length] },
+  );
+
   const content = (() => {
     if (isLoading) {
       return (
@@ -129,6 +166,19 @@ export function GoalsPage() {
     }
     return (
       <Box sx={{ mt: 2 }}>
+        {/* D-03 aggregate hero: the screen's ONE count-up -- a single money figure (total
+            saved toward goals). countUp is on only for a real figure with motion allowed;
+            reduced motion renders the exact formatMoney value immediately. NEUTRAL (a total
+            is not income -> never gold). */}
+        <Box sx={{ mb: 3 }}>
+          <StatFigure
+            label={t("goals:totalSaved")}
+            value={totalSaved}
+            currency={defaultCurrency}
+            countUp={totalSaved !== "" && !reducedMotion}
+            emphasis="neutral"
+          />
+        </Box>
         {goals.map((goal) => (
           <GoalCard key={goal.id} goal={goal} onEdit={openEditDialog} onDelete={handleDelete} />
         ))}
@@ -137,20 +187,17 @@ export function GoalsPage() {
   })();
 
   return (
-    <Container maxWidth="md" sx={{ py: 3 }}>
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          mb: 2,
-        }}
-      >
-        <Typography variant="h4">{t("goals:heading")}</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
-          {t("goals:add")}
-        </Button>
-      </Box>
+    <Container ref={scope} maxWidth="md" sx={{ py: 4 }}>
+      {/* Compact almanac heading: the serif Masthead title with the primary "Add goal"
+          (turq contained) in the action slot -- self-runs its gold-rule draw sweep. */}
+      <Masthead
+        title={t("goals:heading")}
+        action={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
+            {t("goals:add")}
+          </Button>
+        }
+      />
 
       {content}
 

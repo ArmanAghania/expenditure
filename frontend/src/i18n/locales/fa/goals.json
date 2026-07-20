@@ -20,6 +20,7 @@
   "linkedCount_one": "{{count}} مورد مرتبط",
   "linkedCount_other": "{{count}} مورد مرتبط",
   "reached": "محقق شد",
+  "totalSaved": "مجموع پس‌انداز",
   "saved": "هدف ذخیره شد",
   "saveError": "ذخیره هدف با مشکل مواجه شد. لطفاً دوباره تلاش کنید.",
   "deleted": "هدف حذف شد",

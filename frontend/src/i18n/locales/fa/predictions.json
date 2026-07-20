@@ -4,8 +4,10 @@
   "period": "این ماه · {{month}}",
   "series": {
     "predicted": "پیش‌بینی",
-    "actual": "واقعی تا کنون"
+    "actual": "واقعی تا کنون",
+    "delta": "اختلاف"
   },
+  "total": "جمع",
   "delta": {
     "over": "{{amount}}+ بیشتر",
     "under": "{{amount}}− کمتر",

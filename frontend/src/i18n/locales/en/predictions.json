@@ -4,8 +4,10 @@
   "period": "This month · {{month}}",
   "series": {
     "predicted": "Predicted",
-    "actual": "Actual so far"
+    "actual": "Actual so far",
+    "delta": "Delta"
   },
+  "total": "Total",
   "delta": {
     "over": "+{{amount}} over",
     "under": "−{{amount}} under",

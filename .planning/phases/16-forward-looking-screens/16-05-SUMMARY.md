@@ -106,7 +106,9 @@ None - no external service configuration required.
 - Achievements re-skin (16-04 + 16-05) complete: streak/points/page (16-04) and gold-seal badges/gallery (16-05) all in the almanac language.
 - `AchievementsToggle` skin comes free with the theme; the Settings screen re-skin is Phase 18.
 
-## Self-Check: PENDING
+## Self-Check: PASSED
+
+All 3 modified files exist; all 4 commits (`4563b7d`, `8e97faa`, `18661d3`, `0c91596`) present; STATE.md/ROADMAP.md untouched.
 
 ---
 *Phase: 16-forward-looking-screens*

@@ -307,7 +307,9 @@ export function AddEditGoalDialog({
         </FormControl>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t("common:cancel")}</Button>
+        <Button variant="text" onClick={onClose}>
+          {t("common:cancel")}
+        </Button>
         <Button variant="contained" onClick={onSubmit} disabled={primaryDisabled}>
           {isEditMode ? t("transactions:saveChanges") : t("goals:add")}
         </Button>

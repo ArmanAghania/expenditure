@@ -98,6 +98,16 @@ None - no external service configuration required.
 - `lib/money/decimalMath` is the shared decimal-safe math home; unblocks 15-03 (movers/lede decimal-safe period delta).
 - YearWheel remains git-diff-gate-clean for other Phase-15 plans (only its import line + comment changed).
 
+## Self-Check: PASSED
+
+- FOUND: frontend/src/lib/money/decimalMath.ts
+- FOUND: frontend/src/lib/money/decimalMath.test.ts
+- FOUND: .planning/phases/15-dashboard-net-worth-front-page/15-02-SUMMARY.md
+- GONE: frontend/src/features/assets/decimalMath.ts (old path retired)
+- FOUND commit: 704ced2 (refactor)
+- FOUND commit: 0065b21 (docs/SUMMARY)
+- `grep -rn "features/assets/decimalMath" frontend/src` == 0 matches
+
 ---
 *Phase: 15-dashboard-net-worth-front-page*
 *Completed: 2026-07-20*

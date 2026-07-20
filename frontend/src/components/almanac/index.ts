@@ -26,3 +26,5 @@ export { YearWheel, spokeAngleDeg, type YearWheelProps } from "./YearWheel";
 // Chart layer (UICO-03): the reusable ink-line config + the DEV-only demo wrapper.
 export { almanacChartSx, inkLineSeries } from "./charts/inkLine";
 export { InkLineChart, type InkLineChartProps } from "./charts/InkLineChart";
+// Almanac BarChart treatment (D-02): reuses almanacChartSx (grid+axis) + new bar series colors.
+export { almanacBarChartSx, almanacBarSeries } from "./charts/almanacBar";

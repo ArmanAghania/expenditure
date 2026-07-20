@@ -1,8 +1,10 @@
 import { describe, expect, it, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { ThemeProvider } from "@mui/material/styles";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import i18n from "../../i18n";
+import { createAppTheme } from "../../theme";
 import enAchievements from "../../i18n/locales/en/achievements.json";
 import faAchievements from "../../i18n/locales/fa/achievements.json";
 import { LocaleProvider } from "../locale/LocaleProvider";
@@ -52,16 +54,20 @@ const enabledSettings: UserSettings = {
   gamification_enabled: true,
 };
 
+const theme = createAppTheme("ltr");
+
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={queryClient}>
-      <I18nextProvider i18n={i18n}>
-        <LocaleProvider>
-          <AchievementsPage />
-        </LocaleProvider>
-      </I18nextProvider>
-    </QueryClientProvider>,
+    <ThemeProvider theme={theme}>
+      <QueryClientProvider client={queryClient}>
+        <I18nextProvider i18n={i18n}>
+          <LocaleProvider>
+            <AchievementsPage />
+          </LocaleProvider>
+        </I18nextProvider>
+      </QueryClientProvider>
+    </ThemeProvider>,
   );
 }
 
@@ -100,10 +106,25 @@ describe("AchievementsPage", () => {
     };
     renderPage();
     expect(screen.getByText(/achievements are turned off/i)).toBeInTheDocument();
+    // The neutral notice offers a Settings link (the only affordance in this state).
+    expect(screen.getByRole("link", { name: /open settings/i })).toBeInTheDocument();
     // The gallery title must NOT appear -- the surface is hidden (D-05).
     expect(screen.queryByText(/^Badges$/)).not.toBeInTheDocument();
     // And no streak unit line leaks through.
     expect(screen.queryByText(/day streak/i)).not.toBeInTheDocument();
+  });
+
+  it("renders the heading via the almanac Masthead (gold rule), not a plain h4", () => {
+    h.data = {
+      streak: { current: 5, longest: 9, total: 40, paused: false },
+      points: 1234,
+      badges: [{ slug: "streak7", family: "streak", tier: 1, points: 10, earned: true, earned_at: "2026-01-01" }],
+    };
+    const { container } = renderPage();
+    // The Masthead's signature gold identity rule element is present (the h4 heading is gone).
+    expect(container.querySelector(".masthead-rule")).not.toBeNull();
+    expect(container.querySelector("h4")).toBeNull();
+    expect(screen.getByText(/^Achievements$/)).toBeInTheDocument();
   });
 
   it("renders the first-run empty state when there is no streak and no earned badge", () => {

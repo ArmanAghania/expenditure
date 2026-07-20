@@ -5,8 +5,8 @@
 // them here -- the rate line (value_irr / quantity) and the gain percentage
 // (gain / cost) -- WITHOUT ever coercing money to a JS float. Every operation is
 // exact BigInt math on the scaled digit strings, so precision is never lost the
-// way Number()/parseFloat() would (T-08-precision / Pitfall 1). This module is
-// deliberately assets-local; if a second feature needs it, promote it to lib/.
+// way Number()/parseFloat() would (T-08-precision / Pitfall 1). Promoted to
+// lib/money/ (alongside formatMoney) now that multiple features consume it (D-04).
 
 type Parsed = { sign: bigint; digits: bigint; scale: number };
 

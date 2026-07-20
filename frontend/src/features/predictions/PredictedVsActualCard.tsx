@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { SpendForecastRow } from "../../lib/api/useSpendForecast";
 import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
 import { useLocale } from "../locale/LocaleProvider";
-import { absDecimal, isZeroDecimal } from "../assets/decimalMath";
+import { absDecimal, isZeroDecimal } from "../../lib/money/decimalMath";
 
 // PredictedVsActualCard (PRED-02, UI-SPEC §3a) -- the honest "we predicted X, you've
 // spent Y" comparison for the current month. It REUSES the Phase-10 @mui/x-charts

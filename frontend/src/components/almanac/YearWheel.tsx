@@ -3,12 +3,9 @@ import { Box, Button, useTheme } from "@mui/material";
 import { useGSAP, draw } from "../../motion";
 import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
 import { useLocale } from "../../features/locale/LocaleProvider";
-// CROSS-FEATURE IMPORT (2nd consumer): decimalMath.ts is assets-local and its header notes
-// "promote to lib/ if a second feature needs it". YearWheel is that second consumer, but we
-// deliberately do NOT relocate the file this phase — moving it would force edits across the
-// assets consumers + a re-test of the assets suite (out of scope). Promotion to lib/money/ is
-// a documented future refactor; importing cross-feature keeps YearWheel self-contained (14-04).
-import { subtractDecimals } from "../../features/assets/decimalMath";
+// decimalMath was promoted to lib/money/ (D-04) once YearWheel became its second consumer;
+// it now lives alongside formatMoney as a shared decimal-string math home.
+import { subtractDecimals } from "../../lib/money/decimalMath";
 
 /**
  * YearWheel (UICO-02) — the v1.1 signature primitive: a custom-SVG radial Jalali financial

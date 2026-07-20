@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import i18n from "../../i18n";
 import { LocaleProvider } from "../../features/locale/LocaleProvider";
 import { formatMoney } from "../../lib/money/formatMoney";
-import { subtractDecimals } from "../../features/assets/decimalMath";
+import { subtractDecimals } from "../../lib/money/decimalMath";
 import { draw } from "../../motion";
 import { YearWheel, spokeAngleDeg } from "./YearWheel";
 

@@ -56,7 +56,7 @@ import {
   isZeroDecimal,
   percentString,
   subtractDecimals,
-} from "./decimalMath";
+} from "../../lib/money/decimalMath";
 
 // AssetsPage (UI-SPEC §2) -- ONE unified, kind-badged list (never tabs), an
 // optional All/Currency/Manual filter, and four visually-distinct states. Built

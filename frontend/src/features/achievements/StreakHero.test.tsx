@@ -14,13 +14,14 @@ import { StreakHero } from "./StreakHero";
 // StreakHero is the screen's ONE count-up (D-03): the current-streak day count settles into
 // place via the RAW `settle` helper on a DISPLAY-ONLY numeric proxy re-typeset every frame
 // through `num()` (Persian digits in fa / ASCII in en, <bdi>-wrapped). It must NEVER route the
-// figure through `formatMoney` or the `StatFigure` component (both money-format the value): the
-// streak is a plain integer, not money. Reduced-motion → the final integer, immediately. The
+// figure through the money formatter or the almanac money-figure primitive (both money-format the
+// value): the streak is a plain integer, not money. Reduced-motion → the final integer,
+// immediately. The
 // paused state stays NEUTRAL (muted flame, neutral copy, longest/total foregrounded) — never red.
 //
 // Spy on the real `settle` (call-through) so the raw-settle wiring is provable; the shared
 // setup.ts matchMedia stub returns matches:false, so the reduced-motion case overrides it at the
-// helper's CALL time (settle.test.ts / StatFigure.test.tsx idiom).
+// helper's CALL time (settle.test.ts / the almanac money-figure test idiom).
 vi.mock("../../motion", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../motion")>();
   return {
@@ -84,7 +85,7 @@ describe("StreakHero", () => {
     renderWithProviders(
       <StreakHero streak={{ current: 12, longest: 30, total: 90, paused: false }} />,
     );
-    // Raw settle is invoked with the numeric proxy target — NOT StatFigure, NOT formatMoney.
+    // Raw settle is invoked with the numeric proxy target — never the almanac money-figure.
     expect(vi.mocked(settle)).toHaveBeenCalled();
     expect(vi.mocked(settle).mock.calls[0][0]).toBe(12);
   });

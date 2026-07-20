@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router";
+import { Routes, Route, Navigate } from "react-router";
 import { Toolbar } from "@mui/material";
 import { ProtectedRoute } from "../auth/ProtectedRoute";
 import { LoginPage } from "../features/auth-shell/LoginPage";
@@ -9,11 +9,14 @@ import { AccountsPage } from "../features/accounts/AccountsPage";
 import { CategoriesPage } from "../features/categories/CategoriesPage";
 import { TransactionsPage } from "../features/transactions/TransactionsPage";
 import { IncomeSourcesPage } from "../features/income-sources/IncomeSourcesPage";
-import { UpcomingDuePage } from "../features/dashboard/UpcomingDuePage";
+// D-02: `/` now renders the merged almanac FrontPage. The former landing (UpcomingDuePage) and
+// the net-worth screen (NetWorthPage) are recomposed BY the front page's sections; their source
+// files remain in the tree (still covered by their own tests + reused pieces), but they are no
+// longer route targets, so their imports are dropped here to keep tsc's no-unused-locals clean.
+import { FrontPage } from "../features/frontpage/FrontPage";
 import { ChequesPage } from "../features/cheques/ChequesPage";
 import { RecurringPage } from "../features/recurring/RecurringPage";
 import { AssetsPage } from "../features/assets/AssetsPage";
-import { NetWorthPage } from "../features/networth/NetWorthPage";
 import { GoalsPage } from "../features/goals/GoalsPage";
 import { SpendForecastPage } from "../features/predictions/SpendForecastPage";
 import { AchievementsPage } from "../features/achievements/AchievementsPage";
@@ -38,7 +41,7 @@ export function AppRouter() {
         <Route path="/signup" element={<SignupPage />} />
         <Route
           path="/"
-          element={<ProtectedRoute><UpcomingDuePage /></ProtectedRoute>}
+          element={<ProtectedRoute><FrontPage /></ProtectedRoute>}
         />
         <Route
           path="/cheques"
@@ -60,10 +63,9 @@ export function AppRouter() {
           path="/assets"
           element={<ProtectedRoute><AssetsPage /></ProtectedRoute>}
         />
-        <Route
-          path="/net-worth"
-          element={<ProtectedRoute><NetWorthPage /></ProtectedRoute>}
-        />
+        {/* D-02: consolidate the net-worth route into the front page. `replace` avoids a
+            back-button trap for existing `/net-worth` bookmarks/links (T-15-17). */}
+        <Route path="/net-worth" element={<Navigate to="/" replace />} />
         <Route
           path="/goals"
           element={<ProtectedRoute><GoalsPage /></ProtectedRoute>}

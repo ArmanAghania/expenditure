@@ -57,9 +57,12 @@ export function AppBar() {
                 <MenuItem onClick={() => { setAnchorEl(null); navigate("/"); }}>
                   {t("dashboardMenuItem")}
                 </MenuItem>
-                {/* Net worth sits immediately after Dashboard -- the core-payoff overview at the
-                    top of the financial screens (UI-SPEC §1). */}
-                <MenuItem onClick={() => { setAnchorEl(null); navigate("/net-worth"); }}>
+                {/* D-02a: the net-worth payoff is now merged into the front page at "/", so this
+                    item is redundant with Dashboard. Repointed to "/" (it would redirect anyway via
+                    Router's /net-worth → / Navigate) to keep nav coherent WITHOUT re-skinning the
+                    AppBar chrome. TODO(Phase 18): remove this redundant nav item — Net worth merged
+                    into the front page at "/" (chrome/nav restyle is UISC/Phase-18 scope). */}
+                <MenuItem onClick={() => { setAnchorEl(null); navigate("/"); }}>
                   <AccountBalanceWallet fontSize="small" sx={{ mr: 1 }} />
                   {t("networth:nav")}
                 </MenuItem>

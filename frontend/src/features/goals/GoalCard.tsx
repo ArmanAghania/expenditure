@@ -1,4 +1,4 @@
-import { Box, Card, Chip, IconButton, LinearProgress, Tooltip, Typography } from "@mui/material";
+import { Box, Card, IconButton, LinearProgress, Tooltip, Typography } from "@mui/material";
 // Icon export names verified in the running container against @mui/icons-material
 // before import (the -Outlined lesson / UI-SPEC Note #8): CalendarMonth.js /
 // Link.js / EditOutlined.js / DeleteOutlined.js all present. All are non-directional
@@ -16,6 +16,7 @@ import { apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
 import { StalePriceBadge } from "../assets/StalePriceBadge";
+import { Stamp } from "../../components/almanac";
 import { rawPercent } from "./percent";
 
 // GoalCard (GOAL-03, UI-SPEC §2a) -- a secondary-surface card showing auto-derived
@@ -61,7 +62,10 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   const deadlineText = apiToDateObject(goal.deadline, calendar, dateLocale).format("YYYY/MM/DD");
 
   return (
-    <Card sx={{ bgcolor: "grey.100", p: 3, mb: 1 }}>
+    <Card
+      className="goal-card"
+      sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "leaf.main", p: 3, mb: 1 }}
+    >
       {/* Primary line: name at the logical start, Edit/Delete actions at the end. */}
       <Box
         sx={{
@@ -97,8 +101,9 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
         </Box>
       </Box>
 
-      {/* Progress row: the raw % (Heading role, neutral -- the card's focal figure)
-          + an optional neutral "Reached" chip at >=100%, then the clamped bar. */}
+      {/* Progress row: the raw % (focal figure, NEUTRAL ivory -- a plain ratio, never
+          money) + the almanac "Reached" Stamp (tone=paid -> grow) at >=100%, then the
+          turq-on-leaf bar that draws in on load (GoalsPage owns the load sequence). */}
       <Box sx={{ mt: 1 }}>
         <Box
           sx={{
@@ -109,21 +114,28 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
             mb: 0.5,
           }}
         >
-          <Typography variant="h6" color="text.primary">
+          {/* headlineFigure-scaled focal ratio; NEUTRAL ivory (progress is not income). */}
+          <Typography variant="sectionHeading" color="text.primary">
             <bdi>{pctLabel}</bdi>
           </Typography>
-          {isReached && (
-            <Chip
-              variant="outlined"
-              size="small"
-              label={t("goals:reached")}
-              sx={{ color: "text.secondary" }}
-            />
-          )}
+          {isReached && <Stamp label={t("goals:reached")} tone="paid" />}
         </Box>
-        {/* Determinate fill = primary.main (indicator allowance); MUI LinearProgress
-            respects theme.direction so the fill grows from the reading-start edge. */}
-        <LinearProgress variant="determinate" value={barValue} aria-label={pctLabel} />
+        {/* turq fill on a leaf hairline track -- the goal bar (progress is not income, so
+            never gold). Fill clamps at 100% (barValue); MUI respects theme.direction so it
+            grows from the reading-start edge. `goal-bar` lets the page draw it on load;
+            the draw helper self-guards reduced-motion (snaps to the final width). */}
+        <LinearProgress
+          className="goal-bar"
+          variant="determinate"
+          value={barValue}
+          aria-label={pctLabel}
+          sx={{
+            height: 6,
+            borderRadius: 1,
+            bgcolor: "leaf.main",
+            "& .MuiLinearProgress-bar": { bgcolor: "turq.main" },
+          }}
+        />
       </Box>
 
       {/* Figures line: "{{current}} / {{target}}" via formatMoney (neutral) + the

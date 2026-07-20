@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   absDecimal,
+  addDecimals,
   divideDecimals,
   isZeroDecimal,
   percentString,
@@ -50,5 +51,25 @@ describe("decimalMath (BigInt, no Number)", () => {
   it("takes the unsigned magnitude", () => {
     expect(absDecimal("-3.20")).toBe("3.20");
     expect(absDecimal("42")).toBe("42");
+  });
+
+  it("adds decimal strings exactly on large IRR (no float drift)", () => {
+    // 13-digit IRR summands — Number() would lose precision here (T-16-01).
+    expect(addDecimals("1000000000000", "2000000000000")).toBe("3000000000000");
+    expect(addDecimals("9999999999999", "1")).toBe("10000000000000");
+  });
+
+  it("adds signed operands via a - (-b)", () => {
+    expect(addDecimals("100.50", "-0.50")).toBe("100.00");
+    expect(addDecimals("-5", "-5")).toBe("-10");
+    expect(addDecimals("0", "0")).toBe("0");
+  });
+
+  it("mirrors subtractDecimals precision/normalization (same BigInt path)", () => {
+    // addition of a and b must equal subtractDecimals(a, -b) exactly.
+    expect(addDecimals("4500000000", "500000000")).toBe(
+      subtractDecimals("4500000000", "-500000000"),
+    );
+    expect(addDecimals("100.25", "0.75")).toBe("101.00");
   });
 });

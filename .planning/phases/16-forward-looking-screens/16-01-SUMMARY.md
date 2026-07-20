@@ -114,6 +114,10 @@ None - no external service configuration required.
 - 16-03 (Spend forecast) can import `addDecimals` for the D-01 gold total row and `almanacBarChartSx`/`almanacBarSeries` for the D-02 restyled BarChart, plus the new `predictions:series.delta` / `predictions:total` copy.
 - Verification green: `vitest run` across the four touched dirs (115 tests) + `tsc --noEmit` clean + zero new dependency.
 
+## Self-Check: PASSED
+
+All created files exist on disk; all 5 commits present in git log; `.planning/STATE.md` and `.planning/ROADMAP.md` untouched (orchestrator-owned).
+
 ---
 *Phase: 16-forward-looking-screens*
 *Completed: 2026-07-21*

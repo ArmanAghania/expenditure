@@ -1,4 +1,4 @@
-import { Card, Stack, Typography } from "@mui/material";
+import { Box, Card, Stack, Typography } from "@mui/material";
 import type { SvgIconComponent } from "@mui/icons-material";
 // Icon export names verified in the running container against @mui/icons-material
 // before import (UI-SPEC Note #8): LocalFireDepartment / PriceCheck / TrackChanges /
@@ -21,12 +21,17 @@ import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter
 import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
 import { useLocale } from "../locale/LocaleProvider";
 
-// BadgeCard (GAME-02/03 / D-08, UI-SPEC §2c) -- one badge, earned or locked.
-//   * Earned = white Card, full-opacity family glyph, Body name, a Positive
-//     CheckCircleOutlined marker at the logical end, an optional neutral earned-on date.
-//   * Locked = grey.100 Card, reduced-opacity glyph (text.disabled), LockOutlined
-//     marker, the "Not yet earned" caption + the criterion hint -- an honestly-labeled
-//     NOT-YET, never a misleading-empty slot, never dimmed-to-shame, never red.
+// BadgeCard (GAME-02/03 / D-04 / D-08, UI-SPEC §Achievements) -- one badge, earned or
+// locked, on the almanac Card (background.paper + leaf hairline).
+//   * Earned = the BESPOKE "gold seal": a gold hairline RING framing the family glyph,
+//     the glyph itself tinted gold.main, a subtle wax-seal rotation echo -- NEVER a gold
+//     fill, NEVER the Stamp primitive (Stamp keeps its garnet/status identity for
+//     due/overdue/cheque). Plus the Positive CheckCircleOutlined marker + optional
+//     neutral earned-on date. Gold is the ring/glyph ink only.
+//   * Locked = NEUTRAL: leaf/faint ring, reduced-opacity glyph (faint/text.disabled),
+//     LockOutlined marker, the "Not yet earned" caption + the honest criterion hint --
+//     an honestly-labeled NOT-YET, never a misleading-empty slot, never dimmed-to-shame,
+//     never red, NEVER gold.
 // Non-money: the money formatter is never used anywhere in this feature.
 
 export type BadgeCardProps = {
@@ -79,19 +84,39 @@ export function BadgeCard({ badge }: BadgeCardProps) {
     <Card
       variant="outlined"
       sx={{
-        bgcolor: badge.earned ? "background.paper" : "grey.100",
+        // Both states sit on the almanac Card. The gold hairline RING is the earned
+        // seal's frame; locked keeps the neutral leaf hairline. NEVER a gold fill.
+        bgcolor: "background.paper",
+        border: "1px solid",
+        borderColor: badge.earned ? "gold.main" : "leaf.main",
         p: 2,
         height: "100%",
       }}
     >
       <Stack spacing={1} sx={{ alignItems: "center", textAlign: "center" }}>
-        <Glyph
-          sx={{
-            fontSize: 36,
-            color: badge.earned ? "text.primary" : "text.disabled",
-            opacity: badge.earned ? 1 : 0.5,
-          }}
-        />
+        {badge.earned ? (
+          // The BESPOKE gold seal (D-04): a gold hairline ring framing the gold-tinted
+          // glyph, with a subtle wax-seal rotation echo. NOT the Stamp primitive, NO fill.
+          <Box
+            data-testid="badge-gold-seal"
+            sx={{
+              width: 56,
+              height: 56,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "50%",
+              border: "1px solid",
+              borderColor: "gold.main",
+              transform: "rotate(-4deg)",
+            }}
+          >
+            <Glyph sx={{ fontSize: 36, color: "gold.main" }} />
+          </Box>
+        ) : (
+          // Locked: neutral faint/text.disabled glyph, reduced opacity -- never gold.
+          <Glyph sx={{ fontSize: 36, color: "text.disabled", opacity: 0.5 }} />
+        )}
         {/* Body-role family name -- neutral for both states. */}
         <Typography variant="body1" color="text.primary">
           {familyLabel}
@@ -100,8 +125,8 @@ export function BadgeCard({ badge }: BadgeCardProps) {
         {badge.earned ? (
           <Stack spacing={0.5} sx={{ alignItems: "center" }}>
             <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-              {/* Positive marker -- the sparing celebratory tint (no new hex). */}
-              <CheckCircleOutlined sx={{ fontSize: 18, color: "success.main" }} />
+              {/* Positive marker -- the almanac `grow` tint (no new hex, not gold). */}
+              <CheckCircleOutlined sx={{ fontSize: 18, color: "grow.main" }} />
               <Typography variant="caption" color="text.secondary">
                 {t("badge.earned")}
               </Typography>

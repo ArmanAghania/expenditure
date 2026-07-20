@@ -1,10 +1,11 @@
 ---
 phase: 16
 slug: forward-looking-screens
-status: draft
+status: approved
 shadcn_initialized: false
 preset: not applicable (MUI, not shadcn)
 created: 2026-07-20
+reviewed_at: 2026-07-20
 consumes:
   - .planning/design/ALMANAC-DESIGN-SYSTEM.md
   - .planning/phases/13-design-system-foundation/13-UI-SPEC.md
@@ -299,14 +300,14 @@ Each screen gets **one** restrained orchestrated sequence (the Phase-15 pattern)
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** APPROVED by gsd-ui-checker 2026-07-20 — all 6 dimensions PASS, faithful to the LOCKED design system + the approved Phase-13/14/15 foundation, within UISC-02 scope. 5 Open Questions are planner decisions, not gaps. Non-blocking recs: carry forward the Goal edit/delete icon-button aria-labels; executor confirms 4.5:1 on ink-on-turq + gold-seal-on-panel at build.
 
 ---
 

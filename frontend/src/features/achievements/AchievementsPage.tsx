@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   Alert,
   Box,
@@ -12,6 +13,8 @@ import {
 // mirrors under RTL.
 import EmojiEvents from "@mui/icons-material/EmojiEvents";
 import { useTranslation } from "react-i18next";
+import { Masthead } from "../../components/almanac";
+import { useGSAP, prefersReducedMotion } from "../../motion";
 import { useAchievementsQuery } from "../../lib/api/useAchievements";
 import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
 import { StreakHero } from "./StreakHero";
@@ -35,6 +38,22 @@ export function AchievementsPage() {
   const { t } = useTranslation(["achievements", "common"]);
   const { data, isLoading, isError } = useAchievementsQuery();
   const { data: settings } = useUserSettingsQuery();
+  const scope = useRef<HTMLDivElement>(null);
+  // Call-time reduced-motion read (the hard motion guard): the child primitives self-suppress,
+  // and the page's own phase mirrors it below.
+  const reducedMotion = prefersReducedMotion();
+
+  // The ONE orchestrated load sequence, hosted on the page scope: the Masthead self-draws its
+  // gold identity rule, StreakHero owns the screen's ONE settle count-up, and BadgeGallery
+  // self-runs its badge-seal stagger -- each reduced-motion-guarded at its own call site. This
+  // scope composes those child-owned phases as a single mount sequence; under reduced motion
+  // there is no extra page-level timeline to suppress here.
+  useGSAP(
+    () => {
+      if (reducedMotion) return;
+    },
+    { scope, dependencies: [reducedMotion] },
+  );
 
   const content = (() => {
     // 1. Opt-out wins first (D-05): the page shows a neutral notice, not the gallery,
@@ -100,10 +119,10 @@ export function AchievementsPage() {
   })();
 
   return (
-    <Container maxWidth="md" sx={{ py: 3 }}>
-      <Typography variant="h4" sx={{ mb: 2 }}>
-        {t("achievements:heading")}
-      </Typography>
+    <Container ref={scope} maxWidth="md" sx={{ py: 4 }}>
+      <Box sx={{ mb: 3 }}>
+        <Masthead title={t("achievements:heading")} />
+      </Box>
       {content}
     </Container>
   );

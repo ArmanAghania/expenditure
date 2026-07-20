@@ -1,4 +1,4 @@
-import { Link, Paper, Stack, Typography } from "@mui/material";
+import { Box, Link, Stack, Typography } from "@mui/material";
 import type { SvgIconComponent } from "@mui/icons-material";
 // Icon export names verified in the running container against @mui/icons-material
 // before import (UI-SPEC Note #8): LocalFireDepartment / PriceCheck / TrackChanges /
@@ -63,9 +63,18 @@ export function AchievementsWidget() {
   const firstRun = !streak || (streak.total === 0 && !latest);
 
   return (
-    <Paper sx={{ bgcolor: "grey.100", p: 3, mt: 3 }}>
+    <Box
+      sx={{
+        bgcolor: "background.paper",
+        border: "1px solid",
+        borderColor: "leaf.main",
+        p: 3,
+        mt: 3,
+      }}
+    >
       <Stack spacing={1}>
-        <Typography variant="body2" color="text.secondary">
+        {/* Almanac eyebrow (microLabel) heading -- the compact editorial band label. */}
+        <Typography variant="microLabel" component="div" color="text.secondary">
           {t("widget.heading")}
         </Typography>
 
@@ -82,7 +91,13 @@ export function AchievementsWidget() {
                 fontSize="small"
                 sx={{ color: streak!.paused ? "text.disabled" : "success.main" }}
               />
-              <Typography variant="h6" sx={{ color: "text.primary" }}>
+              {/* Compact almanac figure for the at-a-glance count -- NEUTRAL, never money. */}
+              <Typography
+                variant="sectionHeading"
+                component="div"
+                className="figure"
+                sx={{ color: "text.primary", fontVariantNumeric: "tabular-nums" }}
+              >
                 <bdi>{num(streak!.current)}</bdi>
               </Typography>
               <Typography variant="body2" color="text.secondary">
@@ -116,6 +131,6 @@ export function AchievementsWidget() {
           {t("widget.goTo")}
         </Link>
       </Stack>
-    </Paper>
+    </Box>
   );
 }

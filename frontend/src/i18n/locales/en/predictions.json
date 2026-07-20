@@ -3,6 +3,7 @@
   "heading": "Predicted vs. actual",
   "period": "This month · {{month}}",
   "series": {
+    "category": "Category",
     "predicted": "Predicted",
     "actual": "Actual so far",
     "delta": "Delta"

@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import i18n from "../../i18n";
@@ -106,13 +106,25 @@ describe("PredictedVsActualCard", () => {
   });
 
   it("keeps the predicted + actual VALUE figures neutral (never budget-colored)", () => {
-    renderCard([OVER]);
-    const figures = screen.getByText(/Predicted: IRR 100/).closest("p");
-    expect(figures).not.toBeNull();
-    expect(figures).not.toHaveStyle({ color: ATTENTION });
-    expect(figures).not.toHaveStyle({ color: POSITIVE });
-    // Both value figures render via formatMoney, neutral, in the same line.
-    expect(screen.getByText(/Actual so far: IRR 150/)).toBeInTheDocument();
+    // Two rows so the per-row figures never collide with the summed total inside
+    // the table; the chart's own axis ticks live outside the forecast-table scope.
+    renderCard([OVER, UNDER]);
+    const table = within(screen.getByTestId("forecast-table"));
+    const predicted = table.getByText("IRR 100").closest(".figure");
+    expect(predicted).not.toBeNull();
+    expect(predicted).not.toHaveStyle({ color: ATTENTION });
+    expect(predicted).not.toHaveStyle({ color: POSITIVE });
+    // Both value figures render via formatMoney as neutral ivory cells.
+    expect(table.getByText("IRR 150")).toBeInTheDocument();
+  });
+
+  it("sums predicted vs actual into a gold total row (predictions:total)", () => {
+    // total predicted 100+200 = 300; total actual 150+170 = 320 — decimal-exact.
+    renderCard([OVER, UNDER]);
+    const table = within(screen.getByTestId("forecast-table"));
+    expect(table.getByText(/^Total$/)).toBeInTheDocument();
+    expect(table.getByText("IRR 300")).toBeInTheDocument();
+    expect(table.getByText("IRR 320")).toBeInTheDocument();
   });
 
   it("renders a category with no prediction as a neutral empty row, not a zero bar (PRED-01)", () => {

@@ -67,3 +67,43 @@ describe("BadgeCard family glyph + label (snake_case wire contract)", () => {
     expect(screen.queryByText("Getting started")).not.toBeInTheDocument();
   });
 });
+
+// D-04 gold-seal contract: the earned treatment is a BESPOKE gold seal (a gold hairline
+// ring + a gold-tinted family glyph, NEVER a gold fill, NEVER the Stamp primitive). A
+// locked badge stays NEUTRAL (leaf/faint ring, LockOutlined, honest criterion hint) with
+// NO gold token anywhere. These assert the load-bearing invariant: gold appears iff earned.
+describe("BadgeCard D-04 gold-seal (earned) vs neutral locked", () => {
+  it("renders the bespoke gold seal + CheckCircleOutlined marker for an earned badge (no lock)", () => {
+    renderBadge({
+      slug: "streak7",
+      family: "streak",
+      tier: 1,
+      points: 20,
+      earned: true,
+      earned_at: null,
+    });
+    // The bespoke gold-seal frame is present ONLY when earned.
+    expect(screen.getByTestId("badge-gold-seal")).toBeInTheDocument();
+    // The positive earned marker, never the lock.
+    expect(screen.getByTestId("CheckCircleOutlinedIcon")).toBeInTheDocument();
+    expect(screen.queryByTestId("LockOutlinedIcon")).not.toBeInTheDocument();
+  });
+
+  it("renders a NEUTRAL locked badge (LockOutlined + criterion hint) with NO gold seal", () => {
+    renderBadge({
+      slug: "streak30",
+      family: "streak",
+      tier: 2,
+      points: 50,
+      earned: false,
+      earned_at: null,
+    });
+    // No gold anywhere on a locked badge.
+    expect(screen.queryByTestId("badge-gold-seal")).not.toBeInTheDocument();
+    // The honest neutral NOT-YET marker, never the earned marker.
+    expect(screen.getByTestId("LockOutlinedIcon")).toBeInTheDocument();
+    expect(screen.queryByTestId("CheckCircleOutlinedIcon")).not.toBeInTheDocument();
+    // The honest criterion hint (never a blank slot).
+    expect(screen.getByText("Keep a 30-day streak.")).toBeInTheDocument();
+  });
+});

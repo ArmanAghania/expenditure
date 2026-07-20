@@ -41,6 +41,24 @@ export function subtractDecimals(a: string, b: string): string {
   return fromScaled(av - bv, scale);
 }
 
+// Toggle the leading sign of a signed decimal string — pure string work, no
+// coercion. "-4.5" -> "4.5", "4.5" -> "-4.5". Promoted from LedgerBand.tsx (D-04)
+// so addDecimals below can single-source the money-add helper.
+function negate(value: string): string {
+  const t = value.trim();
+  return t.startsWith("-") ? t.slice(1) : `-${t}`;
+}
+
+/**
+ * a + b, exact, as a decimal string — a - (-b) via the BigInt-backed
+ * subtractDecimals (never a JS float). The D-01 forecast gold total row and the
+ * Goals money aggregate need decimal-exact addition on large IRR; promoted here
+ * from the private LedgerBand.tsx copy so every feature single-sources it.
+ */
+export function addDecimals(a: string, b: string): string {
+  return subtractDecimals(a, negate(b));
+}
+
 /**
  * a / b to `places` decimals, round-half-up. Returns "0" when b is zero (a
  * degenerate row can't produce a rate/percent, so it degrades quietly).

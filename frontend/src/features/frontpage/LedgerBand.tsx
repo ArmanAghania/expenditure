@@ -7,7 +7,7 @@ import {
   type LedgerEntry,
 } from "../../components/almanac";
 import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
-import { subtractDecimals } from "../../lib/money/decimalMath";
+import { addDecimals } from "../../lib/money/decimalMath";
 import { apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
@@ -56,17 +56,6 @@ const LIABILITY_KEYS = ["chequesPayable", "installmentDebt"];
 // the row is KEPT and rendered with a neutral em-dash, never dropped and never crashed on.
 function isZeroAmount(amount: string | null): boolean {
   return amount != null && /^[+-]?0*(\.0*)?$/.test(amount.trim());
-}
-
-// Negate a signed Decimal string by toggling its leading sign -- pure string work, no coercion.
-function negate(value: string): string {
-  const t = value.trim();
-  return t.startsWith("-") ? t.slice(1) : `-${t}`;
-}
-
-// a + b, exact, as a Decimal string: a - (-b) via the BigInt-backed subtractDecimals (no float).
-function addDecimals(a: string, b: string): string {
-  return subtractDecimals(a, negate(b));
 }
 
 export function LedgerBand({ breakdown, defaultCurrency, trend, trendIsError }: LedgerBandProps) {

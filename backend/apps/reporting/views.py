@@ -50,6 +50,19 @@ class TrendView(APIView):
         return Response(services.reconstruct_trend(request.user, range_param))
 
 
+class YearWheelView(APIView):
+    """GET /api/reporting/year-wheel/ — READ-ONLY income[12]/spend[12] for the
+    current Jalali year in default_currency (UISC-01/D-01), the flagship front
+    page's feed. Owner scoping is NOT automatic in an APIView; it is enforced
+    inside `services.year_wheel`, which calls `.for_user(request.user)` on every
+    leg. Year/currency are derived server-side (no untrusted query params)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(services.year_wheel(request.user))
+
+
 class ExportView(APIView):
     """GET /api/reporting/export/ — EXPORT-01: a synchronous, owner-scoped CSV
     export as an in-memory ZIP of four per-entity CSVs (D-08). This is a data-exfil

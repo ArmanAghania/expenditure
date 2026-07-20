@@ -160,11 +160,16 @@ def test_bucket(alice):
 def test_null_degrade(alice):
     """A user with default_currency='USD' and NO FxRateSnapshot degrades a
     populated month to JSON null (never "0", never a blended number) — D-01a."""
+    from django.contrib.auth import get_user_model
+
     from apps.users.models import UserSettings
 
     UserSettings.objects.update_or_create(
         user=alice, defaults={"default_currency": "USD"}
     )
+    # Re-read so the cached reverse `settings` relation reflects the USD write
+    # (mirrors conftest.multicurrency_user — a signal pre-creates the IRR row).
+    alice = get_user_model().objects.get(pk=alice.pk)
 
     j_year, j_month = _current_jalali()
     idx = j_month - 1

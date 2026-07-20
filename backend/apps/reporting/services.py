@@ -53,6 +53,11 @@ from apps.assets.valuation import (
 )
 from apps.assets.valuation import currency_to_irr as _to_irr
 from apps.cheques.models import Cheque
+from apps.predictions.services import (
+    _jalali_month_start,
+    _jalali_ym,
+    _shift_jalali_months,
+)
 from apps.recurring.models import Occurrence, RecurringItem
 
 # The request path runs under Django TIME_ZONE="UTC"; anchor "today" explicitly in
@@ -233,6 +238,79 @@ def net_worth(user, as_of=None):
         "is_stale": is_stale,
         "last_successful_fetch_at": _oldest_fetch(stale_triples),
         "breakdown": breakdown,
+    }
+
+
+# ---------------------------------------------------------------------------
+# UISC-01 — YearWheel feed (D-01/D-01a). A READ-ONLY sibling of net_worth: the
+# flagship front page's income[12]/spend[12] for the CURRENT Jalali year, owner-
+# scoped and pivoted to the user's default_currency server-side. No write path,
+# no model, no migration — a pure function of the append-only ledger.
+# ---------------------------------------------------------------------------
+
+
+def _month_figure(user, kind, start, end, default_currency):
+    """Σ(amount) per account__currency in [start, end) for `kind`, → IRR → default,
+    degrading to None (never 0, never a blend) when the default-currency pivot rate
+    is missing (D-01a). Deliberately NOT the predictions zero-degrading pivot helper,
+    which turns a missing pivot rate into a FALSE 0.
+
+    Owner-scoping is the BOLA/IDOR control: `.for_user(user)` here is load-bearing
+    (an APIView is not auto-scoped). The trailing `.order_by("account__currency")`
+    stops Transaction.Meta.ordering (["-date", "-id"]) leaking into the GROUP BY and
+    splitting the per-currency sum (Pitfall 3)."""
+    legs = (
+        Transaction.objects.for_user(user)
+        .filter(kind=kind, date__gte=start, date__lt=end)
+        .values("account__currency")
+        .annotate(total=Sum("amount"))
+        .order_by("account__currency")
+    )
+    total_irr = Decimal("0")
+    for leg in legs:
+        amount = leg["total"]
+        if amount is None:
+            continue
+        # Signed storage (D-01): income is +, expense is − → negate to a positive
+        # spend magnitude. transfers never reach here (excluded by the kind filter).
+        magnitude = amount if kind == "income" else -amount
+        leg_irr = _to_irr(magnitude, leg["account__currency"], None)
+        if leg_irr is None:
+            continue  # missing leg rate → 0 contribution (never blend/raise)
+        total_irr += leg_irr
+    # None ⇒ JSON null when the default-currency pivot rate is missing (D-01a).
+    return money_str(pivot_irr_to(total_irr, default_currency, None))
+
+
+def year_wheel(user):
+    """READ-ONLY income[12]/spend[12] for the current Jalali year, in
+    default_currency (UISC-01/D-01).
+
+    Returns `{income, spend, current_month, default_currency}` where income/spend
+    are 12-element lists of Decimal STRINGS (index 0 = Farvardin) or `null`, and
+    `current_month` is the 1-based Jalali month (matching the YearWheel primitive).
+    Each month is one owner-scoped, date-windowed aggregation per leg (bounded: 12
+    months × 2 kinds); nothing is written (a sibling of net_worth, not a copy)."""
+    default_currency = getattr(
+        getattr(user, "settings", None), "default_currency", "IRR"
+    )
+    # Anchor "today" on the Asia/Tehran wall clock (the module's TEHRAN convention)
+    # so the financial year + month buckets agree with the predictions/reminder scans.
+    today = timezone.now().astimezone(TEHRAN).date()
+    j_year, j_month = _jalali_ym(today)
+
+    income, spend = [], []
+    for m in range(1, 13):
+        start = _jalali_month_start(j_year, m)
+        end = _jalali_month_start(*_shift_jalali_months(j_year, m, 1))  # next-month day 1
+        income.append(_month_figure(user, "income", start, end, default_currency))
+        spend.append(_month_figure(user, "expense", start, end, default_currency))
+
+    return {
+        "income": income,
+        "spend": spend,
+        "current_month": j_month,
+        "default_currency": default_currency,
     }
 
 

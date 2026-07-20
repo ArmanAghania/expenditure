@@ -28,7 +28,7 @@ from apps.notifications.viewsets import NotificationViewSet
 from apps.predictions.views import SpendForecastView
 from apps.recurring.upcoming import UpcomingView
 from apps.recurring.viewsets import OccurrenceViewSet, RecurringItemViewSet
-from apps.reporting.views import ExportView, NetWorthView, TrendView
+from apps.reporting.views import ExportView, NetWorthView, TrendView, YearWheelView
 from apps.users.views import UserSettingsView
 
 router = DefaultRouter()
@@ -106,6 +106,11 @@ urlpatterns = [
     # CSV export (EXPORT-01, D-08) — a synchronous owner-scoped ZIP-of-CSVs.
     # Literal path, before router.urls; adjacent to the other reporting paths.
     path("reporting/export/", ExportView.as_view(), name="reporting-export"),
+    # YearWheel feed (UISC-01, D-01) — READ-ONLY income[12]/spend[12] for the
+    # current Jalali year, converted to default_currency server-side and null-
+    # degrading (D-01a). Literal path, before router.urls; adjacent to the other
+    # reporting paths. Year/currency derived server-side (no untrusted param).
+    path("reporting/year-wheel/", YearWheelView.as_view(), name="year-wheel"),
     # Predicted-vs-actual (PRED-02) — the /spend-forecast screen's read. Literal
     # path, before router.urls by the file's ordering convention; the period is
     # derived server-side (no untrusted param) and the snapshot is the locked

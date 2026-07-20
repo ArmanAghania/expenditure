@@ -80,3 +80,7 @@ None — every figure is wired from `useAchievementsQuery`; no placeholder/empty
 - `876eef5` feat(16-04): re-skin PointsTally + AchievementsWidget onto almanac surfaces
 - `5092a4a` test(16-04): failing test for AchievementsPage Masthead shell
 - `b4d842a` feat(16-04): re-skin AchievementsPage shell with Masthead + load-sequence scope
+
+## Self-Check: PASSED
+
+All 6 modified source/test files and the SUMMARY exist on disk; all 6 commits (20b17fa, 4037352, 876eef5, 5092a4a, b4d842a, 6713717) are present in git history. `.planning/STATE.md` and `.planning/ROADMAP.md` were not modified.

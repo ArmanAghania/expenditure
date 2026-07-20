@@ -1,0 +1,27 @@
+{
+  "masthead": {
+    "title": "The Ledger Almanac"
+  },
+  "lede": {
+    "positive": "Your net worth stands at {{total}}, up {{amount}} ({{percent}}) this period.",
+    "negative": "Your net worth stands at {{total}}, down {{amount}} ({{percent}}) this period.",
+    "flat": "Your net worth stands at {{total}}."
+  },
+  "movers": {
+    "heading": "This period",
+    "row": "{{label}} {{amount}}"
+  },
+  "heading": {
+    "yearWheel": "The financial year",
+    "due": "Due & pending"
+  },
+  "pullQuote": {
+    "heaviestSpend": "{{month}} was your heaviest spending month.",
+    "periodMove": "Your net worth moved {{amount}} this period."
+  },
+  "loading": "Loading your financial almanac",
+  "empty": {
+    "heading": "Your almanac is empty",
+    "body": "Add an account or an asset to open your financial year."
+  }
+}

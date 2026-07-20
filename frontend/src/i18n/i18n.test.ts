@@ -1,5 +1,16 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import i18n from "./index";
+import enFrontpage from "./locales/en/frontpage.json";
+import faFrontpage from "./locales/fa/frontpage.json";
+
+// Flatten a nested translation object to dotted leaf keys, for parity checks.
+function leafKeys(obj: Record<string, unknown>, prefix = ""): string[] {
+  return Object.entries(obj).flatMap(([k, v]) =>
+    v !== null && typeof v === "object"
+      ? leafKeys(v as Record<string, unknown>, `${prefix}${k}.`)
+      : [`${prefix}${k}`],
+  );
+}
 
 describe("i18n resources", () => {
   beforeEach(async () => {
@@ -97,5 +108,28 @@ describe("i18n resources", () => {
     await i18n.changeLanguage("fa");
     expect(i18n.t("dashboard:relativeInDays", { count: 1 })).toBe("1 روز دیگر");
     expect(i18n.t("dashboard:relativeInDays", { count: 3 })).toBe("3 روز دیگر");
+  });
+
+  it("resolves the frontpage editorial namespace in both locales", async () => {
+    await i18n.changeLanguage("en");
+    expect(i18n.t("frontpage:lede.flat", { total: "$5" })).toBe(
+      "Your net worth stands at $5.",
+    );
+    expect(i18n.t("frontpage:movers.heading")).toBe("This period");
+    expect(i18n.t("frontpage:heading.yearWheel")).toBe("The financial year");
+
+    await i18n.changeLanguage("fa");
+    const fa = i18n.t("frontpage:lede.flat", { total: "۵" });
+    expect(fa).toContain("ارزش خالص");
+    expect(fa).not.toBe("frontpage:lede.flat"); // real translation, not the key
+    expect(i18n.t("frontpage:movers.heading")).toBe("این دوره");
+    // ZWNJ (U+200C) must be preserved in the compound Persian word.
+    expect(i18n.t("frontpage:pullQuote.heaviestSpend", { month: "دی" })).toContain(
+      "‌",
+    );
+  });
+
+  it("has en/fa key parity for the frontpage namespace", () => {
+    expect(leafKeys(enFrontpage).sort()).toEqual(leafKeys(faFrontpage).sort());
   });
 });

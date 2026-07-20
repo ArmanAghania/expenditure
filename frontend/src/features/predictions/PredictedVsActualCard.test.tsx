@@ -79,6 +79,24 @@ const NO_PREDICTION: SpendForecastRow = {
   delta: null,
 };
 
+// Two rows whose predicted figures both exceed Number.MAX_SAFE_INTEGER (2^53): a JS
+// float sum would round-trip through 9007199254740992 and land on ...984, so asserting
+// the exact ...986 proves the total is BigInt-summed (addDecimals), never a float.
+const HUGE_A: SpendForecastRow = {
+  category: 10,
+  category_name: "Alpha",
+  predicted: "9007199254740993",
+  actual: "0",
+  delta: "9007199254740993",
+};
+const HUGE_B: SpendForecastRow = {
+  category: 11,
+  category_name: "Beta",
+  predicted: "9007199254740993",
+  actual: "0",
+  delta: "9007199254740993",
+};
+
 describe("PredictedVsActualCard", () => {
   it("colors an OVER-budget delta with the Attention token and a leading +", () => {
     renderCard([OVER]);
@@ -142,5 +160,41 @@ describe("PredictedVsActualCard", () => {
     const delta = screen.getByText(/بیشتر/).closest("p");
     expect(delta).not.toBeNull();
     expect(delta?.textContent ?? "").toMatch(/[۰-۹]/);
+  });
+
+  it("still renders the @mui/x-charts BarChart alongside the table (D-02 kept)", () => {
+    // D-02: the chart is KEPT (not dropped) shown alongside the D-01 ledger table.
+    const { container } = renderCard([OVER, UNDER]);
+    expect(container.querySelector("svg")).not.toBeNull();
+    // The table is present too — the two coexist.
+    expect(screen.getByTestId("forecast-table")).toBeInTheDocument();
+  });
+
+  it("sums the gold total row decimal-exact for very large IRR (never a float)", async () => {
+    await i18n.changeLanguage("en");
+    renderCard([HUGE_A, HUGE_B]);
+    const table = within(screen.getByTestId("forecast-table"));
+    // 9007199254740993 + 9007199254740993 = 18014398509481986 (exact); a float sum
+    // would give ...984. The exact grouped string proves the BigInt path.
+    expect(table.getByText("IRR 18,014,398,509,481,986")).toBeInTheDocument();
+  });
+
+  it("degrades the total to an em-dash when a contribution is null (never a false 0)", async () => {
+    await i18n.changeLanguage("en");
+    renderCard([OVER, NO_PREDICTION]);
+    const totalRow = screen.getByText(/^Total$/).closest(".ledger-total-row") as HTMLElement;
+    expect(totalRow).not.toBeNull();
+    // Both summed columns include NO_PREDICTION's null → indeterminate → em-dash, never 0.
+    expect(within(totalRow).getAllByText("—").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("wraps fa-locale figures in <bdi> with Persian numerals", async () => {
+    await i18n.changeLanguage("fa");
+    renderCard([OVER, UNDER]);
+    const table = within(screen.getByTestId("forecast-table"));
+    // The predicted 100 cell renders "۱۰۰ ریال" inside a <bdi> (RTL-isolated numeral).
+    const figure = table.getByText(/۱۰۰/);
+    expect(figure.tagName.toLowerCase()).toBe("bdi");
+    expect(figure.textContent ?? "").toMatch(/[۰-۹]/);
   });
 });

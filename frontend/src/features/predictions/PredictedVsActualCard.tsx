@@ -6,6 +6,7 @@ import type { SpendForecastRow } from "../../lib/api/useSpendForecast";
 import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
 import { useLocale } from "../locale/LocaleProvider";
 import { absDecimal, addDecimals, isZeroDecimal } from "../../lib/money/decimalMath";
+import { almanacBarChartSx, almanacBarSeries } from "../../components/almanac";
 import { useGSAP, stagger } from "../../motion";
 
 // PredictedVsActualCard (UISC-02, D-01/D-02) -- the honest "we predicted X, you've spent
@@ -159,6 +160,12 @@ export function PredictedVsActualCard({
             height={CHART_HEIGHT}
             layout="horizontal"
             margin={{ left: 8, right: 8 }}
+            // D-02 (KEPT chart): the almanac grid+axis skin (leaf hairline grid, minimal
+            // leaf axes, mono tabular ticks) spread alongside -- distinct selector keys
+            // compose per the inkLine merge contract; the ink-line series decorator is
+            // line-only and is NOT applied to bars.
+            grid={{ horizontal: true }}
+            sx={{ ...almanacBarChartSx(theme) }}
             yAxis={[{ data: categoryNames, scaleType: "band" }]}
             xAxis={[
               {
@@ -171,15 +178,17 @@ export function PredictedVsActualCard({
               {
                 data: predictedData,
                 label: t("predictions:series.predicted"),
-                // Neutral/faint token -- the predicted bar is a reference, not a
-                // semantic state (§Color; no new hex).
-                color: theme.palette.text.disabled,
+                // Neutral/faint reference token (16-01 bar series) -- the predicted bar
+                // is a reference, not a semantic state (§Color; no new hex).
+                color: almanacBarSeries(theme).predicted,
                 valueFormatter: moneyFormatter,
               },
               {
                 data: actualData,
                 label: t("predictions:series.actual"),
-                color: theme.palette.primary.main,
+                // The turq data-series token (16-01) -- bars are NEVER re-colored to
+                // alarm-red; the over/under meaning lives only in the delta text.
+                color: almanacBarSeries(theme).actual,
                 valueFormatter: moneyFormatter,
               },
             ]}

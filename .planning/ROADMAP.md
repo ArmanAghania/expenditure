@@ -52,8 +52,8 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
   - [x] 15-06-PLAN.md — FrontPage assembly + load sequence + reduced-motion + Router redirect + AppBar flag (D-02/D-02a) [Wave 4]
 - [ ] Phase 16: Forward-looking screens — Goals, Spend forecast, Achievements (UISC-02) — **5 plans, 2 waves** · FRONTEND-ONLY re-skin (no endpoint, no wire change, zero new dep)
   - [x] 16-01-PLAN.md — shared foundation: promote addDecimals → lib/money/decimalMath + rewire LedgerBand; reusable almanacBarChartSx (D-02); +2 predictions i18n keys (series.delta/total) en+fa + parity gate [Wave 1]
-  - [ ] 16-02-PLAN.md — Goals quest ledger: almanac GoalCard (Stamp + turq draw bar) + GoalsPage Masthead + one aggregate StatFigure money hero (D-03) + reversible-delete/Undo preserved [Wave 2]
-  - [ ] 16-03-PLAN.md — Spend forecast: 3-figure predicted/actual/delta ledger table (D-01, gold total via addDecimals, delta-only color) + KEPT almanac-restyled BarChart (D-02) [Wave 2]
+  - [x] 16-02-PLAN.md — Goals quest ledger: almanac GoalCard (Stamp + turq draw bar) + GoalsPage Masthead + one aggregate StatFigure money hero (D-03) + reversible-delete/Undo preserved [Wave 2]
+  - [x] 16-03-PLAN.md — Spend forecast: 3-figure predicted/actual/delta ledger table (D-01, gold total via addDecimals, delta-only color) + KEPT almanac-restyled BarChart (D-02) [Wave 2]
   - [x] 16-04-PLAN.md — Achievements figures: StreakHero raw-settle count-up (plain int, NOT StatFigure — D-03) + PointsTally/Widget surfaces + AchievementsPage Masthead + 5-state/opt-out preserved [Wave 1]
   - [x] 16-05-PLAN.md — Achievements gold-seal (D-04): bespoke earned gold ring+glyph on BadgeCard (no fill, no Stamp) + neutral locked + BadgeGallery stagger [Wave 1]
 - [ ] Phase 17: Ledger screens — Transactions, Cheques, Recurring, Accounts, Assets, Categories, Income sources (UISC-03)
@@ -80,7 +80,7 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
 | 13. Design-system foundation | v1.1 | 4/4 | Verified* — human-UAT open | - |
 | 14. Signature primitives | v1.1 | 6/6 | Verified* — human-UAT open | - |
 | 15. Dashboard / Net-worth front page | v1.1 | 6/6 | Verified* — human-UAT open | - |
-| 16. Forward-looking screens | v1.1 | 3/5 | Executing — Wave 1 done | - |
+| 16. Forward-looking screens | v1.1 | 5/5 | Executed — verifying | - |
 | 17. Ledger screens | v1.1 | 0/TBD | Not started | - |
 | 18. Shell + auth + polish | v1.1 | 0/TBD | Not started | - |
 

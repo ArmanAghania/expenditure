@@ -397,22 +397,21 @@ Then update the THREE consumer import sites (verified):
 | A3 | `is_stale` on the year-wheel payload is optional (Discretion); the wheel's degradation already covers the unconvertible case. | Endpoint recipe | If the planner wants a stale badge on the wheel band, add the `catalog.catalog_is_stale` check as `net_worth` does. LOW. |
 | A4 | The redundant AppBar "Net worth" menu item is repointed/flagged, not removed (removal is Phase 18). | Route/nav | Removing it now would encroach on Phase 18 shell scope. LOW — matches D-02a. |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **YearWheel `null` handling at the primitive boundary.**
    - What we know: `YearWheelProps.income/spend` is typed `string[]` (non-null) and the primitive internally calls `subtractDecimals(income[i], spend[i])`. The endpoint can return `null` (unconvertible, D-01a).
-   - What's unclear: whether the composition passes a neutralized array or renders the a11y table when any figure is `null`.
-   - Recommendation: In the front-page wrapper, if `isError`/`undefined` **or** any `income`/`spend` entry is `null`, render the YearWheel's a11y tabular fallback (D-01b) and do NOT feed nulls into the frozen primitive. Keep Phase-14's `YearWheel` API unchanged. Planner confirms.
+   - **RESOLVED:** In the front-page wrapper, if `isError`/`undefined` **or** any `income`/`spend` entry is `null`, render the YearWheel's a11y tabular fallback (D-01b) and do NOT feed nulls into the frozen primitive; Phase-14's `YearWheel` API unchanged. Plan 15-04 T2 implements + git-diff-gates YearWheel.tsx unchanged.
 
 2. **Canonical route.**
    - What we know: `/` currently → `UpcomingDuePage`; `/net-worth` → `NetWorthPage`. AppBar has "Dashboard"→`/` and "Net worth"→`/net-worth`.
-   - Recommendation: `/` = merged front page (the app's landing route); `/net-worth` → `<Navigate to="/" replace />`. Both menu items keep working; flag the redundant one for Phase 18. (Discretion — this is the natural landing route.)
+   - **RESOLVED:** `/` = merged front page (landing route); `/net-worth` → `<Navigate to="/" replace />`. Both menu items keep working; the redundant one is flagged for Phase 18. Plan 15-06 implements (Router redirect + AppBar repoint/flag).
 
-3. **Financial-year definition + `current_month` base** (A1). Recommendation: current Jalali year, 1-based month.
+3. **Financial-year definition + `current_month` base** (A1). **RESOLVED:** current Jalali year, 1-based month (plan 15-01).
 
-4. **Per-month FX rate: current vs historical as-of** (A2). Recommendation: current (`as_of=None`), matching `predictions`.
+4. **Per-month FX rate: current vs historical as-of** (A2). **RESOLVED:** current (`as_of=None`), matching `predictions` (plan 15-01).
 
-5. **Pull-quote source (D-03).** Recommendation: derive one genuine insight from the year-wheel data (e.g. heaviest spend month) once the endpoint ships, else the period net-move framing from the trend; omit entirely if none is honest.
+5. **Pull-quote source (D-03).** **RESOLVED:** derive one genuine insight from the year-wheel/trend data (e.g. heaviest-spend month), else omit entirely when none is honest. Plan 15-03 (`selectInsight`→null) + 15-05 (`PullQuote` omits on null).
 
 ## Environment Availability
 

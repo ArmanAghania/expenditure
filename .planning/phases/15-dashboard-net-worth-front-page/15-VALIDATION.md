@@ -1,10 +1,11 @@
 ---
 phase: 15
 slug: dashboard-net-worth-front-page
-status: draft
-nyquist_compliant: false
+status: approved
+nyquist_compliant: true
 wave_0_complete: false
 created: 2026-07-20
+reviewed_at: 2026-07-20
 ---
 
 # Phase 15 — Validation Strategy

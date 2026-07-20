@@ -43,7 +43,13 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
   - [x] 14-04-PLAN.md — UICO-02: YearWheel custom SVG + always-in-DOM a11y table + toggle [Wave 1]
   - [x] 14-05-PLAN.md — UICO-03: reusable ink-line x-charts config/wrapper (config-only, live charts untouched) [Wave 1]
   - [x] 14-06-PLAN.md — barrel + extend /dev/almanac gallery (demo per primitive incl. YearWheel toggle + ink-line) [Wave 2]
-- [ ] Phase 15: Dashboard / Net-worth = the almanac front page (UISC-01) — flagship
+- [ ] Phase 15: Dashboard / Net-worth = the almanac front page (UISC-01) — flagship — **6 plans, 4 waves** (verified, 0 blockers) · FULL-STACK (read-only YearWheel endpoint)
+  - [ ] 15-01-PLAN.md — read-only `year_wheel` service + `YearWheelView` + url + test_year_wheel.py (D-01/D-01a null-degrade, IDOR-safe) [Wave 1]
+  - [ ] 15-02-PLAN.md — promote `subtractDecimals` → lib/money/ + rewire 3 imports (D-04) [Wave 1]
+  - [ ] 15-03-PLAN.md — `useYearWheelQuery` + decimal-safe movers/insight selectors + frontpage i18n (D-03/D-04) [Wave 2]
+  - [ ] 15-04-PLAN.md — Headline (ivory + settle + lede + movers) + YearWheelSection (null-boundary degrade) [Wave 3]
+  - [ ] 15-05-PLAN.md — LedgerBand (gold total + gold-assay + ink-line trend) + DueBand (Stamps) + conditional PullQuote [Wave 3]
+  - [ ] 15-06-PLAN.md — FrontPage assembly + load sequence + reduced-motion + Router redirect + AppBar flag (D-02/D-02a) [Wave 4]
 - [ ] Phase 16: Forward-looking screens — Goals, Spend forecast, Achievements (UISC-02)
 - [ ] Phase 17: Ledger screens — Transactions, Cheques, Recurring, Accounts, Assets, Categories, Income sources (UISC-03)
 - [ ] Phase 18: Shell + auth + polish — nav/Settings/auth almanac skin, `/gsd-ui-review`, RTL/light-dark/reduced-motion/a11y pass, human UAT (UISC-04, UIQA-01/02, FIX-01, UAT-01)
@@ -68,7 +74,7 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
 | 12. Gamification | v1.0 | 10/10 | Complete | 2026-07-19 |
 | 13. Design-system foundation | v1.1 | 4/4 | Verified* — human-UAT open | - |
 | 14. Signature primitives | v1.1 | 6/6 | Verified* — human-UAT open | - |
-| 15. Dashboard / Net-worth front page | v1.1 | 0/TBD | Not started | - |
+| 15. Dashboard / Net-worth front page | v1.1 | 0/6 | Planned | - |
 | 16. Forward-looking screens | v1.1 | 0/TBD | Not started | - |
 | 17. Ledger screens | v1.1 | 0/TBD | Not started | - |
 | 18. Shell + auth + polish | v1.1 | 0/TBD | Not started | - |

@@ -19,6 +19,7 @@ import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import { useTranslation } from "react-i18next";
 import {
   useTransactionsInfiniteQuery,
+  useTransactionsSummaryQuery,
   useDeleteTransaction,
   useCreateTransaction,
   useDeleteTransfer,
@@ -32,14 +33,15 @@ import { useIncomeSourcesQuery } from "../../lib/api/useIncomeSources";
 import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
 import { thisMonthRange, apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
-import { formatMoney } from "../../lib/money/formatMoney";
+import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
+import { addDecimals } from "../../lib/money/decimalMath";
 import { useLocale } from "../locale/LocaleProvider";
 import { FilterBar, filtersEqual } from "./FilterBar";
 import { SummarySection } from "./SummarySection";
 import { AddTransactionDialog } from "./AddTransactionDialog";
 import { AttachmentIndicator } from "../shared/AttachmentIndicator";
-import { Masthead } from "../../components/almanac";
-import { useGSAP, stagger } from "../../motion";
+import { Masthead, StatFigure } from "../../components/almanac";
+import { useGSAP, stagger, prefersReducedMotion } from "../../motion";
 
 // Dense screen-local ledger table column geometry (D-01) -- the header and
 // every body row spread the SAME width tokens so the columns stay aligned
@@ -101,6 +103,30 @@ export function TransactionsPage() {
   const isDefaultFilters = filtersEqual(filters, defaultFilters);
 
   const listQuery = useTransactionsInfiniteQuery(filters);
+  // Call-time reduced-motion read (hard guard): suppresses the month-spend
+  // hero's count-up; the row stagger + Masthead sweep self-guard the same way.
+  const reducedMotion = prefersReducedMotion();
+
+  // D-05 month-spend hero source (D-09: the SAME filter object as the list +
+  // SummarySection). The summary is per-currency and NEVER blend-safe here, so
+  // the hero is single-currency-guarded (Open Q1 -> Option a, LOCKED).
+  const summaryQuery = useTransactionsSummaryQuery(filters);
+  const spendByCategory = summaryQuery.data?.spend_by_category ?? {};
+  const spendCurrencies = Object.keys(spendByCategory).filter(
+    (currency) => spendByCategory[currency] && spendByCategory[currency].length > 0,
+  );
+  // Per-currency spend total: BigInt-exact addDecimals, a single null contribution
+  // -> "" (formatMoney renders the neutral em-dash), never a false 0. NEVER
+  // addDecimals across two different currencies.
+  const spendTotalFor = (currency: string): string => {
+    let acc = "0";
+    for (const row of spendByCategory[currency]) {
+      if (row.total == null) return "";
+      acc = addDecimals(acc, row.total);
+    }
+    return acc;
+  };
+
   const { data: accounts = [] } = useAccountsQuery();
   const { data: expenseCategories = [] } = useCategoriesQuery("expense");
   const { data: incomeCategories = [] } = useCategoriesQuery("income");
@@ -497,7 +523,46 @@ export function TransactionsPage() {
         }
       />
 
-      <Box sx={{ mt: 2 }} />
+      {/* D-05 month-spend hero -- the phase-15/16 hero position (between the
+          Masthead and the filter bar / table). Load sequence: heading sweep ->
+          hero settles -> rows stagger. */}
+      {spendCurrencies.length === 1 ? (
+        // Single currency (Open Q1 -> Option a, LOCKED): the one place a count-up
+        // fires. NEUTRAL -- a month spend is NOT income, so it is never gold.
+        <Box sx={{ mt: 2, mb: 3 }}>
+          <StatFigure
+            label={t("transactions:hero.monthSpend")}
+            value={spendTotalFor(spendCurrencies[0])}
+            currency={spendCurrencies[0] as CurrencyCode}
+            countUp={spendTotalFor(spendCurrencies[0]) !== "" && !reducedMotion}
+            emphasis="neutral"
+          />
+        </Box>
+      ) : spendCurrencies.length > 1 ? (
+        // Multi-currency: STATIC per-currency subtotals -- no count-up, no
+        // blended single figure, never a cross-currency sum.
+        <Box sx={{ mt: 2, mb: 3 }}>
+          <Typography variant="microLabel" component="div" sx={{ color: "text.secondary" }}>
+            {t("transactions:hero.monthSpend")}
+          </Typography>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 3, mt: 0.5 }}>
+            {spendCurrencies.map((currency) => (
+              <Typography
+                key={currency}
+                data-testid={`month-spend-${currency}`}
+                variant="headlineFigure"
+                component="div"
+                className="figure"
+                sx={{ color: "text.primary", fontVariantNumeric: "tabular-nums" }}
+              >
+                <bdi>{formatMoney(spendTotalFor(currency), currency as CurrencyCode, locale)}</bdi>
+              </Typography>
+            ))}
+          </Box>
+        </Box>
+      ) : (
+        <Box sx={{ mt: 2 }} />
+      )}
 
       <FilterBar
         filters={filters}

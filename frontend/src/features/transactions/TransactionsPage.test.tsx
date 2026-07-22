@@ -11,6 +11,7 @@ import type { IncomeSource } from "../../lib/api/useIncomeSources";
 import type { Transaction, TransactionFilters, TransactionPage } from "../../lib/api/useTransactions";
 import { TransactionsPage } from "./TransactionsPage";
 import { createAppTheme } from "../../theme";
+import { formatMoney } from "../../lib/money/formatMoney";
 
 // ---------------------------------------------------------------------------
 // The three child components are mocked ONLY for composition assertions (the
@@ -26,6 +27,7 @@ const h = vi.hoisted(() => ({
   incomeSources: [] as unknown[],
   calendarPref: "gregorian" as "gregorian" | "jalali",
   listReturn: {} as Record<string, unknown>,
+  summaryReturn: {} as Record<string, unknown>,
   infiniteQuerySpy: vi.fn(),
   fetchNextPage: vi.fn(),
   deleteTransaction: vi.fn(),
@@ -129,6 +131,7 @@ vi.mock("../../lib/api/useTransactions", async (importOriginal) => {
       h.infiniteQuerySpy(filters);
       return h.listReturn;
     },
+    useTransactionsSummaryQuery: () => h.summaryReturn,
     useDeleteTransaction: () => ({ mutateAsync: h.deleteTransaction, isPending: false }),
     useCreateTransaction: () => ({ mutateAsync: h.createTransaction, isPending: false }),
     useDeleteTransfer: () => ({ mutateAsync: h.deleteTransfer, isPending: false }),
@@ -305,6 +308,9 @@ describe("TransactionsPage", () => {
     h.incomeSources = [makeIncomeSource({ id: 30, name: "Acme Corp" })];
     h.calendarPref = "gregorian";
     h.listReturn = listReturn();
+    // Default: no summary data -> no month-spend hero (the existing suite runs
+    // exactly as before). The hero tests below set this per case.
+    h.summaryReturn = { data: undefined, isLoading: false, isError: false };
     h.infiniteQuerySpy.mockReset();
     h.fetchNextPage.mockReset();
     h.deleteTransaction.mockReset();
@@ -651,5 +657,81 @@ describe("TransactionsPage", () => {
     expect(incomeAmount.closest("p, span, div")).toHaveStyle({ color: hexToRgb(palette.success.main) });
     expect(transferAmount.closest("p, span, div")).toHaveStyle({ color: hexToRgb(palette.text.secondary) });
     expect(expenseAmount.closest("p, span, div")).toHaveStyle({ color: hexToRgb(palette.text.primary) });
+  });
+
+  it("renders the month-spend count-up hero for a SINGLE-currency summary (D-05)", () => {
+    h.summaryReturn = {
+      data: {
+        spend_by_category: {
+          IRR: [
+            { category: 10, name: "Groceries", total: "5000.000" },
+            { category: 11, name: "Rent", total: "20000.000" },
+          ],
+        },
+        income_by_source: {},
+      },
+      isLoading: false,
+      isError: false,
+    };
+    renderPage();
+
+    // 5,000 + 20,000 = 25,000, summed via addDecimals and re-typeset through
+    // formatMoney (never Number()); the eyebrow labels it as the month spend.
+    expect(screen.getByText(formatMoney("25000.000", "IRR", "en"))).toBeInTheDocument();
+    expect(screen.getByText(/this month/i)).toBeInTheDocument();
+  });
+
+  it("renders STATIC per-currency subtotals with NO blended figure for a MULTI-currency summary (the guard)", () => {
+    h.summaryReturn = {
+      data: {
+        spend_by_category: {
+          IRR: [{ category: 10, name: "Groceries", total: "5000.000" }],
+          USD: [{ category: 12, name: "Cloud", total: "30.00" }],
+        },
+        income_by_source: {},
+      },
+      isLoading: false,
+      isError: false,
+    };
+    renderPage();
+
+    // Each currency's own subtotal renders separately...
+    expect(screen.getByText(formatMoney("5000.000", "IRR", "en"))).toBeInTheDocument();
+    expect(screen.getByText(formatMoney("30.00", "USD", "en"))).toBeInTheDocument();
+    // ...and there is NO blended single figure -- a naive numeric blend
+    // (5000 + 30 = 5030) must never appear in ANY currency (T-17-02-01).
+    expect(screen.queryByText(formatMoney("5030.000", "IRR", "en"))).not.toBeInTheDocument();
+    expect(screen.queryByText(formatMoney("5030.00", "USD", "en"))).not.toBeInTheDocument();
+  });
+
+  it("shows the final month-spend figure immediately under reduced motion (final state)", () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) =>
+      query.includes("reduce")
+        ? ({
+            matches: true,
+            media: query,
+            onchange: null,
+            addListener: () => {},
+            removeListener: () => {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            dispatchEvent: () => false,
+          } as unknown as MediaQueryList)
+        : original.call(window, query)) as typeof window.matchMedia;
+    try {
+      h.summaryReturn = {
+        data: {
+          spend_by_category: { IRR: [{ category: 10, name: "Groceries", total: "5000.000" }] },
+          income_by_source: {},
+        },
+        isLoading: false,
+        isError: false,
+      };
+      renderPage();
+      expect(screen.getByText(formatMoney("5000.000", "IRR", "en"))).toBeInTheDocument();
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });

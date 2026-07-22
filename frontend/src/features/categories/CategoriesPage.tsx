@@ -18,7 +18,12 @@ import {
   type CategoryType,
 } from "../../lib/api/useCategories";
 import type { ApiMutationError } from "../../lib/api/client";
-import { Masthead, LedgerTable, type LedgerEntry } from "../../components/almanac";
+import {
+  Masthead,
+  LedgerTable,
+  DestructiveConfirmDialog,
+  type LedgerEntry,
+} from "../../components/almanac";
 
 type CategoryFormValues = {
   name: string;
@@ -236,21 +241,21 @@ export function CategoriesPage() {
     </Dialog>
   );
 
+  // D-03 / SP-4: the bespoke delete Dialog is migrated onto the shared garnet
+  // DestructiveConfirmDialog. Only the confirm SHELL changes -- handleConfirmDelete
+  // (and its verbatim status === 409 → deleteInUse in-use branch, Pitfall 4) is
+  // untouched. busy gates both buttons while the delete mutation is in flight.
   const deleteDialog = (
-    <Dialog open={deleteDialogState.open} onClose={closeDeleteDialog} fullWidth maxWidth="xs">
-      <DialogTitle>{t("categories:deleteDialogTitle")}</DialogTitle>
-      <DialogContent>
-        <Typography variant="body1">{t("categories:deleteDialogBody")}</Typography>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={closeDeleteDialog} autoFocus>
-          {t("categories:cancelButton")}
-        </Button>
-        <Button variant="contained" color="error" onClick={handleConfirmDelete}>
-          {t("categories:deleteConfirmButton")}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <DestructiveConfirmDialog
+      open={deleteDialogState.open}
+      title={t("categories:deleteDialogTitle")}
+      body={t("categories:deleteDialogBody")}
+      confirmLabel={t("categories:deleteConfirmButton")}
+      cancelLabel={t("categories:cancelButton")}
+      busy={deleteCategory.isPending}
+      onConfirm={handleConfirmDelete}
+      onClose={closeDeleteDialog}
+    />
   );
 
   const snackbarMessage = (): string => {

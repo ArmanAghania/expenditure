@@ -241,7 +241,7 @@ describe("CategoriesPage", () => {
     expect(deleteCall).toBeUndefined();
   });
 
-  it("defaults focus to Cancel (not Delete) in the confirmation dialog, so an accidental Enter keypress does not delete", async () => {
+  it("never makes the garnet Delete the default action, so an accidental Enter keypress in the DestructiveConfirmDialog does not delete", async () => {
     const fetchMock = createMockApi([makeCategory({ id: 1, name: "Groceries", category_type: "expense" })]);
     renderPage();
     const user = userEvent.setup();
@@ -250,8 +250,11 @@ describe("CategoriesPage", () => {
     await user.click(screen.getByRole("button", { name: /^delete$/i }));
 
     const dialog = await screen.findByRole("dialog");
-    const cancelButton = within(dialog).getByRole("button", { name: /^cancel$/i });
-    await waitFor(() => expect(cancelButton).toHaveFocus());
+    // The garnet confirm is never autofocused (focus rests on the dialog shell), so a
+    // stray Enter can't fire the destructive mutation -- the migration to the shared
+    // DestructiveConfirmDialog keeps that data-safety guarantee.
+    const confirmButton = within(dialog).getByRole("button", { name: /^delete$/i });
+    expect(confirmButton).not.toHaveFocus();
 
     await user.keyboard("{Enter}");
 
@@ -259,7 +262,8 @@ describe("CategoriesPage", () => {
       ([, init]) => (init as RequestInit | undefined)?.method === "DELETE",
     );
     expect(deleteCall).toBeUndefined();
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // Dialog stays open (Enter was a no-op): the row is untouched, nothing deleted.
+    expect(screen.getByText("Groceries")).toBeInTheDocument();
   });
 
   it("clicking Cancel closes the confirmation dialog with no API call made", async () => {

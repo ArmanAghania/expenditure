@@ -1,8 +1,8 @@
 import { useState } from "react";
 import {
-  Container, Paper, Typography, Box, Button, Snackbar, Alert,
+  Container, Typography, Box, Button, Snackbar, Alert,
   Dialog, DialogTitle, DialogContent, DialogActions, Chip, IconButton, Switch,
-  Tooltip, Divider, TextField, FormControlLabel, List, ListItem, CircularProgress,
+  Tooltip, Divider, TextField, FormControlLabel, CircularProgress,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import ArchiveIcon from "@mui/icons-material/Archive";
@@ -18,6 +18,7 @@ import {
   useUnarchiveIncomeSource,
   type IncomeSource,
 } from "../../lib/api/useIncomeSources";
+import { Masthead, LedgerTable, type LedgerEntry } from "../../components/almanac";
 
 type IncomeSourceFormValues = {
   name: string;
@@ -26,9 +27,10 @@ type IncomeSourceFormValues = {
 type SnackbarKind = "saved" | "saveError" | "archived" | "restored";
 type SnackbarState = { open: boolean; kind: SnackbarKind; sourceId?: number };
 
-// INCOME-01 management screen -- a single-column AccountsPage clone minus
-// currency/balance (UI-SPEC §3). D-05: archive is the ONLY removal path; no
-// delete mutation or delete affordance exists anywhere in this file.
+// INCOME-01 management screen -- the structural twin of Accounts (minus currency/balance):
+// a single-column extended LedgerTable of FIGURE-ABSENT name-only rows (UI-SPEC §7, D-01).
+// D-05: archive is the ONLY removal path; no delete mutation or delete affordance exists
+// anywhere in this file (Pitfall 5 -- the no-delete test must stay green). No count-up.
 export function IncomeSourcesPage() {
   const { t } = useTranslation(["transactions", "accounts", "common"]);
   const { data: sources = [], isLoading, isError } = useIncomeSourcesQuery();
@@ -118,23 +120,20 @@ export function IncomeSourcesPage() {
   const activeSources = sources.filter((s) => !s.is_archived).sort(byName);
   const archivedSources = sources.filter((s) => s.is_archived).sort(byName);
 
-  const renderRow = (source: IncomeSource, archived: boolean) => (
-    <ListItem key={source.id} disablePadding sx={{ mb: 1 }}>
-      <Paper
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          width: "100%",
-          p: 2,
-          opacity: archived ? 0.6 : 1,
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Typography variant="body1">{source.name}</Typography>
-          {archived && <Chip label={t("accounts:archivedChip")} size="small" />}
-        </Box>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+  // Every income source = a FIGURE-ABSENT extended LedgerEntry: a name-only label (no
+  // figure/currency → the primitive renders no money cell, D-01 capability #1), an
+  // `archived` chip meta + per-row opacity dimming for archived rows, and Edit +
+  // Archive|Unarchive (44×44) at the logical end. Archive/unarchive (reversible) is the
+  // ONLY removal path -- no hard delete is introduced (Pitfall 5).
+  const buildRows = (list: IncomeSource[]): LedgerEntry[] =>
+    list.map((source) => ({
+      label: source.name, // figure/currency OMITTED → no money cell
+      meta: source.is_archived ? (
+        <Chip label={t("accounts:archivedChip")} size="small" />
+      ) : undefined,
+      sx: source.is_archived ? { opacity: 0.6 } : undefined,
+      actions: (
+        <>
           <Tooltip title={t("transactions:editTooltip")}>
             <IconButton
               aria-label={t("transactions:editTooltip")}
@@ -144,7 +143,7 @@ export function IncomeSourcesPage() {
               <EditIcon />
             </IconButton>
           </Tooltip>
-          {archived ? (
+          {source.is_archived ? (
             <Tooltip title={t("accounts:unarchiveTooltip")}>
               <IconButton
                 aria-label={t("accounts:unarchiveTooltip")}
@@ -165,10 +164,12 @@ export function IncomeSourcesPage() {
               </IconButton>
             </Tooltip>
           )}
-        </Box>
-      </Paper>
-    </ListItem>
-  );
+        </>
+      ),
+    }));
+
+  // Single-column, figure-absent table (name only) -- no `align: "end"` figure column.
+  const columns = [{ label: t("transactions:incomeSourceColName") }];
 
   const dialog = (
     <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="xs">
@@ -270,16 +271,28 @@ export function IncomeSourcesPage() {
 
   return (
     <Container maxWidth="sm" sx={{ py: 3 }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-        <Typography variant="h4">{t("transactions:incomeSourcesPageHeading")}</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
-          {t("transactions:addIncomeSourceCta")}
-        </Button>
+      <Masthead
+        title={t("transactions:incomeSourcesPageHeading")}
+        action={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
+            {t("transactions:addIncomeSourceCta")}
+          </Button>
+        }
+      />
+
+      <Box sx={{ mt: 3 }}>
+        <LedgerTable
+          columns={columns}
+          rows={buildRows(activeSources)}
+          loading={isLoading}
+          loadingLabel={t("transactions:incomeSourcesLoadingLabel")}
+          emptyHeading={t("transactions:incomeSourcesEmptyHeading")}
+          emptyBody={t("transactions:incomeSourcesEmptyBody")}
+        />
       </Box>
 
-      <List>{activeSources.map((source) => renderRow(source, false))}</List>
-
       <FormControlLabel
+        sx={{ mt: 2 }}
         control={<Switch checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />}
         label={t("transactions:showArchivedToggle")}
       />
@@ -287,7 +300,7 @@ export function IncomeSourcesPage() {
       {showArchived && archivedSources.length > 0 && (
         <>
           <Divider sx={{ my: 2 }} />
-          <List>{archivedSources.map((source) => renderRow(source, true))}</List>
+          <LedgerTable columns={columns} rows={buildRows(archivedSources)} />
         </>
       )}
 

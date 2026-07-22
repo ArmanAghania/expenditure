@@ -126,11 +126,13 @@ describe("IncomeSourcesPage", () => {
       makeSource({ id: 2, name: "Alpha Job" }),
       makeSource({ id: 3, name: "Old Gig", is_archived: true }),
     ]);
-    renderPage();
+    const { container } = renderPage();
 
     await waitFor(() => expect(screen.getByText("Alpha Job")).toBeInTheDocument());
 
-    const rows = screen.getAllByRole("listitem");
+    // The extended LedgerTable renders each source as a figure-absent `.ledger-row`
+    // (name-only); assert order and that archived rows stay hidden by default.
+    const rows = Array.from(container.querySelectorAll<HTMLElement>(".ledger-row"));
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("Alpha Job");
     expect(rows[1]).toHaveTextContent("Zeta Client");
@@ -141,6 +143,57 @@ describe("IncomeSourcesPage", () => {
     expect(screen.getAllByRole("button", { name: /^archive$/i })).toHaveLength(2);
     // D-05: archive is the ONLY removal path -- no delete affordance anywhere.
     expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
+    // Figure-absent rows render no money cell (never formatMoney(""), never an em-dash).
+    expect(container.querySelector(".figure")).toBeNull();
+  });
+
+  it("renders 44×44 Edit + Archive action buttons with NO delete affordance (archive is the only removal path)", async () => {
+    createMockApi([makeSource({ id: 1, name: "Alpha Job" })]);
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("Alpha Job")).toBeInTheDocument());
+
+    const editButton = screen.getByRole("button", { name: /^edit$/i });
+    const archiveButton = screen.getByRole("button", { name: /^archive$/i });
+    expect(editButton).toHaveStyle({ width: "44px", height: "44px" });
+    expect(archiveButton).toHaveStyle({ width: "44px", height: "44px" });
+    // D-05 / Pitfall 5: no hard-delete affordance is ever introduced on this screen.
+    expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
+  });
+
+  it("keeps the figure-absent name rows visible (final state) under reduced motion", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) =>
+      query.includes("reduce")
+        ? ({
+            matches: true,
+            media: query,
+            onchange: null,
+            addListener: () => {},
+            removeListener: () => {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            dispatchEvent: () => false,
+          } as unknown as MediaQueryList)
+        : original.call(window, query)) as typeof window.matchMedia;
+    try {
+      createMockApi([
+        makeSource({ id: 1, name: "Alpha Job" }),
+        makeSource({ id: 2, name: "Zeta Client" }),
+      ]);
+      const { container } = renderPage();
+
+      await waitFor(() => expect(screen.getByText("Alpha Job")).toBeInTheDocument());
+
+      // Reduced motion -> the stagger guard snaps every row to its final visible state;
+      // no row is dropped, and the name-only rows carry no money cell.
+      const rows = Array.from(container.querySelectorAll<HTMLElement>(".ledger-row"));
+      expect(rows).toHaveLength(2);
+      expect(screen.getByText("Zeta Client")).toBeInTheDocument();
+      expect(container.querySelector(".figure")).toBeNull();
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it("reveals archived sources (with an Archived chip, keeping Edit + Unarchive) only after the toggle is switched on", async () => {

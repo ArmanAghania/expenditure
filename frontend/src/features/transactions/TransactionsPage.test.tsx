@@ -324,7 +324,9 @@ describe("TransactionsPage", () => {
   it("composes heading+CTA, FilterBar, SummarySection and the list in order, feeding ONE filters object to all (D-09)", () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { name: /^transactions$/i })).toBeInTheDocument();
+    // The almanac Masthead renders its serif title as a div (component="div"),
+    // so it is queried by text rather than by heading role (SP-1 re-skin).
+    expect(screen.getByText(/^transactions$/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /add transaction/i })).toBeInTheDocument();
     const filterBar = screen.getByTestId("filter-bar");
     const summary = screen.getByTestId("summary-section");

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Alert,
   Box,
@@ -7,12 +7,10 @@ import {
   CircularProgress,
   Container,
   IconButton,
-  List,
-  ListItem,
-  Paper,
   Snackbar,
   Tooltip,
   Typography,
+  useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
@@ -40,6 +38,18 @@ import { FilterBar, filtersEqual } from "./FilterBar";
 import { SummarySection } from "./SummarySection";
 import { AddTransactionDialog } from "./AddTransactionDialog";
 import { AttachmentIndicator } from "../shared/AttachmentIndicator";
+import { Masthead } from "../../components/almanac";
+import { useGSAP, stagger } from "../../motion";
+
+// Dense screen-local ledger table column geometry (D-01) -- the header and
+// every body row spread the SAME width tokens so the columns stay aligned
+// (the PredictedVsActualCard grammar). Amount is the logical-end money cell.
+const DATE_COL = { width: 92, flexShrink: 0 } as const;
+const KIND_COL = { width: 36, flexShrink: 0 } as const;
+const ACCOUNT_COL = { width: 108, flexShrink: 0 } as const;
+const CATEGORY_COL = { flex: 1.4, minWidth: 0 } as const;
+const AMOUNT_COL = { width: 120, flexShrink: 0, textAlign: "end" as const };
+const NOTE_COL = { flex: 1, minWidth: 0 } as const;
 
 // D-09: the phase's single combined daily-use surface -- heading+CTA, filter
 // bar (TXN-06), per-currency reporting summary (TXN-05/INCOME-02), infinite
@@ -69,6 +79,8 @@ function unsignedAmount(amount: string): string {
 export function TransactionsPage() {
   const { t } = useTranslation(["transactions", "common"]);
   const { locale } = useLocale();
+  const theme = useTheme();
+  const scope = useRef<HTMLDivElement>(null);
   const { data: settings } = useUserSettingsQuery();
   // Same source as AddTransactionDialog: the persisted calendar_pref, with a
   // locale-derived guess before the settings query resolves.
@@ -119,6 +131,16 @@ export function TransactionsPage() {
     [...expenseCategories, ...incomeCategories].map((c) => [c.id, c.name]),
   );
   const sourceNameById = new Map(incomeSources.map((s) => [s.id, s.name]));
+
+  // The ONE orchestrated load sequence (SP-2): the Masthead self-sweeps its
+  // gold rule; here the dense ledger rows reveal in order. The stagger helper
+  // self-guards reduced-motion (snaps to the final static state) at call time.
+  useGSAP(
+    () => {
+      stagger(".ledger-row");
+    },
+    { scope, dependencies: [rows.length] },
+  );
 
   const openCreateDialog = () =>
     setDialogState({ open: true, editTarget: null, transferLegs: null });
@@ -239,99 +261,128 @@ export function TransactionsPage() {
     const dateText = apiToDateObject(row.date, calendar, dateLocale).format("YYYY/MM/DD");
     const sourceName =
       isIncome && row.income_source != null ? sourceNameById.get(row.income_source) : undefined;
-    const secondaryParts = [dateText];
-    if (row.note) secondaryParts.push(row.note);
-    if (sourceName) secondaryParts.push(sourceName);
+    const noteParts: string[] = [];
+    if (row.note) noteParts.push(row.note);
+    if (sourceName) noteParts.push(sourceName);
 
     return (
-      <ListItem key={row.id} disablePadding sx={{ mb: 1 }}>
-        <Paper
+      <Box
+        key={row.id}
+        className="ledger-row"
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 2,
+          py: 1,
+          // Surface swap (SP-6): the row sits flat on the panel with a leaf
+          // hairline rule -- no elevated card wrapper.
+          borderBottom: `1px solid ${theme.palette.leaf.main}`,
+        }}
+      >
+        {/* date -- user's calendar via the sanctioned apiDate boundary (Pitfall 6). */}
+        <Typography
+          variant="body2"
+          component="div"
+          sx={{ ...DATE_COL, color: "text.secondary" }}
+          noWrap
+        >
+          {dateText}
+        </Typography>
+        {/* kind = LIGHTER marker (D-02): the transfer glyph only; income and
+            expense carry no marker -- the amount sign is the signal. */}
+        <Box sx={{ ...KIND_COL, display: "flex", justifyContent: "center" }}>
+          {isTransfer && (
+            <Tooltip title={t("transactions:transferBadgeLabel")}>
+              <SwapHorizIcon
+                fontSize="small"
+                sx={{ color: "text.secondary" }}
+                aria-label={t("transactions:transferBadgeLabel")}
+              />
+            </Tooltip>
+          )}
+        </Box>
+        {/* account chip -- shown only while the account filter is unset. */}
+        <Box sx={ACCOUNT_COL}>
+          {filters.account === undefined && account && (
+            <Chip
+              data-testid="account-chip"
+              label={<bdi>{account.name}</bdi>}
+              variant="outlined"
+              size="small"
+            />
+          )}
+        </Box>
+        {/* category name (or the transfer direction line). */}
+        <Typography
+          variant="body1"
+          component="div"
+          sx={{ ...CATEGORY_COL, textAlign: "start" }}
+          noWrap
+        >
+          {primary}
+        </Typography>
+        {/* amount (money, RULE A -- the single sanctioned sign-styling site):
+            income success.main with explicit +; expense text.primary with
+            formatMoney's own −; transfer legs text.secondary. Sign read from the
+            amount string via the guard above, never numeric coercion. Mono <bdi>. */}
+        <Typography
+          className="figure"
+          component="div"
+          variant="body1"
           sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            p: 2,
-            gap: 1,
+            ...AMOUNT_COL,
+            fontVariantNumeric: "tabular-nums",
+            color: isIncome ? "success.main" : isTransfer ? "text.secondary" : "text.primary",
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-            {isTransfer && (
-              <Tooltip title={t("transactions:transferBadgeLabel")}>
-                <SwapHorizIcon
-                  fontSize="small"
-                  sx={{ color: "text.secondary" }}
-                  aria-label={t("transactions:transferBadgeLabel")}
-                />
-              </Tooltip>
-            )}
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body1" noWrap>
-                {primary}
-              </Typography>
-              <Typography variant="body2" sx={{ color: "text.secondary" }} noWrap>
-                {secondaryParts.join(" · ")}
-              </Typography>
-            </Box>
-            {filters.account === undefined && account && (
-              <Chip
-                data-testid="account-chip"
-                label={<bdi>{account.name}</bdi>}
-                variant="outlined"
-                size="small"
-              />
-            )}
-          </Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            {account && (
-              <Typography
-                variant="body1"
-                sx={{
-                  textAlign: "end",
-                  // Signed-amount color rule (Pitfall 5 -- the single
-                  // sanctioned sign-styling location): expense text.primary
-                  // with formatMoney's own −; income success.main with an
-                  // explicit + prefix; transfer legs text.secondary, signed.
-                  color: isIncome ? "success.main" : isTransfer ? "text.secondary" : "text.primary",
-                }}
-              >
-                <bdi>
-                  {isIncome
-                    ? `+${formatMoney(row.amount, account.currency, locale)}`
-                    : formatMoney(row.amount, account.currency, locale)}
-                </bdi>
-              </Typography>
-            )}
-            {/* D-09: the post-hoc attach entry point, derived from the row's
-                embedded attachments summary (07-04) — opens the AttachmentsDialog. */}
-            <AttachmentIndicator
-              target={{ type: "transaction", id: row.id }}
-              summary={row.attachments ?? []}
-              subtitle={primary}
-            />
-            <Tooltip title={t("transactions:editTooltip")}>
-              <IconButton
-                aria-label={t("transactions:editTooltip")}
-                sx={{ width: 44, height: 44 }}
-                onClick={() => handleEdit(row)}
-              >
-                <EditIcon />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={t("transactions:deleteTooltip")}>
-              {/* Neutral trash icon: deletion is reversible via Undo, so the
-                  Destructive color stays reserved (UI-SPEC Color section). */}
-              <IconButton
-                aria-label={t("transactions:deleteTooltip")}
-                sx={{ width: 44, height: 44 }}
-                onClick={() => handleDelete(row)}
-              >
-                <DeleteOutlinedIcon />
-              </IconButton>
-            </Tooltip>
-          </Box>
-        </Paper>
-      </ListItem>
+          {account && (
+            <bdi>
+              {isIncome
+                ? `+${formatMoney(row.amount, account.currency, locale)}`
+                : formatMoney(row.amount, account.currency, locale)}
+            </bdi>
+          )}
+        </Typography>
+        {/* note + income source secondary text. */}
+        <Typography
+          variant="body2"
+          component="div"
+          sx={{ ...NOTE_COL, color: "text.secondary" }}
+          noWrap
+        >
+          {noteParts.join(" · ")}
+        </Typography>
+        {/* row actions at the logical end -- 44×44 targets preserved. */}
+        <Box sx={{ flexShrink: 0, display: "flex", alignItems: "center" }}>
+          {/* D-09: the post-hoc attach entry point, derived from the row's
+              embedded attachments summary (07-04) — opens the AttachmentsDialog. */}
+          <AttachmentIndicator
+            target={{ type: "transaction", id: row.id }}
+            summary={row.attachments ?? []}
+            subtitle={primary}
+          />
+          <Tooltip title={t("transactions:editTooltip")}>
+            <IconButton
+              aria-label={t("transactions:editTooltip")}
+              sx={{ width: 44, height: 44 }}
+              onClick={() => handleEdit(row)}
+            >
+              <EditIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={t("transactions:deleteTooltip")}>
+            {/* Neutral trash icon: deletion is reversible via Undo, so the
+                Destructive color stays reserved (UI-SPEC Color section). */}
+            <IconButton
+              aria-label={t("transactions:deleteTooltip")}
+              sx={{ width: 44, height: 44 }}
+              onClick={() => handleDelete(row)}
+            >
+              <DeleteOutlinedIcon />
+            </IconButton>
+          </Tooltip>
+        </Box>
+      </Box>
     );
   };
 
@@ -380,7 +431,39 @@ export function TransactionsPage() {
   } else {
     listArea = (
       <>
-        <List>{rows.map(renderRow)}</List>
+        <Box sx={{ mt: 1 }}>
+          {/* Header row -- microLabel columns on a leaf hairline (the dense
+              screen-local ledger grammar; PredictedVsActualCard precedent). */}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+              pb: 0.5,
+              borderBottom: `1px solid ${theme.palette.leaf.main}`,
+            }}
+          >
+            <Typography variant="microLabel" component="div" sx={{ ...DATE_COL, color: "text.secondary" }}>
+              {t("transactions:col.date")}
+            </Typography>
+            <Typography variant="microLabel" component="div" sx={{ ...KIND_COL, color: "text.secondary" }}>
+              {t("transactions:col.kind")}
+            </Typography>
+            <Typography variant="microLabel" component="div" sx={{ ...ACCOUNT_COL, color: "text.secondary" }}>
+              {t("transactions:col.account")}
+            </Typography>
+            <Typography variant="microLabel" component="div" sx={{ ...CATEGORY_COL, color: "text.secondary" }}>
+              {t("transactions:col.category")}
+            </Typography>
+            <Typography variant="microLabel" component="div" sx={{ ...AMOUNT_COL, color: "text.secondary" }}>
+              {t("transactions:col.amount")}
+            </Typography>
+            <Typography variant="microLabel" component="div" sx={{ ...NOTE_COL, color: "text.secondary" }}>
+              {t("transactions:col.note")}
+            </Typography>
+          </Box>
+          {rows.map(renderRow)}
+        </Box>
         {listQuery.isFetchingNextPage ? (
           <Box sx={{ display: "flex", justifyContent: "center", my: 2 }}>
             <CircularProgress size={24} />
@@ -398,19 +481,23 @@ export function TransactionsPage() {
   }
 
   return (
-    <Container maxWidth="md" sx={{ py: 3 }}>
-      <Box
-        sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}
-      >
-        <Typography variant="h4">{t("transactions:pageHeading")}</Typography>
-        {/* On the never-used empty state the CENTERED CTA is the sole focal
-            point, so the header CTA yields to it (UI-SPEC §2 focal point). */}
-        {!isNeverUsedEmpty && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
-            {t("transactions:addTransactionCta")}
-          </Button>
-        )}
-      </Box>
+    <Container ref={scope} maxWidth="md" sx={{ py: 3 }}>
+      {/* Compact almanac heading (SP-1): the serif Masthead title + gold sweep,
+          with the primary "Add transaction" in the action slot. On the never-used
+          empty state the CENTERED CTA is the sole focal point, so the header CTA
+          yields to it (UI-SPEC §2 focal point). */}
+      <Masthead
+        title={t("transactions:pageHeading")}
+        action={
+          !isNeverUsedEmpty ? (
+            <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
+              {t("transactions:addTransactionCta")}
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <Box sx={{ mt: 2 }} />
 
       <FilterBar
         filters={filters}

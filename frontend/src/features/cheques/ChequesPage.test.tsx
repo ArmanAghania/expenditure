@@ -136,8 +136,32 @@ function renderPage() {
   );
 }
 
+// setup.ts's shared matchMedia stub ALWAYS returns matches:false, so a reduce=TRUE
+// case needs a per-test override read at the helper's CALL time (LedgerTable idiom).
+function stubReducedMotion(matches: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
+
+// The Stamp's semantic tone is applied as an inline `color` on the Chip root; read it
+// back to prove the status → tone mapping (cashed=paid, bounced/overdue=garnet,
+// pending-future=neutral) without hardcoding theme hex.
+function stampColor(labelMatcher: RegExp): string {
+  const root = screen.getByText(labelMatcher).closest(".MuiChip-root") as HTMLElement;
+  return root.style.color;
+}
+
 describe("ChequesPage", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("en");
     useAuthStore.setState({ accessToken: "fake-token", status: "authenticated" });
     h.issued = [];
     h.received = [];
@@ -150,8 +174,10 @@ describe("ChequesPage", () => {
     h.refetch.mockReset();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    await i18n.changeLanguage("en");
   });
 
   it("renders the Issued and Received tabs", () => {
@@ -254,5 +280,61 @@ describe("ChequesPage", () => {
     expect(screen.getByRole("button", { name: /clear filter/i })).toBeInTheDocument();
     // Distinct from the direction-empty copy.
     expect(screen.queryByText(/no issued cheques yet/i)).not.toBeInTheDocument();
+  });
+
+  it("maps cheque status to the Stamp tone: cashed=paid, bounced/pending-overdue=garnet, pending-future=neutral", () => {
+    // A cashed cheque -> the `paid` tone (grow).
+    h.issued = [makeCheque({ id: 1, status: "cashed" })];
+    const { unmount: u1 } = renderPage();
+    const cashedColor = stampColor(/^cashed$/i);
+    u1();
+
+    // A bounced cheque -> the `bounced` tone (garnet).
+    h.issued = [makeCheque({ id: 2, status: "bounced" })];
+    const { unmount: u2 } = renderPage();
+    const bouncedColor = stampColor(/^bounced$/i);
+    u2();
+
+    // A pending cheque whose due_date is well before tehranToday() -> `overdue` (garnet),
+    // derived CLIENT-SIDE (it is not a server status field).
+    h.issued = [makeCheque({ id: 3, status: "pending", due_date: "2000-01-01" })];
+    const { unmount: u3 } = renderPage();
+    const overdueColor = stampColor(/^pending$/i);
+    u3();
+
+    // A pending cheque due far in the future -> `neutral`, NOT overdue.
+    h.issued = [makeCheque({ id: 4, status: "pending", due_date: "2999-12-31" })];
+    renderPage();
+    const futureColor = stampColor(/^pending$/i);
+
+    // paid differs from garnet; overdue reads garnet exactly like bounced; a future
+    // pending is neutral (neither paid nor garnet).
+    expect(cashedColor).not.toBe(bouncedColor);
+    expect(overdueColor).toBe(bouncedColor);
+    expect(futureColor).not.toBe(bouncedColor);
+    expect(futureColor).not.toBe(cashedColor);
+  });
+
+  it("renders the amount as Persian digits inside a <bdi> under the fa locale", async () => {
+    await i18n.changeLanguage("fa");
+    h.issued = [makeCheque({ status: "pending", amount: "5000.000", currency: "IRR" })];
+    const { container } = renderPage();
+
+    const figure = container.querySelector(".figure");
+    expect(figure).not.toBeNull();
+    // Money rides inside a <bdi> (RTL-safe) and reads in Persian digits.
+    expect(figure!.querySelector("bdi")).not.toBeNull();
+    expect(figure!.textContent ?? "").toMatch(/[۰-۹]/);
+  });
+
+  it("keeps the ledger rows visible (final state) under prefers-reduced-motion", () => {
+    stubReducedMotion(true);
+    h.issued = [makeCheque({ status: "pending" })];
+    renderPage();
+
+    // The stagger helper snaps every row to its final visible state under reduce;
+    // the row content stays in the DOM (same information, statically).
+    expect(screen.getByText(/to acme ltd/i)).toBeInTheDocument();
+    expect(screen.getByText(/^pending$/i)).toBeInTheDocument();
   });
 });

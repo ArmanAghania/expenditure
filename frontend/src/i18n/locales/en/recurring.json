@@ -8,6 +8,7 @@
   "fieldStartDate": "Start date",
   "fieldInstallmentCount": "Number of installments",
   "scheduleMonthly": "Monthly · Next due {{date}}",
+  "cadenceMonthly": "Monthly",
   "installmentProgress": "{{paid}} of {{count}}",
   "completedChip": "Completed",
   "showCompleted": "Show completed",

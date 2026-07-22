@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Accordion,
   AccordionDetails,
@@ -18,6 +18,7 @@ import {
   Switch,
   Tooltip,
   Typography,
+  useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
@@ -39,16 +40,23 @@ import { apiToDateObject } from "../../lib/date/apiDate";
 import { tehranToday } from "../../lib/date/tehranToday";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
+import { Masthead } from "../../components/almanac/Masthead";
+import { useGSAP, stagger } from "../../motion";
 import { AddRecurringDialog } from "./AddRecurringDialog";
 import { OccurrenceList, isOccurrenceOverdue } from "./OccurrenceList";
 
-// Recurring management screen (UI-SPEC §4, RECUR-01/02). ONE unified list of
-// items distinguished by a kind badge (Bill / Installment) -- mirroring the
-// Phase-4 "one list, kind as a badge" pattern rather than tabs. Each item is
-// an Accordion (first repo use, Novel Piece 6) whose details are the per-period
-// occurrence rows. The Mark-paid quick action opens the shared confirm dialog
-// (mounted inside OccurrenceList). Auto-completed installments (is_active=false)
-// sit under a "Show completed" toggle; delete is reversible via Undo.
+// Recurring management screen (UI-SPEC §4, RECUR-01/02), re-skinned into the
+// almanac language (UISC-03, D-01). ONE unified list of items distinguished by a
+// kind badge (Bill / Installment) is re-typeset as a DENSE accordion-in-table:
+// each item is a summary ledger row (item · cadence · next · amount) whose
+// AccordionDetails (the per-period occurrence rows) mount on demand (Q4 -- keep
+// the accordion, restyle only). Status uses LIGHTER markers (kind Chip, completed
+// grow chip, overdue garnet chip) -- lighter markers only, per D-02 (the strong
+// status motif is reserved for the cheque lifecycle, never used here).
+// Installment progress {paid}/{count} is a COUNT (never money). The Mark-paid
+// quick action opens the shared confirm dialog (mounted inside OccurrenceList).
+// Auto-completed installments (is_active=false) sit under a "Show completed"
+// toggle. No count-up on this screen (D-05: Recurring stays a pure table).
 
 type KindFilter = RecurringKind | "all";
 type NotifySeverity = "success" | "error" | "info";
@@ -63,6 +71,15 @@ type SnackbarState = {
   deletedItem?: RecurringItem;
 };
 
+// Dense-table column geometry so the microLabel header, the summary rows, and
+// the actions align on shared logical-end figure cells.
+const CADENCE_COL = { width: 104, flexShrink: 0 } as const;
+const NEXT_COL = { width: 108, flexShrink: 0 } as const;
+const AMOUNT_COL = { width: 132, flexShrink: 0, textAlign: "end" as const } as const;
+// Reserves the row-end space the accordion spends on the actions + expand glyph
+// so the header cells line up over the summary cells.
+const ACTIONS_COL = { width: 148, flexShrink: 0 } as const;
+
 function useCalendarForSettings() {
   const { locale } = useLocale();
   const { data: settings } = useUserSettingsQuery();
@@ -72,9 +89,10 @@ function useCalendarForSettings() {
   return { calendar, dateLocale, locale };
 }
 
-// A single recurring item as an Accordion. Owns its occurrence read (shared
-// with the OccurrenceList in its details via the TanStack cache) so the summary
-// can show installment progress + the "due now" status chip without expanding.
+// A single recurring item as a dense accordion-in-table row. Owns its occurrence
+// read (shared with the OccurrenceList in its details via the TanStack cache) so
+// the summary can show installment progress + the "due now" status chip without
+// expanding.
 function RecurringAccordion({
   item,
   completed,
@@ -89,6 +107,7 @@ function RecurringAccordion({
   onNotify: (message: string, severity?: NotifySeverity) => void;
 }) {
   const { t } = useTranslation(["recurring", "dashboard", "transactions", "common"]);
+  const theme = useTheme();
   const { calendar, dateLocale, locale } = useCalendarForSettings();
   const { data: occurrences = [] } = useOccurrencesQuery(item.id);
 
@@ -108,14 +127,8 @@ function RecurringAccordion({
     .filter((o) => o.status === "unpaid")
     .sort((a, b) => (a.due_date < b.due_date ? -1 : 1))[0];
 
-  const scheduleParts = [t("recurring:scheduleMonthly", { date: nextDueText })];
-  if (isInstallment && item.installment_count != null) {
-    scheduleParts.push(
-      t("recurring:installmentProgress", { paid: paidCount, count: item.installment_count }),
-    );
-    scheduleParts.push(formatMoney(item.amount, item.currency, locale));
-  }
-
+  // LIGHTER marker (D-02, lighter markers only): the current-unpaid occurrence
+  // surfaces a neutral due-now chip, or a garnet (error) chip once it is overdue.
   const dueNowChip = (() => {
     if (!currentUnpaid) return null;
     if (isOccurrenceOverdue(currentUnpaid, today)) {
@@ -133,6 +146,7 @@ function RecurringAccordion({
 
   return (
     <Accordion
+      className="ledger-row"
       // Details mount only when expanded so occurrences load on demand.
       slotProps={{ transition: { unmountOnExit: true } }}
       sx={{ opacity: completed ? 0.6 : 1 }}
@@ -142,27 +156,22 @@ function RecurringAccordion({
           sx={{
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
-            gap: 1,
+            gap: 2,
             width: "100%",
-            flexWrap: "wrap",
+            minWidth: 0,
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+          {/* item cell -- kind badge + name + LIGHTER status chips. */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1, minWidth: 0 }}>
             <Chip
               icon={<EventRepeatIcon />}
               variant="outlined"
               size="small"
               label={isInstallment ? t("dashboard:kindInstallment") : t("dashboard:kindBill")}
             />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="h6" noWrap>
-                {item.name}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" noWrap>
-                {scheduleParts.join(" · ")}
-              </Typography>
-            </Box>
+            <Typography variant="body1" component="h3" noWrap sx={{ minWidth: 0 }}>
+              {item.name}
+            </Typography>
             {completed && (
               <Chip
                 color="success"
@@ -173,6 +182,45 @@ function RecurringAccordion({
             )}
             {dueNowChip}
           </Box>
+
+          {/* cadence cell -- "Monthly"; installments add the {paid}/{count} COUNT
+              (RULE A: a count, NEVER formatMoney). */}
+          <Box sx={{ ...CADENCE_COL, display: { xs: "none", sm: "block" } }}>
+            <Typography variant="body2" color="text.secondary" noWrap>
+              {t("recurring:cadenceMonthly")}
+            </Typography>
+            {isInstallment && item.installment_count != null && (
+              <Typography variant="microLabel" component="div" color="text.secondary" noWrap>
+                {t("recurring:installmentProgress", {
+                  paid: paidCount,
+                  count: item.installment_count,
+                })}
+              </Typography>
+            )}
+          </Box>
+
+          {/* next cell -- next due date in the user's calendar. */}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            noWrap
+            sx={{ ...NEXT_COL, display: { xs: "none", sm: "block" } }}
+          >
+            {nextDueText}
+          </Typography>
+
+          {/* amount cell -- money (RULE A: formatMoney, mono .figure, <bdi>). */}
+          <Typography
+            className="figure"
+            component="div"
+            sx={{
+              ...AMOUNT_COL,
+              fontVariantNumeric: "tabular-nums",
+              color: theme.palette.text.primary,
+            }}
+          >
+            <bdi>{formatMoney(item.amount, item.currency, locale)}</bdi>
+          </Typography>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
             <Tooltip title={t("transactions:editTooltip")}>
@@ -211,6 +259,7 @@ function RecurringAccordion({
 
 export function RecurringPage() {
   const { t } = useTranslation(["recurring", "dashboard", "common"]);
+  const theme = useTheme();
 
   const { data: items = [], isLoading, isError } = useRecurringItemsQuery();
   const createItem = useCreateRecurringItem();
@@ -225,6 +274,17 @@ export function RecurringPage() {
     message: "",
     severity: "success",
   });
+
+  // Reveal the ledger rows in order (short fade+rise); the stagger guard snaps
+  // every row to its final visible state under reduced motion (parity with
+  // LedgerTable). No count-up on this screen (D-05).
+  const scope = useRef<HTMLDivElement>(null);
+  useGSAP(
+    () => {
+      stagger(".ledger-row");
+    },
+    { scope, dependencies: [items, showCompleted, kindFilter] },
+  );
 
   const notify = (message: string, severity: NotifySeverity = "success") =>
     setSnackbar({ open: true, message, severity });
@@ -278,6 +338,52 @@ export function RecurringPage() {
   const activeItems = filtered.filter((i) => i.is_active);
   const completedItems = filtered.filter((i) => !i.is_active);
 
+  // The dense-table microLabel header (item · cadence · next · amount). Rendered
+  // once above the accordion rows; the trailing spacer reserves the row-end
+  // actions/expand space so the header cells sit over the summary cells.
+  const tableHeader = (
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 2,
+        px: 2,
+        pb: 0.5,
+        borderBottom: `1px solid ${theme.palette.leaf.main}`,
+      }}
+    >
+      <Typography
+        variant="microLabel"
+        component="div"
+        sx={{ flex: 1, minWidth: 0, color: theme.palette.text.secondary }}
+      >
+        {t("recurring:col.item")}
+      </Typography>
+      <Typography
+        variant="microLabel"
+        component="div"
+        sx={{ ...CADENCE_COL, display: { xs: "none", sm: "block" }, color: theme.palette.text.secondary }}
+      >
+        {t("recurring:col.cadence")}
+      </Typography>
+      <Typography
+        variant="microLabel"
+        component="div"
+        sx={{ ...NEXT_COL, display: { xs: "none", sm: "block" }, color: theme.palette.text.secondary }}
+      >
+        {t("recurring:col.next")}
+      </Typography>
+      <Typography
+        variant="microLabel"
+        component="div"
+        sx={{ ...AMOUNT_COL, color: theme.palette.text.secondary }}
+      >
+        {t("recurring:col.amount")}
+      </Typography>
+      <Box sx={ACTIONS_COL} />
+    </Box>
+  );
+
   const content = (() => {
     if (isLoading) {
       return (
@@ -315,6 +421,7 @@ export function RecurringPage() {
     }
     return (
       <Box sx={{ mt: 2 }}>
+        {tableHeader}
         {activeItems.map((item) => (
           <RecurringAccordion
             key={item.id}
@@ -361,32 +468,28 @@ export function RecurringPage() {
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          mb: 2,
-        }}
-      >
-        <Typography variant="h4">{t("recurring:pageHeading")}</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
-          {t("recurring:addRecurring")}
-        </Button>
-      </Box>
+      <Masthead
+        title={t("recurring:pageHeading")}
+        action={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
+            {t("recurring:addRecurring")}
+          </Button>
+        }
+      />
 
       <Select
         size="small"
         value={kindFilter}
         onChange={(e) => setKindFilter(e.target.value as KindFilter)}
         aria-label={t("recurring:kindFilterAll")}
+        sx={{ mt: 2 }}
       >
         <MenuItem value="all">{t("recurring:kindFilterAll")}</MenuItem>
         <MenuItem value="bill">{t("recurring:kindToggleBill")}</MenuItem>
         <MenuItem value="installment">{t("recurring:kindToggleInstallment")}</MenuItem>
       </Select>
 
-      {content}
+      <Box ref={scope}>{content}</Box>
 
       <AddRecurringDialog
         open={dialogOpen}

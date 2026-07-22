@@ -6,7 +6,6 @@ import {
   CircularProgress,
   List,
   ListItem,
-  Paper,
   Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -115,7 +114,16 @@ export function OccurrenceList({ item, onNotify }: OccurrenceListProps) {
           const actionable = occ.status !== "paid"; // unpaid or overdue
           return (
             <ListItem key={occ.id} disablePadding sx={{ mb: 1 }}>
-              <Paper variant="outlined" sx={{ width: "100%", p: 1.5 }}>
+              <Box
+                sx={{
+                  width: "100%",
+                  p: 1.5,
+                  bgcolor: "background.paper",
+                  border: "1px solid",
+                  borderColor: "leaf.main",
+                  borderRadius: 1,
+                }}
+              >
                 <Box
                   sx={{
                     display: "flex",
@@ -142,7 +150,7 @@ export function OccurrenceList({ item, onNotify }: OccurrenceListProps) {
                     </Button>
                   )}
                 </Box>
-              </Paper>
+              </Box>
             </ListItem>
           );
         })}

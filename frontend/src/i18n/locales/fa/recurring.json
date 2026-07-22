@@ -8,6 +8,7 @@
   "fieldStartDate": "تاریخ شروع",
   "fieldInstallmentCount": "تعداد اقساط",
   "scheduleMonthly": "ماهانه · سررسید بعدی {{date}}",
+  "cadenceMonthly": "ماهانه",
   "installmentProgress": "{{paid}} از {{count}}",
   "completedChip": "تکمیل‌شده",
   "showCompleted": "نمایش تکمیل‌شده‌ها",

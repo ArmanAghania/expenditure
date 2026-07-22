@@ -419,7 +419,7 @@ export function AssetsPage() {
           borderBottom: `1px solid ${theme.palette.leaf.main}`,
         }}
       >
-        {/* kind -- lighter marker (Chip + glyph), never the Stamp (D-02). */}
+        {/* kind -- lighter marker (Chip + glyph), never a status seal (D-02). */}
         <Box sx={KIND_COL}>
           <Chip
             variant="outlined"

@@ -10,8 +10,9 @@ import { useAuthStore } from "../../auth/authStore";
 import type { Asset } from "../../lib/api/useAssets";
 import { DeleteAssetConfirm } from "./DeleteAssetConfirm";
 
-// A NEUTRAL confirm gate (no reversal, no Destructive-red). The delete hook is
-// mocked so the confirm/dismiss branches run without a network call.
+// A GARNET destructive confirm gate (no reversal), migrated onto the shared
+// DestructiveConfirmDialog (D-03). The delete hook is mocked so the confirm/dismiss
+// branches run without a network call.
 const h = vi.hoisted(() => ({
   deleteAsset: vi.fn(),
 }));
@@ -88,10 +89,10 @@ describe("DeleteAssetConfirm", () => {
     expect(onDeleted).toHaveBeenCalled();
   });
 
-  it("uses a NEUTRAL confirm button (never Destructive-red / error color)", () => {
+  it("uses the GARNET Destructive (error) confirm button (D-03 migration)", () => {
     renderConfirm();
     const confirm = screen.getByRole("button", { name: /^delete$/i });
-    expect(confirm.className).not.toMatch(/error/i);
+    expect(confirm.className).toMatch(/error/i);
   });
 
   it("dismisses via Keep WITHOUT deleting", async () => {

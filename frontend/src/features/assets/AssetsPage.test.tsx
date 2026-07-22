@@ -422,6 +422,35 @@ describe("AssetsPage", () => {
     expect(currencyValue.style.color).not.toBe(goldValue.style.color);
   });
 
+  // --- D-03 manual hard-delete -> garnet DestructiveConfirmDialog ---------
+
+  it("routes a manual hard-delete through the garnet confirm dialog (no Undo)", async () => {
+    const user = userEvent.setup();
+    h.assets = [
+      makeAsset({
+        id: 12,
+        kind: "manual",
+        subtype: "real_estate",
+        name: "Apartment — Tehran",
+        symbol: "",
+        value: "1000000000",
+        value_irr: "1000000000",
+      }),
+    ];
+    renderPage();
+
+    // The manual accordion's neutral trash opens the shared confirm dialog.
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/delete this asset\?/i)).toBeInTheDocument();
+
+    // The garnet confirm deletes; the manual delete offers NO reversible Undo.
+    await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
+    await waitFor(() => expect(h.deleteAsset).toHaveBeenCalledWith(12));
+    expect(await screen.findByText(/asset deleted/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /undo/i })).not.toBeInTheDocument();
+  });
+
   it("opens the Add-asset dialog from the CTA", async () => {
     const user = userEvent.setup();
     renderPage();

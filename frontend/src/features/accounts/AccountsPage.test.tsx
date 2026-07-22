@@ -155,19 +155,21 @@ describe("AccountsPage", () => {
         is_archived: true,
       }),
     ]);
-    renderPage();
+    const { container } = renderPage();
 
     await waitFor(() => expect(screen.getByText("Alpha Bank")).toBeInTheDocument());
 
-    const rows = screen.getAllByRole("listitem");
+    // The extended LedgerTable renders each account as a `.ledger-row`; assert order
+    // and each row's own per-currency balance (figures are scoped to the row so the
+    // per-currency hero subtotals do not collide with these assertions).
+    const rows = Array.from(container.querySelectorAll<HTMLElement>(".ledger-row"));
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("Alpha Bank");
+    expect(rows[0]).toHaveTextContent("IRR 1,250,000");
     expect(rows[1]).toHaveTextContent("Zeta Cash");
-
-    expect(screen.getByText("IRR 1,250,000")).toBeInTheDocument();
     // The rendered figure is current_balance ($1,250.00) -- the opening
     // balance ($1,000.00) must NOT appear anywhere in the row.
-    expect(screen.getByText("$1,250.00")).toBeInTheDocument();
+    expect(rows[1]).toHaveTextContent("$1,250.00");
     expect(screen.queryByText("$1,000.00")).not.toBeInTheDocument();
     expect(screen.queryByText("Old Wallet")).not.toBeInTheDocument();
   });

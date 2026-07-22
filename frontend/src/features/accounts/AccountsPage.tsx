@@ -1,8 +1,8 @@
 import { useState } from "react";
 import {
-  Container, Paper, Typography, Box, Select, MenuItem, Button, Snackbar, Alert,
+  Container, Typography, Box, Select, MenuItem, Button, Snackbar, Alert,
   Dialog, DialogTitle, DialogContent, DialogActions, Chip, IconButton, Switch,
-  Tooltip, Divider, TextField, FormControlLabel, List, ListItem, CircularProgress,
+  Tooltip, Divider, TextField, FormControlLabel, CircularProgress,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import ArchiveIcon from "@mui/icons-material/Archive";
@@ -19,9 +19,9 @@ import {
   type Account,
 } from "../../lib/api/useAccounts";
 import { CURRENCY_OPTIONS } from "../../lib/currency/currencyOptions";
-import { formatMoney, amountPatternFor } from "../../lib/money/formatMoney";
+import { amountPatternFor } from "../../lib/money/formatMoney";
 import { toEnglishDigits } from "../../lib/date/persianDigits";
-import { useLocale } from "../locale/LocaleProvider";
+import { Masthead, LedgerTable, type LedgerEntry } from "../../components/almanac";
 
 type AccountFormValues = {
   name: string;
@@ -34,7 +34,6 @@ type SnackbarState = { open: boolean; kind: SnackbarKind; accountId?: number };
 
 export function AccountsPage() {
   const { t } = useTranslation(["accounts", "common"]);
-  const { locale } = useLocale();
   const { data: accounts = [], isLoading, isError } = useAccountsQuery();
   const createAccount = useCreateAccount();
   const updateAccount = useUpdateAccount();
@@ -132,30 +131,27 @@ export function AccountsPage() {
   const activeAccounts = accounts.filter((a) => !a.is_archived).sort(byName);
   const archivedAccounts = accounts.filter((a) => a.is_archived).sort(byName);
 
-  const renderRow = (account: Account, archived: boolean) => (
-    <ListItem key={account.id} disablePadding sx={{ mb: 1 }}>
-      <Paper
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          width: "100%",
-          p: 2,
-          opacity: archived ? 0.6 : 1,
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Typography variant="body1">{account.name}</Typography>
+  // Every account row = an extended LedgerEntry: name label + currency-chip (+ archived
+  // chip) meta at the logical start, the LIVE balance figure (formatted per-account
+  // currency by the primitive), Edit + Archive|Unarchive at the logical end, and per-row
+  // opacity dimming for archived rows. Archive/unarchive (reversible) is the ONLY removal
+  // path -- no hard delete is introduced.
+  const buildRows = (list: Account[]): LedgerEntry[] =>
+    list.map((account) => ({
+      label: account.name,
+      figure: account.current_balance, // money, per-account currency (RULE A)
+      currency: account.currency, // per-row currency drives formatMoney precision
+      meta: (
+        <>
           <Chip label={<bdi>{account.currency}</bdi>} variant="outlined" size="small" />
-          {archived && <Chip label={t("accounts:archivedChip")} size="small" />}
-        </Box>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Typography variant="body1" aria-label={t("accounts:balanceLabel")}>
-            {/* D-02: the Accounts screen shows the LIVE ledger balance
-                (opening_balance + signed transaction sum), not the opening
-                balance -- the backend annotates current_balance on every path. */}
-            {formatMoney(account.current_balance, account.currency, locale)}
-          </Typography>
+          {account.is_archived && (
+            <Chip label={t("accounts:archivedChip")} size="small" sx={{ ms: 1 }} />
+          )}
+        </>
+      ),
+      sx: account.is_archived ? { opacity: 0.6 } : undefined,
+      actions: (
+        <>
           <Tooltip title={t("accounts:editTooltip")}>
             <IconButton
               aria-label={t("accounts:editTooltip")}
@@ -165,7 +161,7 @@ export function AccountsPage() {
               <EditIcon />
             </IconButton>
           </Tooltip>
-          {archived ? (
+          {account.is_archived ? (
             <Tooltip title={t("accounts:unarchiveTooltip")}>
               <IconButton
                 aria-label={t("accounts:unarchiveTooltip")}
@@ -186,10 +182,14 @@ export function AccountsPage() {
               </IconButton>
             </Tooltip>
           )}
-        </Box>
-      </Paper>
-    </ListItem>
-  );
+        </>
+      ),
+    }));
+
+  const columns = [
+    { label: t("accounts:col.name") },
+    { label: t("accounts:col.balance"), align: "end" as const },
+  ];
 
   const dialog = (
     <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="xs">
@@ -336,16 +336,27 @@ export function AccountsPage() {
 
   return (
     <Container maxWidth="sm" sx={{ py: 3 }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-        <Typography variant="h4">{t("accounts:pageHeading")}</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
-          {t("accounts:addAccountCta")}
-        </Button>
+      <Masthead
+        title={t("accounts:pageHeading")}
+        action={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
+            {t("accounts:addAccountCta")}
+          </Button>
+        }
+      />
+
+      <Box sx={{ mt: 3 }}>
+        <LedgerTable
+          columns={columns}
+          rows={buildRows(activeAccounts)}
+          loadingLabel={t("accounts:loadingLabel")}
+          emptyHeading={t("accounts:emptyStateHeading")}
+          emptyBody={t("accounts:emptyStateBody")}
+        />
       </Box>
 
-      <List>{activeAccounts.map((account) => renderRow(account, false))}</List>
-
       <FormControlLabel
+        sx={{ mt: 2 }}
         control={<Switch checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />}
         label={t("accounts:showArchivedToggle")}
       />
@@ -353,7 +364,7 @@ export function AccountsPage() {
       {showArchived && archivedAccounts.length > 0 && (
         <>
           <Divider sx={{ my: 2 }} />
-          <List>{archivedAccounts.map((account) => renderRow(account, true))}</List>
+          <LedgerTable columns={columns} rows={buildRows(archivedAccounts)} />
         </>
       )}
 

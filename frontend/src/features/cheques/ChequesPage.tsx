@@ -1,22 +1,19 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Alert,
   Box,
   Button,
-  Chip,
   CircularProgress,
   Container,
   IconButton,
-  List,
-  ListItem,
   MenuItem,
-  Paper,
   Select,
   Snackbar,
   Tab,
   Tabs,
   Tooltip,
   Typography,
+  useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
@@ -34,19 +31,33 @@ import { useUserSettingsQuery } from "../../lib/api/useUserSettings";
 import { formatMoney } from "../../lib/money/formatMoney";
 import { apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
+import { tehranToday } from "../../lib/date/tehranToday";
+import { Masthead, Stamp, type StampTone } from "../../components/almanac";
+import { useGSAP, stagger } from "../../motion";
 import { useLocale } from "../locale/LocaleProvider";
 import { AddChequeDialog } from "./AddChequeDialog";
 import { ChequeTransitionDialog, type ChequeTransitionKind } from "./ChequeTransitionDialogs";
 import { MarkCashedPaidDialog } from "../shared/MarkCashedPaidDialog";
 import { AttachmentIndicator } from "../shared/AttachmentIndicator";
 
-// Cheques management screen (UI-SPEC §3). A Tabs split of Issued/Received --
-// content-heavy rows (counterparty + amount + due date + status chip + up to
-// three transition buttons) preclude twin columns -- with an in-tab status
-// filter, color-coded 4-state chips, the add/edit dialog, the neutral-button
-// bounce/cancel confirms, delete-with-Undo, and the "Cash" quick action that
-// opens the shared MarkCashedPaidDialog (source={type:"cheque"}). Transitions
-// are pending-only (the FSM is terminal); a 409 shows the refetch copy.
+// Cheques management screen (UISC-03, D-01/D-02) -- re-skinned into the almanac
+// language: a compact Masthead + a screen-local DENSE ledger table
+// (direction · counterparty · amount · due · status) reusing PredictedVsActualCard's
+// grammar (microLabel column heads, `.figure` mono cells, `leaf` hairline rules).
+//
+// Status is the `Stamp` primitive (D-02's RESERVED home -- Cheques is the ONLY
+// screen that uses it): cashed→paid (grow), bounced→bounced (garnet),
+// pending-past-due→overdue (garnet), pending→neutral, cancelled→neutral. Overdue is
+// DERIVED CLIENT-SIDE against the Asia/Tehran day boundary (Pitfall 8) -- it is not a
+// server status field; a pending cheque whose `due_date` has passed reads as overdue.
+//
+// The v1.0 behavior is preserved verbatim: the Tabs split of Issued/Received, the
+// in-tab status filter, the three pending-only transition buttons (Cash opens the
+// shared MarkCashedPaidDialog, Bounce/Cancel the neutral confirms), the garnet
+// `bouncedFollowUp` line, the pending-only reversible delete + Undo (WR-04 -- a neutral
+// trash + Snackbar, never a hard garnet confirm), the 409-refetch path, and the two
+// distinct empty states.
+// No count-up (Cheques is a pure table, D-05).
 
 type StatusFilter = ChequeStatus | "all";
 
@@ -62,9 +73,34 @@ type SnackbarState = {
 
 const STATUS_FILTERS: StatusFilter[] = ["all", "pending", "cashed", "bounced", "cancelled"];
 
+// Figure-column geometry so the microLabel header and the body cells align
+// (logical-end amount; fixed direction/due/status columns; counterparty flexes).
+const DIR_COL = { width: 96, flexShrink: 0 } as const;
+const AMOUNT_COL = { width: 136, flexShrink: 0, textAlign: "end" as const };
+const DUE_COL = { width: 112, flexShrink: 0 } as const;
+const STATUS_COL = { width: 120, flexShrink: 0 } as const;
+
+// Cheque status -> Stamp tone (D-02). Overdue is DERIVED client-side, mirroring the
+// backend's Asia/Tehran day boundary (Pitfall 8) -- a pending cheque whose due_date
+// has passed reads as overdue; it is never trusted from the wire.
+function stampTone(cheque: Cheque): StampTone {
+  switch (cheque.status) {
+    case "cashed":
+      return "paid";
+    case "bounced":
+      return "bounced";
+    case "cancelled":
+      return "neutral";
+    default:
+      // pending: garnet overdue once the Tehran-day due date has passed, else neutral.
+      return cheque.due_date < tehranToday() ? "overdue" : "neutral";
+  }
+}
+
 export function ChequesPage() {
   const { t } = useTranslation(["cheques", "dashboard", "transactions", "accounts", "common"]);
   const { locale } = useLocale();
+  const theme = useTheme();
   const { data: settings } = useUserSettingsQuery();
   const calendarPref: CalendarPref =
     settings?.calendar_pref ?? (locale === "fa" ? "jalali" : "gregorian");
@@ -100,6 +136,17 @@ export function ChequesPage() {
   // from "filtered everything out" -- two DISTINCT empty states (UI-SPEC §3d).
   const filtered =
     statusFilter === "all" ? cheques : cheques.filter((c) => c.status === statusFilter);
+
+  // One orchestrated load sequence: the Masthead self-sweeps its gold rule; the ledger
+  // rows stagger in. The stagger helper self-guards reduced-motion (snaps every row to
+  // its final visible state), so the same rows show statically under reduce.
+  const scope = useRef<HTMLDivElement>(null);
+  useGSAP(
+    () => {
+      stagger(".ledger-row");
+    },
+    { scope, dependencies: [filtered] },
+  );
 
   const notify = (message: string, severity: SnackbarState["severity"] = "success") =>
     setSnackbar({ open: true, message, severity });
@@ -159,135 +206,163 @@ export function ChequesPage() {
   const dueDateText = (cheque: Cheque): string =>
     apiToDateObject(cheque.due_date, calendar, dateLocale).format("YYYY/MM/DD");
 
-  const secondaryBits = (cheque: Cheque): string => {
-    const bits = [
-      dueDateText(cheque),
-      formatMoney(cheque.amount, cheque.currency, locale),
-    ];
-    if (cheque.cheque_number) bits.push(cheque.cheque_number);
-    if (cheque.bank_name) bits.push(cheque.bank_name);
-    return bits.join(" · ");
-  };
+  // cheque_number / bank_name are neither their own column nor money -- they ride a
+  // small muted meta line under the counterparty so no v1.0 detail is dropped.
+  const metaLine = (cheque: Cheque): string =>
+    [cheque.cheque_number, cheque.bank_name].filter(Boolean).join(" · ");
 
-  const statusChip = (cheque: Cheque) => {
-    switch (cheque.status) {
-      case "cashed":
-        return (
-          <Chip color="success" variant="outlined" size="small" label={t("cheques:statusCashed")} />
-        );
-      case "bounced":
-        return (
-          <Chip color="error" variant="outlined" size="small" label={t("cheques:statusBounced")} />
-        );
-      case "cancelled":
-        return (
-          <Chip
-            variant="outlined"
-            size="small"
-            label={t("cheques:statusCancelled")}
-            sx={{ opacity: 0.6 }}
-          />
-        );
-      default:
-        return <Chip variant="outlined" size="small" label={t("cheques:statusPending")} />;
-    }
-  };
+  const statusLabel = (cheque: Cheque): string =>
+    t(
+      `cheques:status${cheque.status.charAt(0).toUpperCase()}${cheque.status.slice(1)}` as
+        | "cheques:statusPending"
+        | "cheques:statusCashed"
+        | "cheques:statusBounced"
+        | "cheques:statusCancelled",
+    );
 
   const renderRow = (cheque: Cheque) => {
     const isPending = cheque.status === "pending";
     const isBounced = cheque.status === "bounced";
+    const meta = metaLine(cheque);
     return (
-      <ListItem key={cheque.id} disablePadding sx={{ mb: 1 }}>
-        <Paper sx={{ width: "100%", p: 2, bgcolor: "grey.100" }}>
+      <Box
+        key={cheque.id}
+        className="ledger-row"
+        sx={{
+          py: 1,
+          borderBottom: `1px solid ${theme.palette.leaf.main}`,
+        }}
+      >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+          <Typography
+            variant="body2"
+            component="div"
+            sx={{ ...DIR_COL, color: theme.palette.text.secondary }}
+          >
+            {t(
+              cheque.direction === "issued"
+                ? "cheques:directionIssued"
+                : "cheques:directionReceived",
+            )}
+          </Typography>
+
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography
+              variant="body1"
+              component="div"
+              noWrap
+              sx={{ textAlign: "start", color: theme.palette.text.primary }}
+            >
+              {counterpartyText(cheque)}
+            </Typography>
+            {meta && (
+              <Typography
+                variant="body2"
+                component="div"
+                noWrap
+                sx={{ color: theme.palette.text.secondary }}
+              >
+                {meta}
+              </Typography>
+            )}
+          </Box>
+
+          <Typography
+            className="figure"
+            component="div"
+            sx={{
+              ...AMOUNT_COL,
+              fontVariantNumeric: "tabular-nums",
+              color: theme.palette.text.primary,
+            }}
+          >
+            <bdi>{formatMoney(cheque.amount, cheque.currency, locale)}</bdi>
+          </Typography>
+
+          <Typography
+            variant="body2"
+            component="div"
+            sx={{ ...DUE_COL, color: theme.palette.text.secondary }}
+          >
+            <bdi>{dueDateText(cheque)}</bdi>
+          </Typography>
+
+          <Box sx={STATUS_COL}>
+            <Stamp label={statusLabel(cheque)} tone={stampTone(cheque)} />
+          </Box>
+
           <Box
             sx={{
               display: "flex",
-              alignItems: "flex-start",
-              justifyContent: "space-between",
-              gap: 1,
+              alignItems: "center",
+              gap: 0.5,
+              flexShrink: 0,
               flexWrap: "wrap",
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
-              {statusChip(cheque)}
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="body1" noWrap>
-                  {counterpartyText(cheque)}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" noWrap>
-                  {secondaryBits(cheque)}
-                </Typography>
-              </Box>
-            </Box>
-
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
-              {isPending && (
-                <>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    onClick={() => setCashTarget(cheque)}
-                  >
-                    {t("cheques:transitionCash")}
-                  </Button>
-                  <Button
-                    color="inherit"
-                    size="small"
-                    onClick={() => setTransition({ kind: "bounce", cheque })}
-                  >
-                    {t("cheques:transitionBounce")}
-                  </Button>
-                  <Button
-                    color="inherit"
-                    size="small"
-                    onClick={() => setTransition({ kind: "cancel", cheque })}
-                  >
-                    {t("cheques:transitionCancel")}
-                  </Button>
-                </>
-              )}
-              {/* D-09: post-hoc attach entry point from the row's embedded
-                  attachments summary (07-04) — opens the AttachmentsDialog. */}
-              <AttachmentIndicator
-                target={{ type: "cheque", id: cheque.id }}
-                summary={cheque.attachments ?? []}
-                subtitle={counterpartyText(cheque)}
-              />
-              <Tooltip title={t("transactions:editTooltip")}>
-                <IconButton
-                  aria-label={t("transactions:editTooltip")}
-                  sx={{ width: 44, height: 44 }}
-                  onClick={() => openEditDialog(cheque)}
+            {isPending && (
+              <>
+                <Button variant="outlined" size="small" onClick={() => setCashTarget(cheque)}>
+                  {t("cheques:transitionCash")}
+                </Button>
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => setTransition({ kind: "bounce", cheque })}
                 >
-                  <EditIcon />
+                  {t("cheques:transitionBounce")}
+                </Button>
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => setTransition({ kind: "cancel", cheque })}
+                >
+                  {t("cheques:transitionCancel")}
+                </Button>
+              </>
+            )}
+            {/* D-09: post-hoc attach entry point from the row's embedded
+                attachments summary (07-04) -- opens the AttachmentsDialog. */}
+            <AttachmentIndicator
+              target={{ type: "cheque", id: cheque.id }}
+              summary={cheque.attachments ?? []}
+              subtitle={counterpartyText(cheque)}
+            />
+            <Tooltip title={t("transactions:editTooltip")}>
+              <IconButton
+                aria-label={t("transactions:editTooltip")}
+                sx={{ width: 44, height: 44 }}
+                onClick={() => openEditDialog(cheque)}
+              >
+                <EditIcon />
+              </IconButton>
+            </Tooltip>
+            {/* WR-04: delete ONLY pending cheques. A cashed/bounced/cancelled
+                cheque has (or had) a real ledger Transaction; deleting it and
+                re-creating via Undo would spawn a fresh pending cheque the user
+                could cash again, double-booking the entry. The server also
+                rejects a non-pending delete with 409. Reversible + Undo -- a
+                neutral trash + Snackbar, never a hard garnet confirm. */}
+            {isPending && (
+              <Tooltip title={t("transactions:deleteTooltip")}>
+                <IconButton
+                  aria-label={t("transactions:deleteTooltip")}
+                  sx={{ width: 44, height: 44 }}
+                  onClick={() => handleDelete(cheque)}
+                >
+                  <DeleteOutlinedIcon />
                 </IconButton>
               </Tooltip>
-              {/* WR-04: delete ONLY pending cheques. A cashed/bounced/cancelled
-                  cheque has (or had) a real ledger Transaction; deleting it and
-                  re-creating via Undo would spawn a fresh pending cheque the user
-                  could cash again, double-booking the entry. The server also
-                  rejects a non-pending delete with 409. */}
-              {isPending && (
-                <Tooltip title={t("transactions:deleteTooltip")}>
-                  <IconButton
-                    aria-label={t("transactions:deleteTooltip")}
-                    sx={{ width: 44, height: 44 }}
-                    onClick={() => handleDelete(cheque)}
-                  >
-                    <DeleteOutlinedIcon />
-                  </IconButton>
-                </Tooltip>
-              )}
-            </Box>
+            )}
           </Box>
+        </Box>
 
-          {isBounced && (
-            <Typography variant="body2" color="error.main" sx={{ mt: 1 }}>
-              {t("cheques:bouncedFollowUp")}
-            </Typography>
-          )}
-        </Paper>
-      </ListItem>
+        {isBounced && (
+          <Typography variant="body2" color="error.main" sx={{ mt: 1 }}>
+            {t("cheques:bouncedFollowUp")}
+          </Typography>
+        )}
+      </Box>
     );
   };
 
@@ -329,29 +404,75 @@ export function ChequesPage() {
         </Box>
       );
     }
-    return <List sx={{ mt: 2 }}>{filtered.map(renderRow)}</List>;
+    return (
+      <Box ref={scope} sx={{ mt: 2 }}>
+        {/* microLabel header row -- figure column (amount) stays logical-end aligned. */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 2,
+            pb: 0.5,
+            borderBottom: `1px solid ${theme.palette.leaf.main}`,
+          }}
+        >
+          <Typography
+            variant="microLabel"
+            component="div"
+            sx={{ ...DIR_COL, color: theme.palette.text.secondary }}
+          >
+            {t("cheques:col.direction")}
+          </Typography>
+          <Typography
+            variant="microLabel"
+            component="div"
+            sx={{ flex: 1, minWidth: 0, color: theme.palette.text.secondary }}
+          >
+            {t("cheques:col.counterparty")}
+          </Typography>
+          <Typography
+            variant="microLabel"
+            component="div"
+            sx={{ ...AMOUNT_COL, color: theme.palette.text.secondary }}
+          >
+            {t("cheques:col.amount")}
+          </Typography>
+          <Typography
+            variant="microLabel"
+            component="div"
+            sx={{ ...DUE_COL, color: theme.palette.text.secondary }}
+          >
+            {t("cheques:col.due")}
+          </Typography>
+          <Typography
+            variant="microLabel"
+            component="div"
+            sx={{ ...STATUS_COL, color: theme.palette.text.secondary }}
+          >
+            {t("cheques:col.status")}
+          </Typography>
+        </Box>
+
+        {filtered.map(renderRow)}
+      </Box>
+    );
   })();
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          mb: 2,
-        }}
-      >
-        <Typography variant="h4">{t("cheques:pageHeading")}</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
-          {t("cheques:addCheque")}
-        </Button>
-      </Box>
+      <Masthead
+        title={t("cheques:pageHeading")}
+        action={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
+            {t("cheques:addCheque")}
+          </Button>
+        }
+      />
 
       <Tabs
         value={tab}
         onChange={(_, next: ChequeDirection) => setTab(next)}
-        sx={{ borderBottom: 1, borderColor: "divider" }}
+        sx={{ mt: 2, borderBottom: 1, borderColor: "divider" }}
       >
         <Tab value="issued" label={t("cheques:tabIssued")} />
         <Tab value="received" label={t("cheques:tabReceived")} />

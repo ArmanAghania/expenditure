@@ -57,7 +57,7 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
   - [x] 16-04-PLAN.md — Achievements figures: StreakHero raw-settle count-up (plain int, NOT StatFigure — D-03) + PointsTally/Widget surfaces + AchievementsPage Masthead + 5-state/opt-out preserved [Wave 1]
   - [x] 16-05-PLAN.md — Achievements gold-seal (D-04): bespoke earned gold ring+glyph on BadgeCard (no fill, no Stamp) + neutral locked + BadgeGallery stagger [Wave 1]
 - [ ] Phase 17: Ledger screens — Transactions, Cheques, Recurring, Accounts, Assets, Categories, Income sources (UISC-03) — **8 plans, 2 waves** · FRONTEND-ONLY re-skin (zero new dep, no data-layer/endpoint change)
-  - [ ] 17-01-PLAN.md — shared foundation: backward-compatible LedgerTable/LedgerRow extension (figure-optional + actions slot + meta cell; LedgerBand + 9 tests stay green) + all new i18n (col.* headers, 3 hero.* eyebrows, recurring:delete.*) en/fa [Wave 1]
+  - [x] 17-01-PLAN.md — shared foundation: backward-compatible LedgerTable/LedgerRow extension (figure-optional + actions slot + meta cell; LedgerBand + 9 tests stay green) + all new i18n (col.* headers, 3 hero.* eyebrows, recurring:delete.*) en/fa [Wave 1]
   - [ ] 17-02-PLAN.md — Transactions (dense screen-local table + FilterBar/SummarySection re-skin + month-spend hero, single-currency-guarded; reversible delete preserved) [Wave 2]
   - [ ] 17-03-PLAN.md — Cheques (dense table + Stamp status D-02 + client-derived overdue; FSM/transitions/reversible-delete preserved) [Wave 2]
   - [ ] 17-04-PLAN.md — Recurring (dense accordion-in-table + lighter markers; delete → DestructiveConfirmDialog, Undo removed — the one D-03 behavior change) [Wave 2]

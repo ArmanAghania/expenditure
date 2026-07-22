@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   Alert,
   Box,
@@ -7,14 +7,12 @@ import {
   CircularProgress,
   Container,
   IconButton,
-  List,
-  ListItem,
-  Paper,
   Snackbar,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
   Typography,
+  useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
@@ -50,6 +48,8 @@ import { AddAssetDialog } from "./AddAssetDialog";
 import { ManualAssetAccordion } from "./ManualAssetAccordion";
 import { UpdateValuationDialog } from "./UpdateValuationDialog";
 import { DeleteAssetConfirm } from "./DeleteAssetConfirm";
+import { Masthead } from "../../components/almanac";
+import { useGSAP, stagger } from "../../motion";
 import {
   absDecimal,
   divideDecimals,
@@ -58,18 +58,25 @@ import {
   subtractDecimals,
 } from "../../lib/money/decimalMath";
 
-// AssetsPage (UI-SPEC §2) -- ONE unified, kind-badged list (never tabs), an
-// optional All/Currency/Manual filter, and four visually-distinct states. Built
-// generic so Phase 9's gold/crypto/TSE kinds append to the filter with no
-// re-layout: `renderRow` branches on kind + badge, not a per-kind layout. This
-// plan (08-06) delivers the currency-holding surface fully; the manual-asset
-// accordion + valuation history + Update-valuation land in 08-07, which mounts
-// them into this same page (manual rows render minimally here for now).
+// AssetsPage (UISC-03, 17-UI-SPEC §Screen 5) -- the almanac re-skin of the assets
+// ledger: a screen-local DENSE table (kind · name · symbol · quantity · value,
+// reusing LedgerBand/PredictedVsActualCard grammar -- microLabel headers, `.figure`
+// mono cells on `leaf` hairlines) with three load-bearing forks:
+//   * gold-assay (D-04): emphasis="gold" on the VALUE figure ONLY when
+//     asset.kind === "gold"; currency/crypto/tse/manual rows stay neutral ivory
+//     (the exact LedgerBand r.key === "gold" pattern, LedgerRow tint).
+//   * a blend-safe total-value count-up hero (D-05): asset.value is already in
+//     default_currency, so the addDecimals sum needs no per-currency guard; a single
+//     null contribution degrades to the em-dash (never a false 0).
+//   * the manual hard-delete migrated onto the garnet DestructiveConfirmDialog (D-03);
+//     the currency-holding delete stays reversible + Undo.
 //
-// Money discipline (T-08-precision / D-13): every figure renders via formatMoney
-// on the API's decimal STRINGS; the per-unit rate + gain percentage the API does
-// not serve are derived with BigInt string math (decimalMath) -- never a float coercion.
-// The value figure is ALWAYS neutral; only the gain/loss delta carries color.
+// Money discipline (RULE A / CLAUDE.md): every value/gain/total figure renders via
+// formatMoney on decimal STRINGS; derived rate/percent use BigInt string math
+// (decimalMath), never a float coercion. Asset QUANTITY is NOT money -- it renders via
+// plainDecimal + a unit token (crypto 8dp must not truncate), never formatMoney. The
+// value figure is always neutral except the gold-assay tint; only the gain/loss delta
+// carries color. StalePriceBadge is reused verbatim -- a stale value is shown, never blanked.
 
 type KindFilter = "all" | AssetKind;
 
@@ -81,6 +88,12 @@ const KIND_FILTERS: KindFilter[] = [
   "tse",
   "manual",
 ];
+
+// Figure-column geometry so header, body, and total cells align (logical-end value).
+const KIND_COL = { width: 128, flexShrink: 0 } as const;
+const SYMBOL_COL = { width: 88, flexShrink: 0 } as const;
+const VALUE_COL = { width: 168, flexShrink: 0 } as const;
+const ACTIONS_COL = { width: 96, flexShrink: 0 } as const;
 
 // gold/crypto rows localize their primary label CLIENT-SIDE via the 09-02
 // instrument.*/coin.* i18n keys (so «طلای ۱۸ عیار»/«بیت‌کوین» render in the active
@@ -112,6 +125,8 @@ type SnackbarState = {
 export function AssetsPage() {
   const { t } = useTranslation(["assets", "transactions", "cheques", "common"]);
   const { locale } = useLocale();
+  const theme = useTheme();
+  const scope = useRef<HTMLDivElement>(null);
   const { data: settings } = useUserSettingsQuery();
   const defaultCurrency = (settings?.default_currency ?? "IRR") as CurrencyCode;
 
@@ -127,9 +142,9 @@ export function AssetsPage() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Asset | null>(null);
-  // Manual-asset dialogs (08-07): Update-valuation APPENDS a dated snapshot;
-  // Delete is a NEUTRAL confirm gate (no Undo -- the append-only history can't be
-  // faithfully re-created, §5 / Notes #4), unlike the reversible currency delete.
+  // Manual-asset dialogs: Update-valuation APPENDS a dated snapshot; Delete is a
+  // GARNET DestructiveConfirmDialog gate (no Undo -- the append-only history can't be
+  // faithfully re-created, §5 / D-03), unlike the reversible currency delete.
   const [valuationTarget, setValuationTarget] = useState<Asset | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Asset | null>(null);
   const [snackbar, setSnackbar] = useState<SnackbarState>({
@@ -233,9 +248,9 @@ export function AssetsPage() {
     return asset.name || asset.symbol;
   };
 
-  // The value in default_currency -- always NEUTRAL (text.primary). A
-  // never-fetched holding has a null value; the last-known figure is still shown
-  // when present and the StalePriceBadge signals staleness alongside (ASSET-06).
+  // The value in default_currency -- always NEUTRAL (text.primary) EXCEPT the
+  // gold-assay tint. A never-fetched holding has a null value; the last-known figure
+  // is still shown when present and the StalePriceBadge signals staleness alongside.
   const valueText = (asset: Asset): string =>
     asset.value != null ? formatMoney(asset.value, defaultCurrency, locale) : "—";
 
@@ -366,89 +381,177 @@ export function AssetsPage() {
     );
   };
 
-  const renderRow = (asset: Asset) => {
-    // Manual assets render as an Accordion (append-only valuation history +
-    // Update-valuation + neutral confirm-delete); currency holdings stay the
-    // 08-06 row. The one unified list renders both row types (§2b).
-    if (asset.kind === "manual") {
-      return (
-        <ManualAssetAccordion
-          key={asset.id}
-          asset={asset}
-          onEdit={openEditDialog}
-          onUpdateValuation={setValuationTarget}
-          onDelete={setDeleteTarget}
-        />
-      );
-    }
+  // A non-manual dense table row (kind · name · symbol · quantity · value + actions).
+  // Manual assets keep the ManualAssetAccordion (accordion-in-table, Q4) instead.
+  const renderDataRow = (asset: Asset) => {
     const { label: badgeLabel, Glyph } = kindBadge(asset);
+    // Gold-assay (D-04): the value figure is gold-tinted ONLY for kind === "gold";
+    // every other kind stays neutral ivory (the exact LedgerBand/LedgerRow pattern).
+    const goldAssay = asset.kind === "gold";
     return (
-      <ListItem key={asset.id} disablePadding sx={{ mb: 1 }}>
-        <Paper sx={{ width: "100%", p: 2, bgcolor: "grey.100" }}>
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "flex-start",
-              justifyContent: "space-between",
-              gap: 1,
-              flexWrap: "wrap",
-            }}
-          >
-            {/* Logical start: neutral kind badge + glyph + name/secondary. */}
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
-              <Chip
-                variant="outlined"
-                size="small"
-                icon={<Glyph fontSize="small" />}
-                label={badgeLabel}
-              />
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="body1" noWrap>
-                  {primaryLabel(asset)}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" noWrap>
-                  {secondaryLine(asset)}
-                </Typography>
-              </Box>
-            </Box>
-
-            {/* Logical end: neutral value + stale badge + gain/loss + actions. */}
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
-              <Box sx={{ textAlign: "end", minWidth: 0 }}>
-                <Typography variant="body1" color="text.primary">
-                  {valueText(asset)}
-                </Typography>
-                {renderGainLoss(asset)}
-              </Box>
-              <StalePriceBadge
-                lastSuccessfulFetchAt={asset.last_successful_fetch_at}
-                isStale={asset.is_stale}
-              />
-              <Tooltip title={t("transactions:editTooltip")}>
-                <IconButton
-                  aria-label={t("transactions:editTooltip")}
-                  sx={{ width: 44, height: 44 }}
-                  onClick={() => openEditDialog(asset)}
-                >
-                  <EditIcon />
-                </IconButton>
-              </Tooltip>
-              {/* Neutral trash (no Destructive-red) -- delete is reversible. */}
-              <Tooltip title={t("transactions:deleteTooltip")}>
-                <IconButton
-                  aria-label={t("transactions:deleteTooltip")}
-                  sx={{ width: 44, height: 44 }}
-                  onClick={() => handleDelete(asset)}
-                >
-                  <DeleteOutlinedIcon />
-                </IconButton>
-              </Tooltip>
-            </Box>
+      <Box
+        key={asset.id}
+        className="ledger-row"
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 2,
+          py: 1,
+          borderBottom: `1px solid ${theme.palette.leaf.main}`,
+        }}
+      >
+        {/* kind -- lighter marker (Chip + glyph), never the Stamp (D-02). */}
+        <Box sx={KIND_COL}>
+          <Chip
+            variant="outlined"
+            size="small"
+            icon={<Glyph fontSize="small" />}
+            label={badgeLabel}
+          />
+        </Box>
+        {/* name */}
+        <Typography
+          variant="body1"
+          component="div"
+          noWrap
+          sx={{ flex: 1, minWidth: 0, textAlign: "start", color: "text.primary" }}
+        >
+          {primaryLabel(asset)}
+        </Typography>
+        {/* symbol */}
+        <Typography
+          variant="body2"
+          component="div"
+          noWrap
+          sx={{ ...SYMBOL_COL, color: "text.secondary" }}
+        >
+          <bdi>{asset.symbol}</bdi>
+        </Typography>
+        {/* quantity -- plainDecimal + unit for gold/crypto/tse (NOT money); the
+            currency holding line keeps its quantityHeld + derived rate. */}
+        <Typography
+          variant="body2"
+          component="div"
+          sx={{ flex: 1, minWidth: 0, textAlign: "end", color: "text.secondary" }}
+        >
+          {secondaryLine(asset)}
+        </Typography>
+        {/* value (gold-assay tint) + StalePriceBadge + gain/loss delta. */}
+        <Box sx={{ ...VALUE_COL, display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 0.5 }}>
+            <Typography
+              className="figure"
+              component="div"
+              data-testid={`asset-value-${asset.id}`}
+              // Inline color so the gold-assay tint is deterministic (mirrors
+              // LedgerRow.tsx:115 -- gold.main for gold, text.primary otherwise).
+              style={{
+                color: goldAssay ? theme.palette.gold.main : theme.palette.text.primary,
+              }}
+              sx={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              <bdi>{valueText(asset)}</bdi>
+            </Typography>
+            <StalePriceBadge
+              lastSuccessfulFetchAt={asset.last_successful_fetch_at}
+              isStale={asset.is_stale}
+            />
           </Box>
-        </Paper>
-      </ListItem>
+          {renderGainLoss(asset)}
+        </Box>
+        {/* actions -- neutral trash (currency delete is reversible + Undo). */}
+        <Box sx={{ ...ACTIONS_COL, display: "flex", justifyContent: "flex-end" }}>
+          <Tooltip title={t("transactions:editTooltip")}>
+            <IconButton
+              aria-label={t("transactions:editTooltip")}
+              sx={{ width: 44, height: 44 }}
+              onClick={() => openEditDialog(asset)}
+            >
+              <EditIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title={t("transactions:deleteTooltip")}>
+            <IconButton
+              aria-label={t("transactions:deleteTooltip")}
+              sx={{ width: 44, height: 44 }}
+              onClick={() => handleDelete(asset)}
+            >
+              <DeleteOutlinedIcon />
+            </IconButton>
+          </Tooltip>
+        </Box>
+      </Box>
     );
   };
+
+  const renderRow = (asset: Asset) =>
+    asset.kind === "manual" ? (
+      <ManualAssetAccordion
+        key={asset.id}
+        asset={asset}
+        onEdit={openEditDialog}
+        onUpdateValuation={setValuationTarget}
+        onDelete={setDeleteTarget}
+      />
+    ) : (
+      renderDataRow(asset)
+    );
+
+  // The ONE orchestrated load sequence: the Masthead self-draws its gold rule; here
+  // the ledger rows stagger in. The stagger helper self-guards reduced-motion (snaps
+  // every row to its final static state) at call time.
+  useGSAP(
+    () => {
+      stagger(".ledger-row");
+    },
+    { scope, dependencies: [assets] },
+  );
+
+  // Dense-table header row -- microLabel columns; value stays logical-end aligned.
+  const tableHeader = (
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 2,
+        pb: 0.5,
+        borderBottom: `1px solid ${theme.palette.leaf.main}`,
+      }}
+    >
+      <Typography variant="microLabel" component="div" sx={{ ...KIND_COL, color: "text.secondary" }}>
+        {t("assets:col.kind")}
+      </Typography>
+      <Typography
+        variant="microLabel"
+        component="div"
+        sx={{ flex: 1, minWidth: 0, color: "text.secondary" }}
+      >
+        {t("assets:col.name")}
+      </Typography>
+      <Typography
+        variant="microLabel"
+        component="div"
+        sx={{ ...SYMBOL_COL, color: "text.secondary" }}
+      >
+        {t("assets:col.symbol")}
+      </Typography>
+      <Typography
+        variant="microLabel"
+        component="div"
+        sx={{ flex: 1, minWidth: 0, textAlign: "end", color: "text.secondary" }}
+      >
+        {t("assets:col.quantity")}
+      </Typography>
+      <Typography
+        variant="microLabel"
+        component="div"
+        sx={{ ...VALUE_COL, textAlign: "end", color: "text.secondary" }}
+      >
+        {t("assets:col.value")}
+      </Typography>
+      <Box sx={ACTIONS_COL} />
+    </Box>
+  );
 
   const content = (() => {
     if (isLoading) {
@@ -494,24 +597,26 @@ export function AssetsPage() {
         </Box>
       );
     }
-    return <List sx={{ mt: 2 }}>{assets.map(renderRow)}</List>;
+    return (
+      <Box data-testid="assets-ledger" sx={{ mt: 2 }}>
+        {tableHeader}
+        {assets.map(renderRow)}
+      </Box>
+    );
   })();
 
   return (
-    <Container maxWidth="md" sx={{ py: 3 }}>
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          mb: 2,
-        }}
-      >
-        <Typography variant="h4">{t("assets:pageHeading")}</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
-          {t("assets:addAsset")}
-        </Button>
-      </Box>
+    <Container ref={scope} maxWidth="md" sx={{ py: 3 }}>
+      {/* Compact almanac heading: the serif Masthead title with the primary "Add asset"
+          (turq contained) in the action slot -- self-runs its gold-rule draw sweep. */}
+      <Masthead
+        title={t("assets:pageHeading")}
+        action={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog}>
+            {t("assets:addAsset")}
+          </Button>
+        }
+      />
 
       {/* Optional kind filter -- more kinds append here in Phase 9 (no re-layout). */}
       <ToggleButtonGroup
@@ -519,7 +624,7 @@ export function AssetsPage() {
         exclusive
         size="small"
         color="primary"
-        sx={{ flexWrap: "wrap" }}
+        sx={{ flexWrap: "wrap", mt: 2 }}
         onChange={(_, next: KindFilter | null) => {
           if (next) setFilter(next);
         }}

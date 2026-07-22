@@ -366,6 +366,73 @@ describe("AccountsPage", () => {
     expect(within(dialog).queryByText(/enter a valid amount/i)).not.toBeInTheDocument();
   });
 
+  it("renders a single count-up total-balance hero when every active account shares one currency", async () => {
+    createMockApi([
+      makeAccount({ id: 1, name: "Alpha Bank", currency: "IRR", opening_balance: "1000", current_balance: "1000" }),
+      makeAccount({ id: 2, name: "Beta Wallet", currency: "IRR", opening_balance: "500", current_balance: "500" }),
+    ]);
+    const { container } = renderPage();
+
+    await waitFor(() => expect(screen.getByText("Alpha Bank")).toBeInTheDocument());
+
+    // Single currency present -> the hero sums the per-account current_balance
+    // (1000 + 500 = 1500) via decimal-exact addDecimals and re-typesets it through
+    // formatMoney -- NOT the naive opening balances, never Number(). The count-up
+    // lands EXACTLY on the true figure (waited past the ~1.4s settle).
+    expect(screen.getByText(/total balance/i)).toBeInTheDocument();
+    expect(await screen.findByText("IRR 1,500", {}, { timeout: 3000 })).toBeInTheDocument();
+    // The hero figure is not one of the row figures (each row shows its own balance).
+    const rows = Array.from(container.querySelectorAll<HTMLElement>(".ledger-row"));
+    expect(rows.some((r) => r.textContent?.includes("IRR 1,500"))).toBe(false);
+  });
+
+  it("shows static per-currency subtotals with NO blended single figure when currencies differ", async () => {
+    createMockApi([
+      makeAccount({ id: 1, name: "Rial Cash", currency: "IRR", opening_balance: "1000", current_balance: "1000" }),
+      makeAccount({ id: 2, name: "Dollar Cash", currency: "USD", opening_balance: "200.00", current_balance: "200.00" }),
+    ]);
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("Rial Cash")).toBeInTheDocument());
+
+    // Each currency keeps its own subtotal, rendered separately.
+    expect(screen.getAllByText("IRR 1,000").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("$200.00").length).toBeGreaterThanOrEqual(1);
+    // The guard: NO element is a blended single figure. A naive cross-currency sum
+    // (1000 + 200 = 1200) must appear in neither currency's formatting anywhere.
+    expect(screen.queryByText("IRR 1,200")).not.toBeInTheDocument();
+    expect(screen.queryByText("$1,200.00")).not.toBeInTheDocument();
+  });
+
+  it("renders the total-balance hero's final figure immediately under reduced motion", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) =>
+      query.includes("reduce")
+        ? ({
+            matches: true,
+            media: query,
+            onchange: null,
+            addListener: () => {},
+            removeListener: () => {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            dispatchEvent: () => false,
+          } as unknown as MediaQueryList)
+        : original.call(window, query)) as typeof window.matchMedia;
+    try {
+      createMockApi([
+        makeAccount({ id: 1, name: "Alpha Bank", currency: "IRR", opening_balance: "1000", current_balance: "1000" }),
+        makeAccount({ id: 2, name: "Beta Wallet", currency: "IRR", opening_balance: "500", current_balance: "500" }),
+      ]);
+      renderPage();
+
+      // Reduced motion -> the exact final figure is present with no count-up animation.
+      expect(await screen.findByText("IRR 1,500")).toBeInTheDocument();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it("normalizes Persian digits typed into the Opening Balance field to ASCII", async () => {
     createMockApi([]);
     renderPage();

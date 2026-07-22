@@ -19,9 +19,12 @@ import {
   type Account,
 } from "../../lib/api/useAccounts";
 import { CURRENCY_OPTIONS } from "../../lib/currency/currencyOptions";
-import { amountPatternFor } from "../../lib/money/formatMoney";
+import { formatMoney, amountPatternFor, type CurrencyCode } from "../../lib/money/formatMoney";
+import { addDecimals } from "../../lib/money/decimalMath";
 import { toEnglishDigits } from "../../lib/date/persianDigits";
-import { Masthead, LedgerTable, type LedgerEntry } from "../../components/almanac";
+import { useLocale } from "../locale/LocaleProvider";
+import { Masthead, StatFigure, LedgerTable, type LedgerEntry } from "../../components/almanac";
+import { prefersReducedMotion } from "../../motion";
 
 type AccountFormValues = {
   name: string;
@@ -34,6 +37,10 @@ type SnackbarState = { open: boolean; kind: SnackbarKind; accountId?: number };
 
 export function AccountsPage() {
   const { t } = useTranslation(["accounts", "common"]);
+  const { locale } = useLocale();
+  // Call-time reduced-motion read (hard guard): suppresses the total-balance hero's
+  // count-up so a reduced-motion user sees the exact final figure immediately.
+  const reducedMotion = prefersReducedMotion();
   const { data: accounts = [], isLoading, isError } = useAccountsQuery();
   const createAccount = useCreateAccount();
   const updateAccount = useUpdateAccount();
@@ -131,6 +138,17 @@ export function AccountsPage() {
   const activeAccounts = accounts.filter((a) => !a.is_archived).sort(byName);
   const archivedAccounts = accounts.filter((a) => a.is_archived).sort(byName);
 
+  // Per-currency subtotals of the LIVE balances (D-02 current_balance), folded with the
+  // BigInt-exact addDecimals -- never coercing money to a float, and never across
+  // currencies (each currency keeps its own subtotal; no on-screen FX pivot exists here).
+  const currencyTotals = new Map<CurrencyCode, string>();
+  for (const a of activeAccounts) {
+    const prev = currencyTotals.get(a.currency);
+    currencyTotals.set(a.currency, prev == null ? a.current_balance : addDecimals(prev, a.current_balance));
+  }
+  const currencies = [...currencyTotals.keys()];
+  const isSingleCurrency = currencies.length === 1;
+
   // Every account row = an extended LedgerEntry: name label + currency-chip (+ archived
   // chip) meta at the logical start, the LIVE balance figure (formatted per-account
   // currency by the primitive), Edit + Archive|Unarchive at the logical end, and per-row
@@ -190,6 +208,48 @@ export function AccountsPage() {
     { label: t("accounts:col.name") },
     { label: t("accounts:col.balance"), align: "end" as const },
   ];
+
+  // Total-balance hero (D-05, SP-3) with the single-currency guard (Open Q1 -> Option a,
+  // LOCKED): count up a single NEUTRAL money figure ONLY when exactly one currency is
+  // present across the active accounts. With multiple currencies, render static
+  // per-currency subtotals -- NO count-up, NO blended single figure (a blended number
+  // would silently mix currencies, a correctness defect: there is no FX pivot here).
+  const hero = (() => {
+    if (currencies.length === 0) return null;
+    if (isSingleCurrency) {
+      const only = currencies[0];
+      const total = currencyTotals.get(only) ?? "";
+      return (
+        <StatFigure
+          label={t("accounts:hero.totalBalance")}
+          value={total}
+          currency={only}
+          countUp={total !== "" && !reducedMotion}
+          emphasis="neutral"
+        />
+      );
+    }
+    return (
+      <Box>
+        <Typography variant="microLabel" component="div" sx={{ color: "text.secondary" }}>
+          {t("accounts:hero.totalBalance")}
+        </Typography>
+        <Box sx={{ display: "flex", flexWrap: "wrap", columnGap: 3, rowGap: 1, mt: 0.5 }}>
+          {currencies.map((currency) => (
+            <Typography
+              key={currency}
+              variant="headlineFigure"
+              component="div"
+              className="figure"
+              sx={{ fontVariantNumeric: "tabular-nums", color: "text.primary" }}
+            >
+              <bdi>{formatMoney(currencyTotals.get(currency) ?? "", currency, locale)}</bdi>
+            </Typography>
+          ))}
+        </Box>
+      </Box>
+    );
+  })();
 
   const dialog = (
     <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="xs">
@@ -344,6 +404,8 @@ export function AccountsPage() {
           </Button>
         }
       />
+
+      {hero && <Box sx={{ mt: 3 }}>{hero}</Box>}
 
       <Box sx={{ mt: 3 }}>
         <LedgerTable

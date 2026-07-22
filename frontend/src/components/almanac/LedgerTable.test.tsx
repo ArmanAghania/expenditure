@@ -132,6 +132,32 @@ describe("LedgerTable", () => {
     expect(screen.getByText("Bank")).toBeInTheDocument();
   });
 
+  it("renders no .figure cell for a figure-absent row but keeps the label (D-01)", () => {
+    const { container } = renderWithProviders(
+      <LedgerTable columns={COLUMNS} rows={[{ label: "Groceries" }]} />,
+    );
+    // A name-only row renders no money cell at all — never formatMoney(""), never an em-dash.
+    expect(container.querySelector(".figure")).toBeNull();
+    expect(screen.getByText("Groceries")).toBeInTheDocument();
+  });
+
+  it("renders a logical-end actions slot node at the row end (D-01)", () => {
+    renderWithProviders(
+      <LedgerTable
+        columns={COLUMNS}
+        rows={[{ label: "Groceries", actions: <button>Edit</button> }]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+
+  it("renders a logical-start meta node beside the label (D-01)", () => {
+    renderWithProviders(
+      <LedgerTable columns={COLUMNS} rows={[{ label: "Groceries", meta: <span>expense</span> }]} />,
+    );
+    expect(screen.getByText("expense")).toBeInTheDocument();
+  });
+
   it("renders an inline mini-bar only when showMiniBars is enabled and the row opts in", () => {
     const theme = createAppTheme("ltr");
     const barRows: LedgerEntry[] = [

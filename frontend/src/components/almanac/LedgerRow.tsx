@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Box, Typography, useTheme, type SxProps, type Theme } from "@mui/material";
 import { formatMoney, type CurrencyCode } from "../../lib/money/formatMoney";
 import { useLocale } from "../../features/locale/LocaleProvider";
@@ -13,10 +14,25 @@ export type LedgerMiniBar = {
 export type LedgerRowProps = {
   /** Logical-start label (caller supplies i18n copy). */
   label: string;
-  /** The figure — a Decimal STRING, never a number (money contract, CLAUDE.md). */
-  figure: string;
-  /** Currency the figure is expressed in; drives formatMoney precision. */
-  currency: CurrencyCode;
+  /**
+   * The figure — a Decimal STRING, never a number (money contract, CLAUDE.md).
+   * OPTIONAL (D-01): when absent, NO figure cell is rendered at all (the SIMPLE
+   * name-only screens — Categories / Income sources — pass no figure; never an
+   * em-dash, never `formatMoney("")`).
+   */
+  figure?: string;
+  /** Currency the figure is expressed in; drives formatMoney precision. Present when `figure` is. */
+  currency?: CurrencyCode;
+  /**
+   * Optional logical-START meta node beside the label (before the figure column) —
+   * the Accounts currency Chip, the Categories type tag, the `archived` chip (D-01).
+   */
+  meta?: ReactNode;
+  /**
+   * Optional logical-END actions slot after the figure column — the per-row
+   * Edit / Archive / Delete IconButtons (44×44 preserved by the caller) (D-01).
+   */
+  actions?: ReactNode;
   /** "gold" tints the figure for income / gold-asset rows; spending rows never do. */
   emphasis?: "gold" | "neutral";
   /** Denser label typography (body2) for long ledgers; default body1. */
@@ -45,6 +61,8 @@ export function LedgerRow({
   label,
   figure,
   currency,
+  meta,
+  actions,
   emphasis = "neutral",
   dense = false,
   bold = false,
@@ -80,34 +98,47 @@ export function LedgerRow({
       >
         {label}
       </Typography>
-      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.5 }}>
-        <Typography
-          className="figure"
-          component="div"
-          sx={{
-            textAlign: "end",
-            fontVariantNumeric: "tabular-nums",
-            fontWeight: bold ? 600 : 400,
-            color: emphasis === "gold" ? theme.palette.gold.main : theme.palette.text.primary,
-          }}
-        >
-          <bdi>{formatMoney(figure, currency, locale)}</bdi>
-        </Typography>
-        {showMiniBars && miniBar && (
-          <Box sx={{ width: 96, display: "flex", justifyContent: "flex-end" }}>
-            <Box
-              className="ledger-minibar"
-              sx={{
-                width: `${barFraction * 100}%`, // GEOMETRY only — never the money figure
-                height: 4,
-                borderRadius: 1,
-                backgroundColor:
-                  miniBar.tone === "gold" ? theme.palette.gold.main : theme.palette.turq.main,
-              }}
-            />
-          </Box>
-        )}
-      </Box>
+      {/* Optional logical-START meta beside the label (currency chip / type tag / archived chip). */}
+      {meta !== undefined && (
+        <Box sx={{ ms: 1, display: "flex", alignItems: "center", flexShrink: 0 }}>{meta}</Box>
+      )}
+      {/* Figure column — rendered ONLY when a figure is supplied (D-01: absent → no money cell). */}
+      {figure !== undefined && (
+        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.5 }}>
+          <Typography
+            className="figure"
+            component="div"
+            sx={{
+              textAlign: "end",
+              fontVariantNumeric: "tabular-nums",
+              fontWeight: bold ? 600 : 400,
+              color: emphasis === "gold" ? theme.palette.gold.main : theme.palette.text.primary,
+            }}
+          >
+            {/* currency is guaranteed present alongside figure by the caller contract; the
+                `?? "IRR"` only satisfies the optional type — never a real fallback path. */}
+            <bdi>{formatMoney(figure, currency ?? "IRR", locale)}</bdi>
+          </Typography>
+          {showMiniBars && miniBar && (
+            <Box sx={{ width: 96, display: "flex", justifyContent: "flex-end" }}>
+              <Box
+                className="ledger-minibar"
+                sx={{
+                  width: `${barFraction * 100}%`, // GEOMETRY only — never the money figure
+                  height: 4,
+                  borderRadius: 1,
+                  backgroundColor:
+                    miniBar.tone === "gold" ? theme.palette.gold.main : theme.palette.turq.main,
+                }}
+              />
+            </Box>
+          )}
+        </Box>
+      )}
+      {/* Optional logical-END actions (Edit / Archive / Delete IconButtons, 44×44 from caller). */}
+      {actions !== undefined && (
+        <Box sx={{ ms: 1, display: "flex", alignItems: "center", flexShrink: 0 }}>{actions}</Box>
+      )}
     </Box>
   );
 }

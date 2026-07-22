@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { Box, CircularProgress, Typography, useTheme } from "@mui/material";
+import { useRef, type ReactNode } from "react";
+import { Box, CircularProgress, Typography, useTheme, type SxProps, type Theme } from "@mui/material";
 import { useGSAP, stagger } from "../../motion";
 import { LedgerRow, type LedgerMiniBar } from "./LedgerRow";
 import type { CurrencyCode } from "../../lib/money/formatMoney";
@@ -7,10 +7,21 @@ import type { CurrencyCode } from "../../lib/money/formatMoney";
 /** A single ledger line's data — presentational, arrives via typed props. */
 export type LedgerEntry = {
   label: string;
-  figure: string;
-  currency: CurrencyCode;
+  /** OPTIONAL (D-01): absent → the row renders no money cell (name-only SIMPLE screens). */
+  figure?: string;
+  /** Present when `figure` is; drives formatMoney precision. */
+  currency?: CurrencyCode;
   emphasis?: "gold" | "neutral";
   miniBar?: LedgerMiniBar;
+  /** Logical-START meta beside the label (currency chip / type tag / archived chip). */
+  meta?: ReactNode;
+  /** Logical-END actions slot (per-row Edit / Archive / Delete IconButtons, 44×44). */
+  actions?: ReactNode;
+  /**
+   * Per-row sx merged into the row root — lets the SIMPLE screens (Accounts / Income
+   * sources) apply archived-row dimming (`opacity: 0.6`) without owning this primitive.
+   */
+  sx?: SxProps<Theme>;
 };
 
 /** A column header. `align: "end"` marks a logical-end (figure) column. */
@@ -135,10 +146,13 @@ export function LedgerTable({
           label={row.label}
           figure={row.figure}
           currency={row.currency}
+          meta={row.meta}
+          actions={row.actions}
           emphasis={row.emphasis}
           dense={dense}
           miniBar={row.miniBar}
           showMiniBars={showMiniBars}
+          sx={row.sx}
         />
       ))}
 

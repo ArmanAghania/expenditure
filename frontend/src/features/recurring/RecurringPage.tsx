@@ -29,7 +29,6 @@ import { useTranslation } from "react-i18next";
 import {
   useRecurringItemsQuery,
   useOccurrencesQuery,
-  useCreateRecurringItem,
   useDeleteRecurringItem,
   type RecurringItem,
   type RecurringKind,
@@ -41,6 +40,7 @@ import { tehranToday } from "../../lib/date/tehranToday";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
 import { Masthead } from "../../components/almanac/Masthead";
+import { DestructiveConfirmDialog } from "../../components/almanac/DestructiveConfirmDialog";
 import { useGSAP, stagger } from "../../motion";
 import { AddRecurringDialog } from "./AddRecurringDialog";
 import { OccurrenceList, isOccurrenceOverdue } from "./OccurrenceList";
@@ -65,10 +65,6 @@ type SnackbarState = {
   open: boolean;
   message: string;
   severity: NotifySeverity;
-  // Present only for the reversible delete -- carries the item so Undo can
-  // re-create it (a fresh id + re-materialized occurrences, matching the
-  // ChequesPage delete-with-Undo precedent).
-  deletedItem?: RecurringItem;
 };
 
 // Dense-table column geometry so the microLabel header, the summary rows, and
@@ -262,13 +258,17 @@ export function RecurringPage() {
   const theme = useTheme();
 
   const { data: items = [], isLoading, isError } = useRecurringItemsQuery();
-  const createItem = useCreateRecurringItem();
   const deleteItem = useDeleteRecurringItem();
 
   const [kindFilter, setKindFilter] = useState<KindFilter>("all");
   const [showCompleted, setShowCompleted] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<RecurringItem | null>(null);
+  // The item pending hard-confirm deletion (D-03): delete now routes through the
+  // garnet DestructiveConfirmDialog. The v1.0 reversible-delete + Undo snackbar is
+  // REMOVED (the one Phase-17 behavior change, Open Q2 confirmed) -- there is no
+  // re-create path after confirm.
+  const [deleteTarget, setDeleteTarget] = useState<RecurringItem | null>(null);
   const [snackbar, setSnackbar] = useState<SnackbarState>({
     open: false,
     message: "",
@@ -300,35 +300,15 @@ export function RecurringPage() {
   };
   const closeDialog = () => setDialogOpen(false);
 
-  const handleDelete = async (item: RecurringItem) => {
+  // Hard delete (D-03, Open Q2): confirming the garnet dialog removes the item
+  // permanently -- no Undo, no re-create path. The confirm button is gated by the
+  // mutation's in-flight state (busy). On success the dialog closes; on failure
+  // the dialog stays open so the user can retry or cancel.
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await deleteItem.mutateAsync(item.id);
-      setSnackbar({
-        open: true,
-        message: t("recurring:deletedFeedback"),
-        severity: "info",
-        deletedItem: item,
-      });
-    } catch {
-      notify(t("recurring:saveError"), "error");
-    }
-  };
-
-  const handleUndoDelete = async () => {
-    const item = snackbar.deletedItem;
-    setSnackbar((s) => ({ ...s, open: false }));
-    if (!item) return;
-    try {
-      await createItem.mutateAsync({
-        kind: item.kind,
-        name: item.name,
-        amount: item.amount,
-        currency: item.currency,
-        linked_account: item.linked_account,
-        category: item.category,
-        start_date: item.start_date,
-        installment_count: item.installment_count,
-      });
+      await deleteItem.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
     } catch {
       notify(t("recurring:saveError"), "error");
     }
@@ -428,7 +408,7 @@ export function RecurringPage() {
             item={item}
             completed={false}
             onEdit={openEditDialog}
-            onDelete={handleDelete}
+            onDelete={setDeleteTarget}
             onNotify={notify}
           />
         ))}
@@ -454,7 +434,7 @@ export function RecurringPage() {
                     item={item}
                     completed
                     onEdit={openEditDialog}
-                    onDelete={handleDelete}
+                    onDelete={setDeleteTarget}
                     onNotify={notify}
                   />
                 ))}
@@ -499,19 +479,20 @@ export function RecurringPage() {
         onError={() => notify(t("recurring:saveError"), "error")}
       />
 
+      {/* Hard-confirm delete (D-03, Open Q2) -- garnet, explicit confirm, no Undo. */}
+      <DestructiveConfirmDialog
+        open={deleteTarget !== null}
+        title={t("recurring:delete.title", { item: deleteTarget?.name })}
+        body={t("recurring:delete.body")}
+        confirmLabel={t("recurring:delete.confirm")}
+        cancelLabel={t("common:cancel")}
+        busy={deleteItem.isPending}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
+
       <Snackbar open={snackbar.open} autoHideDuration={5000} onClose={closeSnackbar}>
-        <Alert
-          severity={snackbar.severity}
-          action={
-            snackbar.deletedItem ? (
-              <Button color="inherit" size="small" onClick={handleUndoDelete}>
-                {t("recurring:undo")}
-              </Button>
-            ) : undefined
-          }
-        >
-          {snackbar.message}
-        </Alert>
+        <Alert severity={snackbar.severity}>{snackbar.message}</Alert>
       </Snackbar>
     </Container>
   );

@@ -11,8 +11,9 @@ import { RecurringPage } from "./RecurringPage";
 
 // ---------------------------------------------------------------------------
 // The page's own logic -- kind badges, Accordions, the kind filter, the
-// distinct states, delete+Undo, and the completed-item treatment -- runs for
-// real against mocked hooks. OccurrenceList runs for real (it is the tested
+// distinct states, the hard-confirm delete (DestructiveConfirmDialog, no Undo),
+// and the completed-item treatment -- runs for real against mocked hooks. The
+// DestructiveConfirmDialog renders for real. OccurrenceList runs for real (it is the tested
 // occurrence rendering + overdue-at-read logic); only the shared confirm
 // dialog and the add/edit dialog are stubbed so we can assert the page/list
 // OPENS the right dialog with the right props without wiring their data hooks.
@@ -227,17 +228,49 @@ describe("RecurringPage", () => {
     expect(screen.getByRole("heading", { name: "Car loan" })).toBeInTheDocument();
   });
 
-  it("deletes an item and offers an Undo action", async () => {
+  it("routes delete through a hard-confirm dialog (no Undo) and removes the item on confirm", async () => {
     const user = userEvent.setup();
     h.items = [makeItem({ id: 1, name: "Rent" })];
     renderPage();
 
-    const summary = screen.getByRole("heading", { name: "Rent" }).closest(".MuiAccordionSummary-root");
+    // The row delete button OPENS the DestructiveConfirmDialog -- it does NOT
+    // immediately delete + offer Undo (the D-03 / Open-Q2 behavior change).
+    const summary = screen
+      .getByRole("heading", { name: "Rent" })
+      .closest(".MuiAccordionSummary-root");
     await user.click(within(summary as HTMLElement).getByRole("button", { name: /^delete$/i }));
 
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delete Rent?")).toBeInTheDocument();
+    // Nothing is deleted until the garnet confirm is pressed.
+    expect(h.deleteItem).not.toHaveBeenCalled();
+
+    // Confirming performs the hard delete and closes the dialog.
+    await user.click(within(dialog).getByRole("button", { name: /^delete$/i }));
     await waitFor(() => expect(h.deleteItem).toHaveBeenCalledWith(1));
-    expect(await screen.findByText(/recurring item deleted/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /undo/i })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    // The reversible Undo path is REMOVED (Open Q2): no undo snackbar ever
+    // appears after confirm.
+    expect(screen.queryByRole("button", { name: /undo/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/recurring item deleted/i)).not.toBeInTheDocument();
+  });
+
+  it("closes the confirm dialog without deleting when cancelled", async () => {
+    const user = userEvent.setup();
+    h.items = [makeItem({ id: 1, name: "Rent" })];
+    renderPage();
+
+    const summary = screen
+      .getByRole("heading", { name: "Rent" })
+      .closest(".MuiAccordionSummary-root");
+    await user.click(within(summary as HTMLElement).getByRole("button", { name: /^delete$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /cancel/i }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(h.deleteItem).not.toHaveBeenCalled();
   });
 
   it("renders the empty state when there are no recurring items", () => {

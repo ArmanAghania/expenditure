@@ -25,5 +25,9 @@
   "deletedFeedback": "Category deleted",
   "deleteErrorFeedback": "Couldn't delete this category. Please try again.",
   "deleteInUseError": "This category is used by existing transactions and can't be deleted.",
-  "loadingLabel": "Loading categories…"
+  "loadingLabel": "Loading categories…",
+  "col": {
+    "name": "Name",
+    "type": "Type"
+  }
 }

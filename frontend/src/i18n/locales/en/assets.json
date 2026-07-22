@@ -121,5 +121,15 @@
     "filtered": "No assets match this filter."
   },
   "clearFilter": "Clear filter",
-  "loadingAriaLabel": "Loading assets"
+  "loadingAriaLabel": "Loading assets",
+  "col": {
+    "kind": "Kind",
+    "name": "Name",
+    "symbol": "Symbol",
+    "quantity": "Quantity",
+    "value": "Value"
+  },
+  "hero": {
+    "totalValue": "Total value"
+  }
 }

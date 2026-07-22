@@ -21,5 +21,16 @@
   "undo": "بازگردانی",
   "emptyHeading": "هنوز مورد تکرارشونده‌ای ندارید",
   "emptyBody": "یک قبض ماهانه یا قسط وام اضافه کنید تا اینجا پیگیری شود.",
-  "validationInstallmentCount": "تعداد اقساط را وارد کنید."
+  "validationInstallmentCount": "تعداد اقساط را وارد کنید.",
+  "col": {
+    "item": "مورد",
+    "cadence": "تناوب",
+    "next": "بعدی",
+    "amount": "مبلغ"
+  },
+  "delete": {
+    "title": "حذف {{item}}؟",
+    "body": "این عمل قابل بازگشت نیست.",
+    "confirm": "حذف"
+  }
 }

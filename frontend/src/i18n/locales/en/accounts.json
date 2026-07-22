@@ -25,5 +25,12 @@
   "restoredFeedback": "Account restored",
   "validationNameRequired": "Name is required.",
   "validationInvalidAmount": "Enter a valid amount.",
-  "loadingLabel": "Loading accounts…"
+  "loadingLabel": "Loading accounts…",
+  "col": {
+    "name": "Name",
+    "balance": "Balance"
+  },
+  "hero": {
+    "totalBalance": "Total balance"
+  }
 }

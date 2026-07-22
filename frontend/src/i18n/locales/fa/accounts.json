@@ -25,5 +25,12 @@
   "restoredFeedback": "حساب بازگردانده شد",
   "validationNameRequired": "نام الزامی است.",
   "validationInvalidAmount": "یک مبلغ معتبر وارد کنید.",
-  "loadingLabel": "در حال بارگذاری حساب‌ها…"
+  "loadingLabel": "در حال بارگذاری حساب‌ها…",
+  "col": {
+    "name": "نام",
+    "balance": "موجودی"
+  },
+  "hero": {
+    "totalBalance": "موجودی کل"
+  }
 }

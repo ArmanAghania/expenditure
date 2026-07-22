@@ -64,5 +64,17 @@
   "incomeSourceSaved": "Income source saved",
   "incomeSourceSaveError": "Couldn't save this income source. Please try again.",
   "incomeSourceArchived": "Income source archived",
-  "incomeSourceRestored": "Income source restored"
+  "incomeSourceRestored": "Income source restored",
+  "incomeSourceColName": "Source",
+  "col": {
+    "date": "Date",
+    "kind": "Kind",
+    "account": "Account",
+    "category": "Category",
+    "amount": "Amount",
+    "note": "Note"
+  },
+  "hero": {
+    "monthSpend": "This month"
+  }
 }

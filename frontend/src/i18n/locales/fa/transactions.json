@@ -64,5 +64,17 @@
   "incomeSourceSaved": "منبع درآمد ذخیره شد",
   "incomeSourceSaveError": "ذخیره منبع درآمد با مشکل مواجه شد. لطفاً دوباره تلاش کنید.",
   "incomeSourceArchived": "منبع درآمد بایگانی شد",
-  "incomeSourceRestored": "منبع درآمد بازگردانده شد"
+  "incomeSourceRestored": "منبع درآمد بازگردانده شد",
+  "incomeSourceColName": "منبع",
+  "col": {
+    "date": "تاریخ",
+    "kind": "نوع",
+    "account": "حساب",
+    "category": "دسته",
+    "amount": "مبلغ",
+    "note": "یادداشت"
+  },
+  "hero": {
+    "monthSpend": "این ماه"
+  }
 }

@@ -21,5 +21,16 @@
   "undo": "Undo",
   "emptyHeading": "No recurring items yet",
   "emptyBody": "Add a monthly bill or a loan installment to track it here.",
-  "validationInstallmentCount": "Enter the number of installments."
+  "validationInstallmentCount": "Enter the number of installments.",
+  "col": {
+    "item": "Item",
+    "cadence": "Cadence",
+    "next": "Next",
+    "amount": "Amount"
+  },
+  "delete": {
+    "title": "Delete {{item}}?",
+    "body": "This can't be undone.",
+    "confirm": "Delete"
+  }
 }

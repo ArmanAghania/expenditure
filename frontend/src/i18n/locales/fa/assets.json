@@ -121,5 +121,15 @@
     "filtered": "دارایی‌ای با این فیلتر یافت نشد."
   },
   "clearFilter": "پاک کردن فیلتر",
-  "loadingAriaLabel": "در حال بارگذاری دارایی‌ها"
+  "loadingAriaLabel": "در حال بارگذاری دارایی‌ها",
+  "col": {
+    "kind": "نوع",
+    "name": "نام",
+    "symbol": "نماد",
+    "quantity": "مقدار",
+    "value": "ارزش"
+  },
+  "hero": {
+    "totalValue": "ارزش کل"
+  }
 }

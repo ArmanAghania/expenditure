@@ -51,5 +51,12 @@
     "cashedFeedback": "Cheque recorded as cashed",
     "paymentFeedback": "Payment recorded",
     "error": "Couldn't record this. Please try again."
+  },
+  "col": {
+    "direction": "Direction",
+    "counterparty": "Counterparty",
+    "amount": "Amount",
+    "due": "Due",
+    "status": "Status"
   }
 }

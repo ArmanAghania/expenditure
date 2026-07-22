@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
@@ -136,7 +136,8 @@ describe("AssetsPage", () => {
   it("renders a currency row with a NEUTRAL value, quantity, and derived rate", () => {
     h.assets = [makeAsset({})];
     renderPage();
-    expect(screen.getByText("IRR 4,500,000,000")).toBeInTheDocument(); // value
+    // The value now also appears in the gold total row + the count-up hero.
+    expect(screen.getAllByText("IRR 4,500,000,000").length).toBeGreaterThan(0); // value
     expect(screen.getByText(/\$5,000\.00 held/)).toBeInTheDocument(); // quantity
     expect(screen.getByText(/\$1\.00 = IRR 900,000/)).toBeInTheDocument(); // rate
   });
@@ -234,7 +235,7 @@ describe("AssetsPage", () => {
     // Neutral Gold badge + formatMoney value in default_currency. "Gold" appears
     // twice once a gold row is present: the filter segment AND the row's kind badge.
     expect(screen.getAllByText(/^Gold$/)).toHaveLength(2);
-    expect(screen.getByText("IRR 70,000,000")).toBeInTheDocument();
+    expect(screen.getAllByText("IRR 70,000,000").length).toBeGreaterThan(0);
   });
 
   it("renders a crypto holding with a localized coin label and stale badge only when stale", () => {
@@ -327,8 +328,8 @@ describe("AssetsPage", () => {
     // Plain-decimal quantity + unit (no currency prefix, not truncated to 2dp).
     expect(screen.getByText("0.5 BTC")).toBeInTheDocument();
     expect(screen.queryByText(/BTC 0/)).not.toBeInTheDocument();
-    // The value figure still uses formatMoney in the default currency.
-    expect(screen.getByText("IRR 45,000,000,000")).toBeInTheDocument();
+    // The value figure still uses formatMoney in the default currency (row + total + hero).
+    expect(screen.getAllByText("IRR 45,000,000,000").length).toBeGreaterThan(0);
     unmount();
 
     // Gold grams + tse shares render their own plain-decimal unit tokens.
@@ -342,6 +343,83 @@ describe("AssetsPage", () => {
     ];
     renderPage();
     expect(screen.getByText("150 shares")).toBeInTheDocument();
+  });
+
+  // --- D-05 blend-safe total-value hero + D-04 gold-assay ----------------
+
+  it("renders the blend-safe total-value hero as the addDecimals sum via formatMoney", () => {
+    h.assets = [
+      makeAsset({ id: 1, value: "4500000000" }),
+      makeAsset({
+        id: 2,
+        kind: "gold",
+        symbol: "gold18k",
+        unit: "gram",
+        value: "70000000",
+        value_irr: "70000000",
+      }),
+    ];
+    renderPage();
+    // 4,500,000,000 + 70,000,000 = 4,570,000,000 (BigInt-exact, blend-safe).
+    const hero = screen.getByTestId("assets-total-hero");
+    expect(within(hero).getByText("IRR 4,570,000,000")).toBeInTheDocument();
+  });
+
+  it("degrades the total-value hero to an em-dash (never a false 0) when a value is null", () => {
+    h.assets = [
+      makeAsset({ id: 1, value: null, value_irr: null }),
+      makeAsset({ id: 2, value: "100" }),
+    ];
+    renderPage();
+    const hero = screen.getByTestId("assets-total-hero");
+    expect(within(hero).getByText("—")).toBeInTheDocument();
+    // Never a false 0 from the indeterminate sum.
+    expect(within(hero).queryByText(/^IRR 0$/)).not.toBeInTheDocument();
+  });
+
+  it("renders the total-value hero's final figure under reduced motion (no count-up)", () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) =>
+      query.includes("prefers-reduced-motion")
+        ? {
+            matches: true,
+            media: query,
+            onchange: null,
+            addListener: () => {},
+            removeListener: () => {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            dispatchEvent: () => false,
+          }
+        : original.call(window, query)) as typeof window.matchMedia;
+    try {
+      h.assets = [makeAsset({ id: 1, value: "4500000000" })];
+      renderPage();
+      const hero = screen.getByTestId("assets-total-hero");
+      expect(within(hero).getByText("IRR 4,500,000,000")).toBeInTheDocument();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it("gold-assays ONLY the gold row's value while other kinds stay neutral", () => {
+    h.assets = [
+      makeAsset({
+        id: 1,
+        kind: "gold",
+        symbol: "gold18k",
+        unit: "gram",
+        value: "70000000",
+        value_irr: "70000000",
+      }),
+      makeAsset({ id: 2, kind: "currency", symbol: "USD", value: "4500000000" }),
+    ];
+    renderPage();
+    const goldValue = screen.getByTestId("asset-value-1");
+    const currencyValue = screen.getByTestId("asset-value-2");
+    // #E3C06A (palette.gold.main) -> rgb; the non-gold value uses neutral ivory.
+    expect(goldValue.style.color).toBe("rgb(227, 192, 106)");
+    expect(currencyValue.style.color).not.toBe(goldValue.style.color);
   });
 
   it("opens the Add-asset dialog from the CTA", async () => {

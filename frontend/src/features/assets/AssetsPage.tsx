@@ -48,10 +48,11 @@ import { AddAssetDialog } from "./AddAssetDialog";
 import { ManualAssetAccordion } from "./ManualAssetAccordion";
 import { UpdateValuationDialog } from "./UpdateValuationDialog";
 import { DeleteAssetConfirm } from "./DeleteAssetConfirm";
-import { Masthead } from "../../components/almanac";
-import { useGSAP, stagger } from "../../motion";
+import { Masthead, StatFigure } from "../../components/almanac";
+import { useGSAP, stagger, prefersReducedMotion } from "../../motion";
 import {
   absDecimal,
+  addDecimals,
   divideDecimals,
   isZeroDecimal,
   percentString,
@@ -139,6 +140,23 @@ export function AssetsPage() {
   } = useAssetsQuery(filter === "all" ? {} : { kind: filter });
   const deleteAsset = useDeleteAsset();
   const createAsset = useCreateAsset();
+
+  // Call-time reduced-motion read (hard guard): suppresses the hero count-up and
+  // mirrors the stagger guard in the load sequence below.
+  const reducedMotion = prefersReducedMotion();
+
+  // Blend-safe total-value (D-05 / SP-3): asset.value is ALREADY pivoted to
+  // default_currency, so the addDecimals fold needs NO per-currency guard here. A
+  // single null contribution makes the sum indeterminate -> "" (the hero + gold
+  // total row render the neutral em-dash via formatMoney), never a false 0.
+  const total = ((): string => {
+    let acc = "0";
+    for (const a of assets) {
+      if (a.value == null) return "";
+      acc = addDecimals(acc, a.value);
+    }
+    return acc;
+  })();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Asset | null>(null);
@@ -386,8 +404,9 @@ export function AssetsPage() {
   const renderDataRow = (asset: Asset) => {
     const { label: badgeLabel, Glyph } = kindBadge(asset);
     // Gold-assay (D-04): the value figure is gold-tinted ONLY for kind === "gold";
-    // every other kind stays neutral ivory (the exact LedgerBand/LedgerRow pattern).
-    const goldAssay = asset.kind === "gold";
+    // every other kind stays neutral ivory (the exact LedgerBand r.key === "gold"
+    // pattern -> the LedgerRow tint).
+    const emphasis: "gold" | "neutral" = asset.kind === "gold" ? "gold" : "neutral";
     return (
       <Box
         key={asset.id}
@@ -446,7 +465,10 @@ export function AssetsPage() {
               // Inline color so the gold-assay tint is deterministic (mirrors
               // LedgerRow.tsx:115 -- gold.main for gold, text.primary otherwise).
               style={{
-                color: goldAssay ? theme.palette.gold.main : theme.palette.text.primary,
+                color:
+                  emphasis === "gold"
+                    ? theme.palette.gold.main
+                    : theme.palette.text.primary,
               }}
               sx={{ fontVariantNumeric: "tabular-nums" }}
             >
@@ -598,10 +620,58 @@ export function AssetsPage() {
       );
     }
     return (
-      <Box data-testid="assets-ledger" sx={{ mt: 2 }}>
-        {tableHeader}
-        {assets.map(renderRow)}
-      </Box>
+      <>
+        {/* D-05 count-up hero: the screen's ONE count-up -- the blend-safe total
+            value. NEUTRAL ivory (a total is not "income" -> never gold). countUp is
+            on only for a real figure with motion allowed; a null contribution ->
+            total === "" -> the em-dash via formatMoney, and no count-up. */}
+        <Box data-testid="assets-total-hero" sx={{ mt: 3 }}>
+          <StatFigure
+            label={t("assets:hero.totalValue")}
+            value={total}
+            currency={defaultCurrency}
+            countUp={total !== "" && !reducedMotion}
+            emphasis="neutral"
+          />
+        </Box>
+        <Box data-testid="assets-ledger" sx={{ mt: 2 }}>
+          {tableHeader}
+          {assets.map(renderRow)}
+          {/* The one gold moment: the total sits above a gold border-top (D-04). */}
+          <Box
+            className="ledger-row ledger-total-row"
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+              py: 1,
+              borderTop: `1px solid ${theme.palette.gold.main}`,
+            }}
+          >
+            <Typography
+              variant="body1"
+              component="div"
+              sx={{ flex: 1, minWidth: 0, fontWeight: 600, color: "text.primary" }}
+            >
+              {t("assets:hero.totalValue")}
+            </Typography>
+            <Typography
+              className="figure"
+              component="div"
+              sx={{
+                ...VALUE_COL,
+                textAlign: "end",
+                fontVariantNumeric: "tabular-nums",
+                fontWeight: 600,
+                color: "text.primary",
+              }}
+            >
+              <bdi>{formatMoney(total, defaultCurrency, locale)}</bdi>
+            </Typography>
+            <Box sx={ACTIONS_COL} />
+          </Box>
+        </Box>
+      </>
     );
   })();
 

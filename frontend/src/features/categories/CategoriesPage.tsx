@@ -1,8 +1,8 @@
 import { useState } from "react";
 import {
-  Container, Paper, Typography, Box, Button, Snackbar, Alert,
+  Container, Typography, Box, Button, Snackbar, Alert,
   Dialog, DialogTitle, DialogContent, DialogActions, IconButton,
-  Tooltip, TextField, List, ListItem, CircularProgress,
+  Tooltip, TextField, CircularProgress,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -18,6 +18,7 @@ import {
   type CategoryType,
 } from "../../lib/api/useCategories";
 import type { ApiMutationError } from "../../lib/api/client";
+import { Masthead, LedgerTable, type LedgerEntry } from "../../components/almanac";
 
 type CategoryFormValues = {
   name: string;
@@ -139,19 +140,15 @@ export function CategoriesPage() {
       : t("categories:addIncomeDialogTitle");
   };
 
-  const renderRow = (category: Category) => (
-    <ListItem key={category.id} disablePadding sx={{ mb: 1 }}>
-      <Paper
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          width: "100%",
-          p: 2,
-        }}
-      >
-        <Typography variant="body1">{category.name}</Typography>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+  // Each category row is a FIGURE-ABSENT LedgerEntry (capability #1, D-01): a name-only
+  // label with NO money cell (figure/currency are OMITTED, never passed as "") plus the
+  // logical-end Edit + garnet Delete actions. The two-column band already encodes the
+  // category type, so no redundant per-row type-tag meta is rendered.
+  const buildRows = (categories: Category[]): LedgerEntry[] =>
+    categories.map((category) => ({
+      label: category.name,
+      actions: (
+        <>
           <Tooltip title={t("categories:editTooltip")}>
             <IconButton
               aria-label={t("categories:editTooltip")}
@@ -171,10 +168,9 @@ export function CategoriesPage() {
               <DeleteIcon />
             </IconButton>
           </Tooltip>
-        </Box>
-      </Paper>
-    </ListItem>
-  );
+        </>
+      ),
+    }));
 
   const renderColumn = (
     type: CategoryType,
@@ -184,24 +180,34 @@ export function CategoriesPage() {
     emptyBodyKey: string,
     categories: Category[],
   ) => (
-    <Paper sx={{ flex: 1, p: 3 }}>
+    <Box
+      data-testid={`categories-column-${type}`}
+      sx={{
+        flex: 1,
+        p: 3,
+        backgroundColor: "background.paper",
+        border: 1,
+        borderColor: "leaf.main",
+        borderRadius: 1,
+      }}
+    >
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-        <Typography variant="h6">{t(headingKey)}</Typography>
+        <Typography variant="h6" component="h2">
+          {t(headingKey)}
+        </Typography>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => openCreateDialog(type)}>
           {t(ctaKey)}
         </Button>
       </Box>
-      {categories.length === 0 ? (
-        <Box sx={{ textAlign: "center", mt: 2 }}>
-          <Typography variant="subtitle1" gutterBottom>
-            {t(emptyHeadingKey)}
-          </Typography>
-          <Typography variant="body2">{t(emptyBodyKey)}</Typography>
-        </Box>
-      ) : (
-        <List>{categories.map(renderRow)}</List>
-      )}
-    </Paper>
+      <LedgerTable
+        columns={[{ label: t("categories:col.name") }]}
+        rows={buildRows(categories)}
+        loading={isLoading}
+        loadingLabel={t("categories:loadingLabel")}
+        emptyHeading={t(emptyHeadingKey)}
+        emptyBody={t(emptyBodyKey)}
+      />
+    </Box>
   );
 
   const dialog = (
@@ -298,10 +304,8 @@ export function CategoriesPage() {
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
-      <Typography variant="h4" gutterBottom>
-        {t("categories:pageHeading")}
-      </Typography>
-      <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 3 }}>
+      <Masthead title={t("categories:pageHeading")} />
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 3, mt: 3 }}>
         {renderColumn(
           "expense",
           "categories:expenseColumnHeading",

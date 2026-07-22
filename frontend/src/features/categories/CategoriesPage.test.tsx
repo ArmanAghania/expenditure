@@ -141,16 +141,14 @@ describe("CategoriesPage", () => {
 
     await waitFor(() => expect(screen.getByText("Alpha Expense")).toBeInTheDocument());
 
-    const expenseHeading = screen.getByRole("heading", { name: /^expense categories$/i });
-    const expensePanel = expenseHeading.closest("[class*=MuiPaper]") as HTMLElement;
-    const expenseRows = within(expensePanel).getAllByRole("listitem");
+    const expensePanel = screen.getByTestId("categories-column-expense");
+    const expenseRows = expensePanel.querySelectorAll(".ledger-row");
     expect(expenseRows).toHaveLength(2);
     expect(expenseRows[0]).toHaveTextContent("Alpha Expense");
     expect(expenseRows[1]).toHaveTextContent("Zeta Expense");
 
-    const incomeHeading = screen.getByRole("heading", { name: /^income categories$/i });
-    const incomePanel = incomeHeading.closest("[class*=MuiPaper]") as HTMLElement;
-    const incomeRows = within(incomePanel).getAllByRole("listitem");
+    const incomePanel = screen.getByTestId("categories-column-income");
+    const incomeRows = incomePanel.querySelectorAll(".ledger-row");
     expect(incomeRows).toHaveLength(1);
     expect(incomeRows[0]).toHaveTextContent("Salary");
 
@@ -179,12 +177,10 @@ describe("CategoriesPage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await screen.findByText(/category saved/i)).toBeInTheDocument();
 
-    const incomeHeading = screen.getByRole("heading", { name: /^income categories$/i });
-    const incomePanel = incomeHeading.closest("[class*=MuiPaper]") as HTMLElement;
+    const incomePanel = screen.getByTestId("categories-column-income");
     expect(within(incomePanel).getByText("Freelance")).toBeInTheDocument();
 
-    const expenseHeading = screen.getByRole("heading", { name: /^expense categories$/i });
-    const expensePanel = expenseHeading.closest("[class*=MuiPaper]") as HTMLElement;
+    const expensePanel = screen.getByTestId("categories-column-expense");
     expect(within(expensePanel).queryByText("Freelance")).not.toBeInTheDocument();
   });
 

@@ -56,7 +56,7 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
   - [x] 16-03-PLAN.md — Spend forecast: 3-figure predicted/actual/delta ledger table (D-01, gold total via addDecimals, delta-only color) + KEPT almanac-restyled BarChart (D-02) [Wave 2]
   - [x] 16-04-PLAN.md — Achievements figures: StreakHero raw-settle count-up (plain int, NOT StatFigure — D-03) + PointsTally/Widget surfaces + AchievementsPage Masthead + 5-state/opt-out preserved [Wave 1]
   - [x] 16-05-PLAN.md — Achievements gold-seal (D-04): bespoke earned gold ring+glyph on BadgeCard (no fill, no Stamp) + neutral locked + BadgeGallery stagger [Wave 1]
-- [ ] Phase 17: Ledger screens — Transactions, Cheques, Recurring, Accounts, Assets, Categories, Income sources (UISC-03) — **8 plans, 2 waves** · FRONTEND-ONLY re-skin (zero new dep, no data-layer/endpoint change)
+- [ ] Phase 17: Ledger screens — Transactions, Cheques, Recurring, Accounts, Assets, Categories, Income sources (UISC-03) — **8 plans, 2 waves** · FRONTEND-ONLY re-skin — code executed + verified (38/38 automated must-haves; FE 703/703, tsc clean; zero new dep, no data-layer/endpoint change); **1 human-UAT item open** (7-screen visual pass — see `17-HUMAN-UAT.md`)
   - [x] 17-01-PLAN.md — shared foundation: backward-compatible LedgerTable/LedgerRow extension (figure-optional + actions slot + meta cell; LedgerBand + 9 tests stay green) + all new i18n (col.* headers, 3 hero.* eyebrows, recurring:delete.*) en/fa [Wave 1]
   - [x] 17-02-PLAN.md — Transactions (dense screen-local table + FilterBar/SummarySection re-skin + month-spend hero, single-currency-guarded; reversible delete preserved) [Wave 2]
   - [x] 17-03-PLAN.md — Cheques (dense table + Stamp status D-02 + client-derived overdue; FSM/transitions/reversible-delete preserved) [Wave 2]
@@ -89,7 +89,7 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
 | 14. Signature primitives | v1.1 | 6/6 | Verified* — human-UAT open | - |
 | 15. Dashboard / Net-worth front page | v1.1 | 6/6 | Verified* — human-UAT open | - |
 | 16. Forward-looking screens | v1.1 | 5/5 | Verified* — human-UAT open | - |
-| 17. Ledger screens | v1.1 | 0/8 | Planned — ready to execute | - |
+| 17. Ledger screens | v1.1 | 8/8 | Verified* — human-UAT open | 2026-07-23 |
 | 18. Shell + auth + polish | v1.1 | 0/TBD | Not started | - |
 
 *Full phase details, success criteria, and cross-cutting constraints for v1.0 are archived in `.planning/milestones/v1.0-ROADMAP.md`.*

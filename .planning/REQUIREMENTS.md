@@ -53,7 +53,7 @@ A re-skin + re-composition of the entire app into the Persian financial-almanac 
 | UICO-03 | 14 | Complete (automated-verified; `/dev/almanac` visual UAT open) |
 | UISC-01 | 15 | Complete (automated-verified, 20/20 — incl. read-only YearWheel endpoint; front-page visual UAT open) |
 | UISC-02 | 16 | Complete (automated-verified, 10/10; forward-looking screens visual UAT open) |
-| UISC-03 | 17 | Pending |
+| UISC-03 | 17 | Complete (automated-verified, 38/38; ledger screens visual UAT open) |
 | UISC-04 | 18 | Pending |
 | UIQA-01 | 18 | Pending |
 | UIQA-02 | 18 | Pending |

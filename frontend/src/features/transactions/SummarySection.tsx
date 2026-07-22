@@ -82,16 +82,19 @@ function SummaryPanel({
                     <Typography variant="body2" sx={{ flex: "0 0 35%", minWidth: 0 }} noWrap>
                       {row.name}
                     </Typography>
-                    {/* Proportion bar: neutral data texture, never accent-
-                        colored. Normal-flow width % -> the fill anchors to
-                        inline-start and auto-flips under RTL. */}
+                    {/* Proportion bar (SP-6): the track is the neutral leaf
+                        hairline tone; the fill is the turq data-series token
+                        (never gold, never accent-alarm). Normal-flow width %
+                        -> the fill anchors to inline-start and auto-flips under
+                        RTL. The width is GEOMETRY only (the sanctioned parseFloat
+                        below), never a rendered money value. */}
                     <Box
                       aria-hidden
-                      sx={{ flex: 1, height: 8, bgcolor: "grey.200", borderRadius: 1 }}
+                      sx={{ flex: 1, height: 8, bgcolor: "leaf.main", borderRadius: 1 }}
                     >
                       <Box
                         data-testid="proportion-bar-fill"
-                        sx={{ height: 8, bgcolor: "grey.400", borderRadius: 1 }}
+                        sx={{ height: 8, bgcolor: "turq.main", borderRadius: 1 }}
                         style={{ width: `${ratio}%` }}
                       />
                     </Box>

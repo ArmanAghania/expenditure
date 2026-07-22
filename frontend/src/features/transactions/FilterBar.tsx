@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Box, Button, MenuItem, Paper, TextField, Typography } from "@mui/material";
+import { Box, Button, MenuItem, TextField, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import DatePicker, { DateObject } from "react-multi-date-picker";
 import { useAccountsQuery } from "../../lib/api/useAccounts";
@@ -181,7 +181,9 @@ export function FilterBar({ filters, onChange, defaultFilters }: FilterBarProps)
   );
 
   return (
-    <Paper sx={{ p: 3, mb: 3 }}>
+    // Surface swap (SP-6): the filter bar is the flat almanac panel with a leaf
+    // hairline -- no elevated card surface.
+    <Box sx={{ p: 3, mb: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "leaf.main", borderRadius: 1 }}>
       <Box
         sx={{
           display: "flex",
@@ -269,6 +271,6 @@ export function FilterBar({ filters, onChange, defaultFilters }: FilterBarProps)
           </Button>
         )}
       </Box>
-    </Paper>
+    </Box>
   );
 }

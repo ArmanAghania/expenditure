@@ -1,17 +1,5 @@
 import { createTheme } from "@mui/material/styles";
-import {
-  ink,
-  panel,
-  gold,
-  goldDeep,
-  garnet,
-  turq,
-  grow,
-  ivory,
-  muted,
-  faint,
-  leaf,
-} from "./tokens";
+import { darkTokens, lightTokens } from "./tokens";
 
 // Font-family stacks (registered face names — RESEARCH Pitfall 2, use EXACTLY):
 //   Fontsource variable packages register as "<Name> Variable" (Vazirmatn); the static
@@ -25,25 +13,30 @@ const serifFamily = '"Playfair Display", "Vazirmatn Variable", serif';
 const figureFamily = '"JetBrains Mono", "Vazirmatn Variable", monospace';
 const figureFeatures = '"liga" 0, "calt" 0';
 
-export function createAppTheme(direction: "ltr" | "rtl") {
+export function createAppTheme(direction: "ltr" | "rtl", mode: "light" | "dark" = "dark") {
+  // D-03 (UISC-04): ONE factory, two token groups. `mode` selects the group;
+  // every palette slot below reads from `p.*` so typography/shape/components
+  // (which read palette SLOTS, value-agnostic) re-skin for free. Default stays
+  // "dark" — the almanac identity default, so no existing call site changes.
+  const p = mode === "light" ? lightTokens : darkTokens;
   return createTheme({
     direction,
     palette: {
-      // Dark so MUI computes correct contrast for any un-themed slot (Pitfall 5/7).
-      mode: "dark",
+      // Drives MUI's auto-computed contrast for any un-themed slot (Pitfall 5/7).
+      mode: mode,
       // Interim: the v1.0 blue is superseded and removed. The almanac doc names
       // no dedicated ordinary-button hex and the Button restyle is Phase 14 (UICO-01), so
       // primary is the restrained within-palette turq. Gold stays the reserved custom
       // identity accent — NEVER primary. Ordinary-button/primary is finalized in Phase 14.
-      primary: { main: turq, contrastText: ink },
-      background: { default: ink, paper: panel },
-      text: { primary: ivory, secondary: muted, disabled: faint },
-      error: { main: garnet, contrastText: ink },
+      primary: { main: p.turq, contrastText: p.onDark },
+      background: { default: p.ground, paper: p.surface },
+      text: { primary: p.textPrimary, secondary: p.textSecondary, disabled: p.textDisabled },
+      error: { main: p.garnet, contrastText: p.onGarnet },
       // Custom almanac tokens (typed via theme/augmentation.d.ts — no `as any`).
-      gold: { main: gold, dark: goldDeep, contrastText: ink },
-      turq: { main: turq, contrastText: ink },
-      grow: { main: grow, contrastText: ink },
-      leaf: { main: leaf },
+      gold: { main: p.gold, dark: p.goldDeep, contrastText: p.onDark },
+      turq: { main: p.turq, contrastText: p.onDark },
+      grow: { main: p.grow, contrastText: p.onDark },
+      leaf: { main: p.leaf },
     },
     typography: {
       // D-04: keep the existing Latin/Persian body stack; no new body face.

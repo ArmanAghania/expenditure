@@ -24,3 +24,49 @@ export const ivory = "#F2ECD8"; // Primary text → text.primary (passes 4.5:1 o
 export const muted = "#9AA4C6"; // Secondary text (NON-ESSENTIAL only) → text.secondary
 export const faint = "#5C6690"; // Tertiary / season labels (decorative) → text.disabled
 export const leaf = "rgba(227,192,106,.22)"; // Gold hairline rules/borders → CUSTOM palette.leaf.main
+
+// ---------------------------------------------------------------------------
+// Palette-mode token GROUPS consumed by createAppTheme(direction, mode).
+//
+// `darkTokens` is ASSEMBLED from the existing dark exports above — it invents no
+// new dark hex. `lightTokens` are the D-03 "ivory paper" light deltas, taken
+// VERBATIM from `.planning/phases/18-shell-auth-polish/18-UI-SPEC.md §Color`
+// (APPROVED — the ONE sanctioned new-token surface this phase; every essential
+// value is AA ≥ 4.5:1 on its ground, re-verified by UIQA-01). The two groups
+// share identical slot keys so the factory branches on `mode` alone.
+//
+// contrastText discipline (light): turq/gold/grow contained fills keep an
+// ink-dark `onDark` contrastText (ink-on-turq passes AA); error.main keeps an
+// ivory `onGarnet` contrastText.
+
+export const darkTokens = {
+  ground: ink,
+  surface: panel,
+  textPrimary: ivory,
+  textSecondary: muted,
+  textDisabled: faint,
+  gold,
+  goldDeep,
+  garnet,
+  turq,
+  grow,
+  leaf,
+  onDark: ink,
+  onGarnet: ink,
+};
+
+export const lightTokens = {
+  ground: "#F4EEDD", // background.default (warm ivory ground)
+  surface: "#EAE3CF", // background.paper (parchment)
+  textPrimary: "#0C1330", // text.primary (lapis ink)
+  textSecondary: "#4C5680", // text.secondary
+  textDisabled: "#7E87A6", // text.disabled
+  gold: "#9A7327", // gold.main (deep gold ink)
+  goldDeep: "#7E5E1F", // gold.dark
+  garnet: "#B24A41", // error.main (deep garnet)
+  turq: "#48C4B0", // turq.main (fill, unchanged)
+  grow: "#6E7A2E", // grow.main (deep olive)
+  leaf: "rgba(154,115,39,.32)", // leaf hairline
+  onDark: "#0C1330", // ink contrastText on turq/gold/grow fills
+  onGarnet: "#F4EEDD", // ivory contrastText on error fill
+};

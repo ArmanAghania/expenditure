@@ -83,6 +83,24 @@ describe("createAppTheme — Button/surface overrides (D-14-01 / UICO-01)", () =
   });
 });
 
+describe("createAppTheme — light 'ivory paper' variant (UISC-04 / D-03)", () => {
+  it("maps the ivory-paper light deltas when mode='light'", () => {
+    const theme = createAppTheme("ltr", "light");
+    expect(theme.palette.mode).toBe("light");
+    expect(theme.palette.background.default).toBe("#F4EEDD");
+    expect(theme.palette.background.paper).toBe("#EAE3CF");
+    expect(theme.palette.text.primary).toBe("#0C1330");
+    expect(theme.palette.error.main).toBe("#B24A41");
+    expect(theme.palette.gold.main).toBe("#9A7327");
+  });
+
+  it("keeps the dark almanac palette as the identity default (no mode arg)", () => {
+    const theme = createAppTheme("ltr");
+    expect(theme.palette.mode).toBe("dark");
+    expect(theme.palette.background.default).toBe("#0C1330");
+  });
+});
+
 describe("createAppTheme — direction-agnostic (RTL contract)", () => {
   it("builds the rtl theme without throwing", () => {
     expect(() => createAppTheme("rtl")).not.toThrow();

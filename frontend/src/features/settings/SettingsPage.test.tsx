@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import i18n from "../../i18n";
 import { LocaleProvider } from "../locale/LocaleProvider";
+import { ThemeModeProvider } from "../theme/ThemeModeProvider";
 import { SettingsPage } from "./SettingsPage";
 import { useAuthStore } from "../../auth/authStore";
 
@@ -69,9 +70,11 @@ function renderPage(fetchMock: ReturnType<typeof createMockApi>) {
   return render(
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <LocaleProvider>
-          <SettingsPage />
-        </LocaleProvider>
+        <ThemeModeProvider>
+          <LocaleProvider>
+            <SettingsPage />
+          </LocaleProvider>
+        </ThemeModeProvider>
       </I18nextProvider>
     </QueryClientProvider>,
   );
@@ -158,6 +161,35 @@ describe("SettingsPage", () => {
     );
     expect(typeof body.lead_time_days).toBe("number");
     expect(body.email_enabled).toBe(false);
+  });
+
+  it("renders the Theme section with a Light/Dark/System toggle", async () => {
+    renderPage(createMockApi());
+    // Both queries resolved -> the page is fully hydrated.
+    await screen.findByRole("switch", { name: /in-app/i });
+
+    const group = screen.getByRole("group", { name: /theme/i });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /light/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /dark/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /system/i })).toBeInTheDocument();
+  });
+
+  it("changing the theme applies immediately and does NOT dirty the form / enable Save", async () => {
+    renderPage(createMockApi());
+    const user = userEvent.setup();
+
+    // Wait until BOTH queries resolve (form baseline is set) and Save is disabled.
+    await screen.findByRole("switch", { name: /in-app/i });
+    const save = screen.getByRole("button", { name: /save changes/i });
+    expect(save).toBeDisabled();
+
+    // Toggle the theme (client-state, outside RHF) — Light then Dark.
+    await user.click(screen.getByRole("button", { name: /light/i }));
+    await user.click(screen.getByRole("button", { name: /dark/i }));
+
+    // The theme control must never trip the RHF dirty/valid gate.
+    expect(save).toBeDisabled();
   });
 
   it("keeps the form dirty and shows an error when a PATCH fails", async () => {

@@ -11,6 +11,8 @@ import {
   useUpdateNotificationPreferences,
 } from "../../lib/api/useNotificationPreferences";
 import { LanguageToggle } from "../locale/LanguageToggle";
+import { ThemeModeToggle } from "../theme/ThemeModeToggle";
+import { Masthead } from "../../components/almanac";
 import { CURRENCY_OPTIONS } from "../../lib/currency/currencyOptions";
 import { NotificationsSection, type SettingsFormValues } from "./NotificationsSection";
 import { AchievementsToggle } from "../achievements/AchievementsToggle";
@@ -122,15 +124,26 @@ export function SettingsPage() {
 
   return (
     <Container maxWidth="sm" sx={{ py: 3 }}>
-      <Typography variant="h4" gutterBottom>{t("settings:pageHeading")}</Typography>
+      <Box sx={{ mb: 3 }}>
+        <Masthead title={t("settings:pageHeading")} />
+      </Box>
 
       <Paper sx={{ p: 3, mb: 2 }}>
-        <Typography variant="h6" gutterBottom>{t("settings:languageRegionHeading")}</Typography>
+        <Typography variant="subtitle1" gutterBottom>{t("settings:languageRegionHeading")}</Typography>
         <LanguageToggle />
       </Paper>
 
+      {/* Theme is display-preference CLIENT state (immediate-apply via useThemeMode),
+          deliberately OUTSIDE the RHF form — like LanguageToggle, it must never trip
+          the form's isDirty/Save gate (Pitfall 7 / D-03). Not RHF-managed: no
+          defaultValues/reset entry, not field-wrapped. */}
       <Paper sx={{ p: 3, mb: 2 }}>
-        <Typography variant="h6" gutterBottom>{t("settings:calendarHeading")}</Typography>
+        <Typography variant="subtitle1" gutterBottom>{t("settings:themeHeading")}</Typography>
+        <ThemeModeToggle />
+      </Paper>
+
+      <Paper sx={{ p: 3, mb: 2 }}>
+        <Typography variant="subtitle1" gutterBottom>{t("settings:calendarHeading")}</Typography>
         <Controller
           name="calendar_pref"
           control={control}
@@ -148,7 +161,7 @@ export function SettingsPage() {
       </Paper>
 
       <Paper sx={{ p: 3, mb: 2 }}>
-        <Typography variant="h6" gutterBottom>{t("settings:currencyHeading")}</Typography>
+        <Typography variant="subtitle1" gutterBottom>{t("settings:currencyHeading")}</Typography>
         <Controller
           name="default_currency"
           control={control}

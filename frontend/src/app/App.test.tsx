@@ -15,11 +15,12 @@ describe("App composition (integration smoke test)", () => {
     render(<App />);
 
     await waitFor(() => {
-      // LoginPage renders both an <h4> heading and a CTA button with the same
-      // "Log in" text -- getByRole scoped to "heading" disambiguates, since a
-      // plain getByText(/log in/i) matches both and throws (Rule 1 fix: the
-      // plan's own verbatim assertion under-specified the query).
-      expect(screen.getByRole("heading", { name: /log in|ورود/i })).toBeInTheDocument();
+      // Post Phase-18 (18-03): LoginPage's title is now the almanac Masthead,
+      // which renders "Log in" as a MuiTypography-sectionHeading <div> (no
+      // heading role), while the CTA is still a button with the same text.
+      // Assert the login CTA button -- a uniquely-roled, stable element that
+      // confirms the unauthenticated redirect landed on the login page.
+      expect(screen.getByRole("button", { name: /log in|ورود/i })).toBeInTheDocument();
     });
   });
 });

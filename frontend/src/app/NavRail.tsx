@@ -8,7 +8,6 @@ import {
   ListItemIcon,
   ListItemText,
   Divider,
-  useTheme,
   useMediaQuery,
 } from "@mui/material";
 // Icon exports verified in the running container against @mui/icons-material 9.2.0
@@ -153,11 +152,15 @@ export function NavRail({
   onClose: () => void;
 }) {
   const { t } = useTranslation("common");
-  const theme = useTheme();
   const { data: settings } = useUserSettingsQuery();
   const gamificationEnabled = settings?.gamification_enabled === true;
-  // Rail sits at the logical start (right in RTL, left in LTR). Logical anchoring only.
-  const anchor = theme.direction === "rtl" ? "right" : "left";
+  // Rail sits at the logical start (left in LTR, right in RTL). We run stylis-plugin-rtl
+  // (rtlCache), which already mirrors physical CSS in RTL — so a FIXED physical anchor of
+  // "left" is flipped to the right by the plugin under RTL. Do NOT also flip via
+  // theme.direction: that double-flips against the plugin, landing the fixed drawer paper on
+  // the wrong side (left in RTL) while the flex-reserved rail space stays at the logical
+  // start (right) — so page content ran underneath the rail. One flip only, from the plugin.
+  const anchor = "left" as const;
   // Reduced-motion → final state on the drawer slide (no animated transition).
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 

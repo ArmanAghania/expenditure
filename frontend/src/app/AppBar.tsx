@@ -35,7 +35,14 @@ export function AppBar({ onMenuClick }: { onMenuClick?: () => void }) {
   };
 
   return (
-    <MuiAppBar position="fixed">
+    <MuiAppBar
+      position="fixed"
+      // The global MuiPaper hairline puts a 1px border on ALL sides of this Paper-based bar,
+      // making it 2px taller than the <Toolbar/> spacer beneath the fixed AppBar — so 2px of
+      // page content hid under the bar. Drop the inherited borders and draw the bottom
+      // separation as a box-shadow hairline (no layout height) so bar height == spacer height.
+      sx={{ border: 0, boxShadow: (theme) => `0 1px 0 ${theme.palette.leaf.main}` }}
+    >
       <Toolbar>
         {status === "authenticated" && (
           // Mobile hamburger at the logical START — opens the NavRail temporary drawer. Hidden

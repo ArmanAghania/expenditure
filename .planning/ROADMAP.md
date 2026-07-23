@@ -65,7 +65,14 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
   - [x] 17-06-PLAN.md — Accounts (extended LedgerTable + total-balance hero, single-currency-guarded; archive-only, no delete introduced) [Wave 2]
   - [x] 17-07-PLAN.md — Categories (two-column figure-absent extended LedgerTable; delete → DestructiveConfirmDialog, 409 in-use branch preserved) [Wave 2]
   - [x] 17-08-PLAN.md — Income sources (single-column figure-absent extended LedgerTable; archive-only, no-delete test-locked) [Wave 2]
-- [ ] Phase 18: Shell + auth + polish — nav/Settings/auth almanac skin, `/gsd-ui-review`, RTL/light-dark/reduced-motion/a11y pass, human UAT (UISC-04, UIQA-01/02, FIX-01, UAT-01)
+- [ ] Phase 18: Shell + auth + polish — nav/Settings/auth almanac skin, `/gsd-ui-review`, RTL/light-dark/reduced-motion/a11y pass, human UAT (UISC-04, UIQA-01/02, FIX-01, UAT-01) — **7 plans, 4 waves** · pure-frontend (no backend change; FIX-01 resend = re-POST login)
+  - [ ] 18-01-PLAN.md — Theme-mode foundation (D-03): createAppTheme(direction, mode) + light "ivory paper" tokens + FOUC-safe ThemeModeProvider/useThemeMode + ThemeModeToggle + LocaleProvider/App wiring + settings:theme* i18n [Wave 1]
+  - [ ] 18-02-PLAN.md — Auth client + shell i18n: allauthClient FIX-01 reason branch (verify_email-specific) + allauthVerifyEmail (no backend change) + all common/auth shell keys en/fa [Wave 1]
+  - [ ] 18-03-PLAN.md — LoginPage FIX-01 (warning Alert + inline Resend re-call, disabled/toast) + SignupPage almanac reskin [Wave 2]
+  - [ ] 18-04-PLAN.md — VerifyEmailPage (public /verify-email/:key landing, POST-on-mount states) + NotFoundPage almanac 404 [Wave 2]
+  - [ ] 18-05-PLAN.md — Settings Theme section (Light/Dark/System toggle, immediate-apply outside RHF) + almanac reskin [Wave 2]
+  - [ ] 18-06-PLAN.md — Nav rail + mobile drawer (D-01: active-lit gold, gamification-gated, RTL logical-start) + slimmed AppBar + Router shell layout + /verify-email/:key + catch-all 404 routes [Wave 3]
+  - [ ] 18-07-PLAN.md — UIQA-01 two-theme audit + consolidated EN+FA/RTL HUMAN-UAT (absorbs Phases 13–17 + v1.0 P2/P10/P11/P12 + FIX-01 live round-trip; OPS-01 non-gating D-05) [Wave 4]
 
 **Guardrails:** keep MUI (theme, not re-platform); one new dep (`gsap`/`@gsap/react`); fonts self-hosted; Decimal/`formatMoney` + Persian-digit + RTL parity + reduced-motion on every surface; radial charts get a tabular/aria fallback; app stays shippable each phase.
 
@@ -90,6 +97,6 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
 | 15. Dashboard / Net-worth front page | v1.1 | 6/6 | Verified* — human-UAT open | - |
 | 16. Forward-looking screens | v1.1 | 5/5 | Verified* — human-UAT open | - |
 | 17. Ledger screens | v1.1 | 8/8 | Verified* — human-UAT open | 2026-07-23 |
-| 18. Shell + auth + polish | v1.1 | 0/TBD | Not started | - |
+| 18. Shell + auth + polish | v1.1 | 0/7 | Planned | - |
 
 *Full phase details, success criteria, and cross-cutting constraints for v1.0 are archived in `.planning/milestones/v1.0-ROADMAP.md`.*

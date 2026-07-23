@@ -49,6 +49,10 @@ export const darkTokens = {
   goldDeep,
   garnet,
   turq,
+  // Dark-mode link/text turquoise = the fill hex: turq-on-ink ≈ 6–7:1 (AA-clean),
+  // so no separate darkened ink is needed. Present only for slot-key parity with
+  // `lightTokens.turqText`; the MuiLink override consumes it in light mode only.
+  turqText: turq,
   grow,
   leaf,
   onDark: ink,
@@ -61,12 +65,20 @@ export const lightTokens = {
   textPrimary: "#0C1330", // text.primary (lapis ink)
   textSecondary: "#4C5680", // text.secondary
   textDisabled: "#7E87A6", // text.disabled
-  gold: "#9A7327", // gold.main (deep gold ink)
-  goldDeep: "#7E5E1F", // gold.dark
-  garnet: "#B24A41", // error.main (deep garnet)
-  turq: "#48C4B0", // turq.main (fill, unchanged)
-  grow: "#6E7A2E", // grow.main (deep olive)
+  // UIQA-01 fix: darkened so body-size figure/text inks clear AA 4.5:1 on the LIGHTEST
+  // ground each renders on — verified on parchment (#EAE3CF, the worse card/table ground):
+  //   gold #7A5A1C = 4.96, gold.dark #63481A = 6.63, grow #5C6626 = 4.84, garnet #A63E36 = 4.87.
+  gold: "#7A5A1C", // gold.main (deep antique-gold ink — AA on ivory/parchment)
+  goldDeep: "#63481A", // gold.dark (pressed — darker than gold.main)
+  garnet: "#A63E36", // error.main (deep garnet — AA text on ivory/parchment + safe as fill)
+  turq: "#48C4B0", // turq.main (CONTAINED-FILL only: ink-on-turq = 8.51, AA-safe; NOT for text)
+  // UIQA-01 BLOCKER fix: separate darkened turquoise INK for text/links. The fill hex
+  // #48C4B0 is only 1.85:1 as text on ivory (illegible); #1F6F62 = 5.16 ivory / 4.67
+  // parchment. Consumed by the light-mode MuiLink override (theme/index.ts) so every
+  // `<Link color="primary">` recovery affordance is legible in light mode.
+  turqText: "#1F6F62",
+  grow: "#5C6626", // grow.main (deep olive — AA on ivory/parchment)
   leaf: "rgba(154,115,39,.32)", // leaf hairline
   onDark: "#0C1330", // ink contrastText on turq/gold/grow fills
-  onGarnet: "#F4EEDD", // ivory contrastText on error fill
+  onGarnet: "#F4EEDD", // ivory contrastText on error fill (ivory-on-garnet = 5.39, AA-safe)
 };

@@ -1,6 +1,11 @@
 import { createTheme } from "@mui/material/styles";
 import { darkTokens, lightTokens } from "./tokens";
 
+// Which MUI `<Link>` colors resolve to `primary.main` (= turq fill) and therefore
+// need the darkened text-turquoise ink in light mode. `undefined` is included because
+// MUI's Link defaults `color="primary"` implicitly.
+const PRIMARY_LINK_COLORS = new Set<unknown>([undefined, "primary"]);
+
 // Font-family stacks (registered face names — RESEARCH Pitfall 2, use EXACTLY):
 //   Fontsource variable packages register as "<Name> Variable" (Vazirmatn); the static
 //   packages register the bare display name ("Playfair Display", "JetBrains Mono").
@@ -102,6 +107,21 @@ export function createAppTheme(direction: "ltr" | "rtl", mode: "light" | "dark" 
       MuiDivider: {
         styleOverrides: {
           root: ({ theme }) => ({ borderColor: theme.palette.leaf.main }),
+        },
+      },
+      // UIQA-01 BLOCKER fix — light-mode link legibility. `<Link color="primary">`
+      // (the sole recovery affordance on 404 / verify-email / auth cross-links) resolves
+      // to primary.main = turq fill #48C4B0, which is only 1.85:1 as TEXT on ivory
+      // (illegible). In LIGHT mode only, repoint primary-colored link text to the
+      // darkened text-turquoise ink `lightTokens.turqText` (#1F6F62 = 5.16 ivory /
+      // 4.67 parchment, AA-clean). Dark mode is untouched (returns {} — link stays the
+      // AA-safe turq-on-ink), so the dark theme renders byte-identically.
+      MuiLink: {
+        styleOverrides: {
+          root: ({ theme, ownerState }) =>
+            theme.palette.mode === "light" && PRIMARY_LINK_COLORS.has(ownerState.color)
+              ? { color: lightTokens.turqText, textDecorationColor: lightTokens.turqText }
+              : {},
         },
       },
       // D-14-01 (LOCKED) — the ordinary-Button / `primary` treatment, finalizing the

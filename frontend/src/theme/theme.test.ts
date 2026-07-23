@@ -90,14 +90,89 @@ describe("createAppTheme — light 'ivory paper' variant (UISC-04 / D-03)", () =
     expect(theme.palette.background.default).toBe("#F4EEDD");
     expect(theme.palette.background.paper).toBe("#EAE3CF");
     expect(theme.palette.text.primary).toBe("#0C1330");
-    expect(theme.palette.error.main).toBe("#B24A41");
-    expect(theme.palette.gold.main).toBe("#9A7327");
   });
 
   it("keeps the dark almanac palette as the identity default (no mode arg)", () => {
     const theme = createAppTheme("ltr");
     expect(theme.palette.mode).toBe("dark");
     expect(theme.palette.background.default).toBe("#0C1330");
+  });
+});
+
+// UIQA-01 contrast regression lock. Every hex below was recomputed (WCAG 2.x) against the
+// LIGHTEST ground it renders on — the parchment card/table surface #EAE3CF (the worse of
+// ivory #F4EEDD / parchment) — and clears AA-normal 4.5:1. These assertions fail loudly if
+// a future edit silently re-lightens an ink back below AA.
+describe("createAppTheme — light AA figure/link inks (UIQA-01 regression lock)", () => {
+  const theme = createAppTheme("ltr", "light");
+
+  // WCAG relative-luminance contrast, computed from hex (no browser needed).
+  const lin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const lum = (hex: string) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+  const ratio = (a: string, b: string) => {
+    const la = lum(a);
+    const lb = lum(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  };
+  const IVORY = "#F4EEDD"; // background.default
+  const PARCHMENT = "#EAE3CF"; // background.paper (worse ground)
+
+  it("locks the darkened figure inks that fell below AA in the UIQA-01 audit", () => {
+    expect(theme.palette.gold.main).toBe("#7A5A1C");
+    expect(theme.palette.gold.dark).toBe("#63481A");
+    expect(theme.palette.grow.main).toBe("#5C6626");
+    expect(theme.palette.error.main).toBe("#A63E36");
+  });
+
+  it("every light figure ink clears AA-normal 4.5:1 on BOTH ivory and parchment", () => {
+    for (const ink of [
+      theme.palette.gold.main,
+      theme.palette.grow.main,
+      theme.palette.error.main,
+    ]) {
+      expect(ratio(ink, IVORY)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(ink, PARCHMENT)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("darkens light-mode primary-colored Link TEXT to the AA text-turquoise ink (BLOCKER)", () => {
+    type StyleCallback = (props: {
+      theme: ReturnType<typeof createAppTheme>;
+      ownerState: { color?: string };
+    }) => Record<string, unknown>;
+    const linkRoot = theme.components?.MuiLink?.styleOverrides?.root as StyleCallback;
+    expect(linkRoot).toBeTypeOf("function");
+
+    // color="primary" (and the implicit default `undefined`) get the darkened ink.
+    const primaryStyle = linkRoot({ theme, ownerState: { color: "primary" } });
+    expect(primaryStyle.color).toBe("#1F6F62");
+    expect(linkRoot({ theme, ownerState: {} }).color).toBe("#1F6F62");
+
+    // The turquoise text ink itself clears AA-normal on both light grounds…
+    expect(ratio("#1F6F62", IVORY)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("#1F6F62", PARCHMENT)).toBeGreaterThanOrEqual(4.5);
+    // …and it is NOT the illegible turq fill hex (which stays for contained buttons only).
+    expect(primaryStyle.color).not.toBe("#48C4B0");
+    expect(theme.palette.primary.main).toBe("#48C4B0");
+  });
+
+  it("leaves the dark theme's Link untouched (byte-identical dark render)", () => {
+    type StyleCallback = (props: {
+      theme: ReturnType<typeof createAppTheme>;
+      ownerState: { color?: string };
+    }) => Record<string, unknown>;
+    const darkTheme = createAppTheme("ltr", "dark");
+    const linkRoot = darkTheme.components?.MuiLink?.styleOverrides?.root as StyleCallback;
+    // Dark mode returns no override → link keeps the AA-safe turq-on-ink default.
+    expect(linkRoot({ theme: darkTheme, ownerState: { color: "primary" } })).toEqual({});
   });
 });
 

@@ -1,9 +1,12 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Routes, Route, Navigate } from "react-router";
-import { Toolbar } from "@mui/material";
+import { Toolbar, Box } from "@mui/material";
 import { ProtectedRoute } from "../auth/ProtectedRoute";
+import { useAuthStore } from "../auth/authStore";
 import { LoginPage } from "../features/auth-shell/LoginPage";
 import { SignupPage } from "../features/auth-shell/SignupPage";
+import { VerifyEmailPage } from "../features/auth-shell/VerifyEmailPage";
+import { NotFoundPage } from "../components/NotFoundPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { AccountsPage } from "../features/accounts/AccountsPage";
 import { CategoriesPage } from "../features/categories/CategoriesPage";
@@ -21,6 +24,7 @@ import { GoalsPage } from "../features/goals/GoalsPage";
 import { SpendForecastPage } from "../features/predictions/SpendForecastPage";
 import { AchievementsPage } from "../features/achievements/AchievementsPage";
 import { AppBar } from "./AppBar";
+import { NavRail } from "./NavRail";
 
 // DEV-only specimen gallery (D-07 / UITH-03). `import.meta.env.DEV` is statically replaced
 // with `false` in the production build, so Vite drops this branch AND the lazy dynamic import
@@ -32,13 +36,28 @@ const AlmanacGallery = import.meta.env.DEV
   : null;
 
 export function AppRouter() {
+  // Shared mobile-drawer state: the AppBar hamburger opens it, the NavRail temporary drawer
+  // consumes it (D-01). The permanent rail (≥md) ignores it.
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const status = useAuthStore((s) => s.status);
+
   return (
     <>
-      <AppBar />
-      <Toolbar /> {/* spacer beneath the fixed AppBar, per UI-SPEC's xl layout-gap token */}
-      <Routes>
+      <AppBar onMenuClick={() => setMobileOpen(true)} />
+      {/* Rail + content shell. The rail mounts only when authenticated; public/unauth pages
+          (login/signup/verify/404) render full-width with no rail. */}
+      <Box sx={{ display: "flex" }}>
+        {status === "authenticated" && (
+          <NavRail mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
+        )}
+        <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Toolbar /> {/* spacer beneath the fixed AppBar, per UI-SPEC's xl layout-gap token */}
+          <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
+        {/* Public verify-email landing — NOT ProtectedRoute-wrapped (like /login). Closes the
+            gap where the backend emails {FRONTEND_URL}/verify-email/{key} but no route existed. */}
+        <Route path="/verify-email/:key" element={<VerifyEmailPage />} />
         <Route
           path="/"
           element={<ProtectedRoute><FrontPage /></ProtectedRoute>}
@@ -102,7 +121,11 @@ export function AppRouter() {
             }
           />
         )}
-      </Routes>
+        {/* Catch-all 404 — MUST be LAST so real routes resolve first (Pitfall 9 / T-18-14). */}
+        <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Box>
+      </Box>
     </>
   );
 }

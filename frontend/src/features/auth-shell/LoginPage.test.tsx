@@ -6,6 +6,7 @@ import { MemoryRouter, Routes, Route } from "react-router";
 import i18n from "../../i18n";
 import { useAuthStore } from "../../auth/authStore";
 import { LoginPage } from "./LoginPage";
+import * as allauthClient from "../../lib/api/allauthClient";
 
 function renderPage() {
   return render(
@@ -70,9 +71,7 @@ describe("LoginPage", () => {
   });
 
   it("shows the auth-failure copy on invalid credentials and does not navigate", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ status: 401, data: {}, meta: { is_authenticated: false } }), { status: 401 }),
-    );
+    vi.spyOn(allauthClient, "allauthLogin").mockResolvedValue({ ok: false, reason: "invalid-credentials" });
 
     const user = userEvent.setup();
     renderPage();
@@ -80,8 +79,103 @@ describe("LoginPage", () => {
     await user.type(screen.getByLabelText(/password/i), "wrong-password");
     await user.click(screen.getByRole("button", { name: /log in/i }));
 
-    expect(await screen.findByText(/incorrect email or password/i)).toBeInTheDocument();
+    const errorAlert = await screen.findByText(/incorrect email or password/i);
+    expect(errorAlert).toBeInTheDocument();
+    // It's the garnet error alert, NOT the warning unverified alert.
+    expect(errorAlert.closest(".MuiAlert-root")).toHaveClass("MuiAlert-standardError");
+    expect(screen.queryByText(/isn't verified yet/i)).not.toBeInTheDocument();
     expect(screen.queryByText("settings page")).not.toBeInTheDocument();
     expect(useAuthStore.getState().status).toBe("unauthenticated");
+  });
+
+  it("shows the generic error copy on a network failure and does not navigate", async () => {
+    vi.spyOn(allauthClient, "allauthLogin").mockResolvedValue({ ok: false, reason: "network" });
+
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText(/email/i), "person@example.com");
+    await user.type(screen.getByLabelText(/password/i), "some-password");
+    await user.click(screen.getByRole("button", { name: /log in/i }));
+
+    expect(await screen.findByText(/something went wrong/i)).toBeInTheDocument();
+    expect(screen.queryByText("settings page")).not.toBeInTheDocument();
+    expect(useAuthStore.getState().status).toBe("unauthenticated");
+  });
+
+  it("shows a warning Alert + inline Resend on unverified-email and stays on the page", async () => {
+    vi.spyOn(allauthClient, "allauthLogin").mockResolvedValue({ ok: false, reason: "unverified-email" });
+
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText(/email/i), "person@example.com");
+    await user.type(screen.getByLabelText(/password/i), "correct-password");
+    await user.click(screen.getByRole("button", { name: /log in/i }));
+
+    const warningBody = await screen.findByText(/isn't verified yet/i);
+    expect(warningBody).toBeInTheDocument();
+    expect(warningBody.closest(".MuiAlert-root")).toHaveClass("MuiAlert-standardWarning");
+    // Inline Resend action present.
+    expect(screen.getByRole("button", { name: /resend verification email/i })).toBeInTheDocument();
+    // User stays; no wrong-creds garnet error alongside.
+    expect(screen.queryByText(/incorrect email or password/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("settings page")).not.toBeInTheDocument();
+    expect(useAuthStore.getState().status).toBe("unauthenticated");
+  });
+
+  it("resend re-calls allauthLogin with the same credentials, toasts success, and disables the button in flight", async () => {
+    let resolveResend: ((v: allauthClient.LoginResult) => void) | undefined;
+    const loginMock = vi
+      .spyOn(allauthClient, "allauthLogin")
+      .mockResolvedValueOnce({ ok: false, reason: "unverified-email" })
+      .mockImplementationOnce(
+        () =>
+          new Promise<allauthClient.LoginResult>((resolve) => {
+            resolveResend = resolve;
+          }),
+      );
+
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText(/email/i), "person@example.com");
+    await user.type(screen.getByLabelText(/password/i), "correct-password");
+    await user.click(screen.getByRole("button", { name: /log in/i }));
+
+    const resendButton = await screen.findByRole("button", { name: /resend verification email/i });
+    await user.click(resendButton);
+
+    // Resend re-called allauthLogin with the SAME credentials.
+    expect(loginMock).toHaveBeenCalledTimes(2);
+    expect(loginMock).toHaveBeenLastCalledWith("person@example.com", "correct-password");
+    // Disabled while in flight.
+    await waitFor(() => expect(resendButton).toBeDisabled());
+
+    // Resolve the resend -> success toast + button re-enabled.
+    resolveResend!({ ok: false, reason: "unverified-email" });
+    expect(await screen.findByText(/verification email sent/i)).toBeInTheDocument();
+    await waitFor(() => expect(resendButton).not.toBeDisabled());
+  });
+
+  it("preserves the happy path: a successful login after an unverified attempt still runs the JWT bridge + navigate", async () => {
+    vi.spyOn(allauthClient, "allauthLogin")
+      .mockResolvedValueOnce({ ok: false, reason: "unverified-email" })
+      .mockResolvedValueOnce({ ok: true });
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ access: "fresh-access-token" }), { status: 200 }),
+    );
+
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(screen.getByLabelText(/email/i), "person@example.com");
+    await user.type(screen.getByLabelText(/password/i), "correct-password");
+    await user.click(screen.getByRole("button", { name: /log in/i }));
+
+    // First attempt -> unverified warning.
+    await screen.findByText(/isn't verified yet/i);
+
+    // Second submit succeeds -> JWT bridge + navigate.
+    await user.click(screen.getByRole("button", { name: /log in/i }));
+    await waitFor(() => expect(screen.getByText("settings page")).toBeInTheDocument());
+    expect(useAuthStore.getState().status).toBe("authenticated");
+    expect(useAuthStore.getState().accessToken).toBe("fresh-access-token");
   });
 });

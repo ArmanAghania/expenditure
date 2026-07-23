@@ -11,5 +11,9 @@
   "currencyXAU": "Gold (equivalent)",
   "saveButton": "Save changes",
   "saveSuccess": "Settings saved",
-  "saveError": "Couldn't save your settings. Please try again."
+  "saveError": "Couldn't save your settings. Please try again.",
+  "themeHeading": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "System"
 }

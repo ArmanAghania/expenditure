@@ -11,5 +11,9 @@
   "currencyXAU": "طلا",
   "saveButton": "ذخیره تغییرات",
   "saveSuccess": "تنظیمات ذخیره شد",
-  "saveError": "ذخیره تنظیمات با مشکل مواجه شد. لطفاً دوباره تلاش کنید."
+  "saveError": "ذخیره تنظیمات با مشکل مواجه شد. لطفاً دوباره تلاش کنید.",
+  "themeHeading": "پوسته",
+  "themeLight": "روشن",
+  "themeDark": "تیره",
+  "themeSystem": "سیستم"
 }

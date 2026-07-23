@@ -12,5 +12,11 @@
   "settingsMenuItem": "تنظیمات",
   "signOut": "خروج",
   "genericError": "مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
-  "cancel": "انصراف"
+  "cancel": "انصراف",
+  "primaryNavLabel": "ناوبری اصلی",
+  "openNavDrawer": "باز کردن منو",
+  "closeNavDrawer": "بستن منو",
+  "notFoundHeading": "صفحه پیدا نشد",
+  "notFoundBody": "این صفحه وجود ندارد یا جابه‌جا شده است.",
+  "backToDashboard": "بازگشت به داشبورد"
 }

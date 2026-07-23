@@ -12,5 +12,11 @@
   "settingsMenuItem": "Settings",
   "signOut": "Sign out",
   "genericError": "Something went wrong. Please try again.",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "primaryNavLabel": "Primary navigation",
+  "openNavDrawer": "Open navigation",
+  "closeNavDrawer": "Close navigation",
+  "notFoundHeading": "Page not found",
+  "notFoundBody": "That page doesn't exist or has moved.",
+  "backToDashboard": "Back to dashboard"
 }

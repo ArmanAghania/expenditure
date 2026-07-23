@@ -9,19 +9,15 @@ import { LocaleProvider } from "../features/locale/LocaleProvider";
 import { useAuthStore } from "../auth/authStore";
 import { AppBar } from "./AppBar";
 
-// Default settings response for the mocked fetch. `gamification_enabled` drives the
-// conditionally-rendered Achievements nav item (12-09 / D-05): ON shows it, OFF hides it.
-let gamificationEnabled = true;
-
-function renderAppBar() {
+function renderAppBar(onMenuClick?: () => void) {
   // The bell mounts inside the authenticated fragment and immediately runs its
-  // unread-count + settings queries, so AppBar now needs a QueryClientProvider.
+  // unread-count + settings queries, so AppBar needs a QueryClientProvider.
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={queryClient}>
         <LocaleProvider>
-          <MemoryRouter><AppBar /></MemoryRouter>
+          <MemoryRouter><AppBar onMenuClick={onMenuClick} /></MemoryRouter>
         </LocaleProvider>
       </QueryClientProvider>
     </I18nextProvider>,
@@ -30,9 +26,8 @@ function renderAppBar() {
 
 describe("AppBar", () => {
   beforeEach(() => {
-    gamificationEnabled = true;
-    // Keep the bell's queries quiet so existing assertions stay stable: 0
-    // unread -> the badge is hidden and the bell label is the zero form.
+    // Keep the bell's queries quiet so assertions stay stable: 0 unread -> the badge is
+    // hidden and the bell label is the zero form.
     vi.spyOn(globalThis, "fetch").mockImplementation((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/api/users/me/settings/")) {
@@ -42,7 +37,7 @@ describe("AppBar", () => {
               locale: "en",
               calendar_pref: "gregorian",
               default_currency: "IRR",
-              gamification_enabled: gamificationEnabled,
+              gamification_enabled: true,
             }),
             { status: 200 },
           ),
@@ -60,7 +55,9 @@ describe("AppBar", () => {
     useAuthStore.setState({ accessToken: null, status: "unauthenticated" });
     renderAppBar();
     expect(screen.getByRole("button", { name: "EN" })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/open menu/i)).not.toBeInTheDocument();
+    // No authenticated chrome: no hamburger, no account menu, no bell.
+    expect(screen.queryByLabelText(/open navigation/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Open menu")).not.toBeInTheDocument();
   });
 
   it("hides the notification bell when unauthenticated", () => {
@@ -69,10 +66,10 @@ describe("AppBar", () => {
     expect(screen.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
   });
 
-  it("shows the hamburger nav menu icon when authenticated", () => {
+  it("shows the mobile hamburger (nav drawer opener) when authenticated", () => {
     useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
     renderAppBar();
-    expect(screen.getByLabelText(/open menu/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/open navigation/i)).toBeInTheDocument();
   });
 
   it("shows the notification bell when authenticated", () => {
@@ -81,59 +78,26 @@ describe("AppBar", () => {
     expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument();
   });
 
-  it("renders the bell before the hamburger within the authenticated fragment", () => {
+  it("the hamburger calls onMenuClick to open the nav drawer", async () => {
     useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
-    renderAppBar();
-    const buttons = screen.getAllByRole("button");
-    const names = buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent);
-    expect(names.indexOf("Notifications")).toBeLessThan(names.indexOf("Open menu"));
+    const onMenuClick = vi.fn();
+    const user = userEvent.setup();
+    renderAppBar(onMenuClick);
+    await user.click(screen.getByLabelText(/open navigation/i));
+    expect(onMenuClick).toHaveBeenCalledTimes(1);
   });
 
-  it("opening the nav menu shows all items in the UI-SPEC §1 contract order", async () => {
+  it("the account menu holds ONLY Settings + Sign out (destinations moved to the rail)", async () => {
     useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
     const user = userEvent.setup();
     renderAppBar();
-    await user.click(screen.getByLabelText(/open menu/i));
-    // The Achievements item is conditionally rendered once the settings query resolves
-    // (gamification_enabled ON) -- wait for it before snapshotting the order.
-    await screen.findByText("Achievements");
+    // The account menu opener carries the settingsMenuLabel ("Open menu").
+    await user.click(screen.getByLabelText("Open menu"));
     const items = screen.getAllByRole("menuitem").map((el) => el.textContent);
-    // Phase 6 (06-12) adds Dashboard (the authenticated landing surface) first,
-    // and Cheques + Recurring immediately after Transactions, per UI-SPEC §1.
-    // Phase 8 (08-08) adds Assets immediately after Accounts, per 08-UI-SPEC §1.
-    // Phase 10 (10-07) adds Net worth immediately after Dashboard -- the core-payoff
-    // overview at the top of the financial screens, per 10-UI-SPEC §1.
-    // Phase 11 (11-08) adds Goals then Spend forecast immediately after Net worth --
-    // the forward-looking financial screens, per 11-UI-SPEC §1.
-    // Phase 12 (12-09) adds Achievements immediately after Spend forecast, gated on the
-    // gamification opt-out (D-05), per 12-UI-SPEC §1.
-    expect(items).toEqual([
-      "Dashboard",
-      "Net worth",
-      "Goals",
-      "Spend forecast",
-      "Achievements",
-      "Transactions",
-      "Cheques",
-      "Recurring",
-      "Accounts",
-      "Assets",
-      "Categories",
-      "Income sources",
-      "Settings",
-      "Sign out",
-    ]);
-  });
-
-  it("hides the Achievements nav item when the gamification opt-out is OFF (D-05)", async () => {
-    gamificationEnabled = false;
-    useAuthStore.setState({ accessToken: "fake", status: "authenticated" });
-    const user = userEvent.setup();
-    renderAppBar();
-    await user.click(screen.getByLabelText(/open menu/i));
-    // Settings resolve to gamification_enabled=false -> the item never appears. Wait for
-    // a stable inherited item, then assert Achievements is absent.
-    await screen.findByText("Spend forecast");
+    expect(items).toEqual(["Settings", "Sign out"]);
+    // Destinations are no longer in the AppBar — they live in the NavRail now.
+    expect(screen.queryByText("Transactions")).not.toBeInTheDocument();
+    expect(screen.queryByText("Net worth")).not.toBeInTheDocument();
     expect(screen.queryByText("Achievements")).not.toBeInTheDocument();
   });
 });

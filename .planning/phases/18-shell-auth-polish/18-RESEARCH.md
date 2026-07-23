@@ -473,11 +473,11 @@ Source of hexes: 18-UI-SPEC §Color (APPROVED). Add a light token group to `toke
 | `text.primary` | `#F2ECD8` | `#0C1330` (lapis ink) | ~15:1 ✅ |
 | `text.secondary` | `#9AA4C6` | `#4C5680` | ~6:1 ✅ (non-essential) |
 | `text.disabled` | `#5C6690` | `#7E87A6` | decorative |
-| `gold.main` (ink) | `#E3C06A` | `#9A7327` (deep gold ink) | ~4.6:1 ✅ |
-| `gold.dark` / rule graphic | `#C99B3F` | `#7E5E1F` (rule graphic may use `#C99B3F`) | graphic |
-| `turq` fill / as-text | `#48C4B0` | fill `#48C4B0`; as text on ivory `#2E8577` | ink-on-turq ✅ |
-| `grow` | `#C9D18A` | `#6E7A2E` (deep olive) | ~4.7:1 ✅ |
-| `error.main` (garnet) | `#D06D63` | `#B24A41`; `contrastText` = ivory | ~4.8:1 ✅ |
+| `gold.main` (ink) | `#E3C06A` | `#7A5A1C` (deep antique-gold ink) | 4.96 parchment / 5.48 ivory ✅ — *UIQA-01 corrected from `#9A7327` (was 3.37/3.73, FAIL)* |
+| `gold.dark` / rule graphic | `#C99B3F` | `#63481A` (rule graphic may use `#C99B3F`) | graphic (6.63 parchment) — *UIQA-01: darkened from `#7E5E1F` to stay darker than gold.main* |
+| `turq` fill / as-text | `#48C4B0` | fill `#48C4B0`; as Link text `#1F6F62` (light-mode MuiLink override) | fill ink-on-turq 8.51 ✅ / text ink 5.16 ivory / 4.67 parchment ✅ — *UIQA-01 BLOCKER: `#2E8577` was 3.82/3.46 & the fill as text = 1.85 (illegible); `#1F6F62` is AA-safe* |
+| `grow` | `#C9D18A` | `#5C6626` (deep olive) | 4.84 parchment / 5.36 ivory ✅ — *UIQA-01 corrected from `#6E7A2E` (was 3.65/4.04, FAIL)* |
+| `error.main` (garnet) | `#D06D63` | `#A63E36`; `contrastText` = ivory | text 4.87 parchment / 5.39 ivory ✅; fill 5.39 ✅ — *UIQA-01 corrected from `#B24A41` (was 4.15 on parchment, FAIL)* |
 | `leaf` hairline | `rgba(227,192,106,.22)` | `rgba(154,115,39,.32)` | border |
 
 **Verification step (build-time, before UIQA-01):** compute each essential pair's ratio (e.g. a tiny node script or an online checker) and assert ≥ 4.5:1; the UI-SPEC already asserts these — re-confirm after implementation since hexes are transcribed by hand.
@@ -493,7 +493,7 @@ The audit surface **doubles** vs prior phases (second theme). Matrix:
 Structure for `/gsd-ui-review`:
 1. **Chrome surfaces (new/changed):** AppBar, nav rail (≥md) + mobile drawer (<md), account menu, Settings incl. the new Theme section, LoginPage (both `reason` states + Resend), SignupPage, VerifyEmailPage (verifying/success/failure), NotFoundPage, protected-redirect + loaders.
 2. **Every prior screen (chrome now re-skinned + light variant new):** Dashboard/front page, Transactions, Cheques, Recurring, Accounts, Assets, Categories, Income sources, Goals, Spend forecast, Achievements — each re-audited in **light** (dark was audited in 13–17).
-3. **Per config assert:** RTL logical-start rail + mirrored chrome; 44×44 targets; active-lit gold correct; AA contrast (esp. gold-ink `#9A7327`, garnet `#B24A41`, grow `#6E7A2E` on ivory/parchment); reduced-motion → final-state; Persian digits/ZWNJ intact; no gold-as-CTA/nav.
+3. **Per config assert:** RTL logical-start rail + mirrored chrome; 44×44 targets; active-lit gold correct; AA contrast (esp. gold-ink `#7A5A1C`, garnet `#A63E36`, grow `#5C6626`, link-ink `#1F6F62` on ivory/parchment — UIQA-01-corrected); reduced-motion → final-state; Persian digits/ZWNJ intact; no gold-as-CTA/nav.
 4. **Drive the audit-fix loop** (Claude's discretion per CONTEXT.md) until clean.
 
 ---

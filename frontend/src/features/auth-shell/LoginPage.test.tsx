@@ -1,22 +1,28 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ThemeProvider } from "@mui/material/styles";
 import { I18nextProvider } from "react-i18next";
 import { MemoryRouter, Routes, Route } from "react-router";
 import i18n from "../../i18n";
+import { createAppTheme } from "../../theme";
 import { useAuthStore } from "../../auth/authStore";
 import { LoginPage } from "./LoginPage";
 import * as allauthClient from "../../lib/api/allauthClient";
 
+const theme = createAppTheme("ltr");
+
 function renderPage() {
   return render(
     <I18nextProvider i18n={i18n}>
-      <MemoryRouter initialEntries={["/login"]}>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/settings" element={<div>settings page</div>} />
-        </Routes>
-      </MemoryRouter>
+      <ThemeProvider theme={theme}>
+        <MemoryRouter initialEntries={["/login"]}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/settings" element={<div>settings page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>
     </I18nextProvider>,
   );
 }
@@ -82,7 +88,7 @@ describe("LoginPage", () => {
     const errorAlert = await screen.findByText(/incorrect email or password/i);
     expect(errorAlert).toBeInTheDocument();
     // It's the garnet error alert, NOT the warning unverified alert.
-    expect(errorAlert.closest(".MuiAlert-root")).toHaveClass("MuiAlert-standardError");
+    expect(errorAlert.closest(".MuiAlert-root")).toHaveClass("MuiAlert-colorError");
     expect(screen.queryByText(/isn't verified yet/i)).not.toBeInTheDocument();
     expect(screen.queryByText("settings page")).not.toBeInTheDocument();
     expect(useAuthStore.getState().status).toBe("unauthenticated");
@@ -113,7 +119,7 @@ describe("LoginPage", () => {
 
     const warningBody = await screen.findByText(/isn't verified yet/i);
     expect(warningBody).toBeInTheDocument();
-    expect(warningBody.closest(".MuiAlert-root")).toHaveClass("MuiAlert-standardWarning");
+    expect(warningBody.closest(".MuiAlert-root")).toHaveClass("MuiAlert-colorWarning");
     // Inline Resend action present.
     expect(screen.getByRole("button", { name: /resend verification email/i })).toBeInTheDocument();
     // User stays; no wrong-creds garnet error alongside.

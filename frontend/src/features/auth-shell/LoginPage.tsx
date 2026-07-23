@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { Box, Card, CardContent, TextField, Button, Typography, Link, Alert } from "@mui/material";
+import { Box, Card, CardContent, TextField, Button, Link, Alert, Snackbar } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useNavigate } from "react-router";
 import { allauthLogin, getCsrfToken } from "../../lib/api/allauthClient";
 import { useAuthStore } from "../../auth/authStore";
+import { Masthead } from "../../components/almanac";
 
 export function LoginPage() {
   const { t } = useTranslation(["auth", "common"]);
@@ -11,16 +12,32 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [unverified, setUnverified] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [toast, setToast] = useState<{ open: boolean; severity: "success" | "error" }>({
+    open: false,
+    severity: "success",
+  });
   const [submitting, setSubmitting] = useState(false);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setUnverified(false);
     setSubmitting(true);
     try {
       const loginResult = await allauthLogin(email, password);
       if (!loginResult.ok) {
-        setError(loginResult.reason === "network" ? t("common:genericError") : t("auth:authError"));
+        // FIX-01: split the failure into three reason states. An unverified
+        // email (correct password, account stuck in the verify_email pending
+        // stage) gets a distinct warning Alert + inline Resend; the user
+        // stays on the page. Wrong credentials keep the existing garnet error
+        // Alert; a network failure gets the generic copy.
+        if (loginResult.reason === "unverified-email") {
+          setUnverified(true);
+        } else {
+          setError(loginResult.reason === "network" ? t("common:genericError") : t("auth:authError"));
+        }
         return;
       }
       // Session login succeeded -- mint the JWT pair via Phase 1's bridge
@@ -52,12 +69,45 @@ export function LoginPage() {
     }
   };
 
+  const onResend = async () => {
+    // Resend = re-call allauthLogin with the credentials already in state:
+    // allauth auto-sends the verification email at login. No backend change,
+    // no dedicated resend endpoint. The button is disabled while in flight.
+    setResending(true);
+    try {
+      const r = await allauthLogin(email, password);
+      // Success if the account authenticated (verified in the meantime) or is
+      // still in the unverified pending stage (the resend was accepted).
+      const ok = r.ok || r.reason === "unverified-email";
+      setToast({ open: true, severity: ok ? "success" : "error" });
+    } catch {
+      setToast({ open: true, severity: "error" });
+    } finally {
+      setResending(false);
+    }
+  };
+
   return (
     <Box sx={{ display: "flex", justifyContent: "center", pt: 8 }}>
       <Card sx={{ maxWidth: 440, width: "100%" }}>
         <CardContent>
-          <Typography variant="h4" gutterBottom>{t("auth:loginHeading")}</Typography>
+          <Box sx={{ mb: 2 }}>
+            <Masthead title={t("auth:loginHeading")} />
+          </Box>
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+          {unverified && (
+            <Alert
+              severity="warning"
+              sx={{ mb: 2 }}
+              action={
+                <Button color="inherit" size="small" onClick={onResend} disabled={resending}>
+                  {t("auth:resendVerification")}
+                </Button>
+              }
+            >
+              {t("auth:emailUnverified")}
+            </Alert>
+          )}
           <Box component="form" onSubmit={onSubmit} noValidate>
             <TextField
               fullWidth margin="normal" label={t("auth:emailLabel")} type="email"
@@ -73,11 +123,20 @@ export function LoginPage() {
               {t("auth:loginCta")}
             </Button>
           </Box>
-          <Typography sx={{ mt: 2 }}>
+          <Box sx={{ mt: 2 }}>
             <Link component={RouterLink} to="/signup">{t("auth:loginToSignupLink")}</Link>
-          </Typography>
+          </Box>
         </CardContent>
       </Card>
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={4000}
+        onClose={() => setToast((s) => ({ ...s, open: false }))}
+      >
+        <Alert severity={toast.severity}>
+          {toast.severity === "success" ? t("auth:resendSuccess") : t("auth:resendError")}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

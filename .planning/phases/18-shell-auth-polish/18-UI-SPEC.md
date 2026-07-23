@@ -1,7 +1,8 @@
 ---
 phase: 18
 slug: shell-auth-polish
-status: draft
+status: approved
+reviewed_at: 2026-07-23
 shadcn_initialized: false
 preset: not applicable (MUI, not shadcn)
 created: 2026-07-23
@@ -363,14 +364,14 @@ The shell carries **no aggregate figure**, so it wires **NO count-up** and **no 
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** APPROVED by gsd-ui-checker 2026-07-23 - all 6 dimensions PASS. Faithful COMPOSITION/DELTA over the LOCKED almanac design system + the approved Phase-13..17 foundation; within UISC-04 scope. D-01 (nav rail), D-03 (light "ivory paper" variant, the one sanctioned new-token surface; every essential light value AA ≥ 4.5:1, UIQA-01 re-verifies both themes), and FIX-01 (unverified-email login) each recorded explicitly. Zero new npm dependency; RTL rail-at-logical-start, 44×44 targets, reduced-motion final-state, en/fa parity + ZWNJ all satisfied. 4 non-blocking Open Questions remain planner decisions. Note: the only invisible char present is U+200C (ZWNJ), the legitimate Persian half-space required by the ZWNJ-preserved copy contract; confirmed false positive, not an injection risk.
 
 ---
 

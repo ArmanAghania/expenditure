@@ -4,6 +4,7 @@ import { useMemo, useEffect, useState, createContext, useContext, type ReactNode
 import { useTranslation } from "react-i18next";
 import { createLtrCache, createRtlCache } from "../../theme/emotionCache";
 import { createAppTheme } from "../../theme";
+import { useThemeMode } from "../theme/ThemeModeProvider";
 
 const ltrCache = createLtrCache();
 const rtlCache = createRtlCache();
@@ -23,8 +24,12 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     (i18n.resolvedLanguage as Locale) ?? "en",
   );
 
+  const { resolvedMode } = useThemeMode();
   const direction = locale === "fa" ? "rtl" : "ltr";
-  const theme = useMemo(() => createAppTheme(direction), [direction]);
+  const theme = useMemo(
+    () => createAppTheme(direction, resolvedMode),
+    [direction, resolvedMode],
+  );
   const cache = direction === "rtl" ? rtlCache : ltrCache;
 
   // The single effect that keeps i18next, <html dir/lang>, and theme direction in

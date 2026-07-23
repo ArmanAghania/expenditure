@@ -54,9 +54,9 @@ A re-skin + re-composition of the entire app into the Persian financial-almanac 
 | UISC-01 | 15 | Complete (automated-verified, 20/20 — incl. read-only YearWheel endpoint; front-page visual UAT open) |
 | UISC-02 | 16 | Complete (automated-verified, 10/10; forward-looking screens visual UAT open) |
 | UISC-03 | 17 | Complete (automated-verified, 38/38; ledger screens visual UAT open) |
-| UISC-04 | 18 | Pending |
-| UIQA-01 | 18 | Pending |
-| UIQA-02 | 18 | Pending |
+| UISC-04 | 18 | Complete (automated-verified, 26/26; shell/auth/light-theme — consolidated browser UAT open) |
+| UIQA-01 | 18 | Complete (two-theme audit driven to clean — light-mode link-contrast blocker fixed + regression-locked) |
+| UIQA-02 | 18 | Complete (automated baseline green; consolidated EN+FA browser UAT authored, human pass open) |
 | OPS-01 | 13 | Code seal verified; ⚠ live token rotation pending operator (security) |
-| FIX-01 | 18 | Pending |
-| UAT-01 | 18 | Pending |
+| FIX-01 | 18 | Complete (automated-verified, pure-frontend — verify_email-specific detection + inline Resend + /verify-email/:key; live email round-trip in consolidated UAT) |
+| UAT-01 | 18 | Complete (consolidated UAT authored absorbing Phases 13–17 + v1.0 P2/P10/P11/P12; browser pass open) |

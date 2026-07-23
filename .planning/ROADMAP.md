@@ -68,9 +68,9 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
 - [ ] Phase 18: Shell + auth + polish — nav/Settings/auth almanac skin, `/gsd-ui-review`, RTL/light-dark/reduced-motion/a11y pass, human UAT (UISC-04, UIQA-01/02, FIX-01, UAT-01) — **7 plans, 4 waves** · pure-frontend (no backend change; FIX-01 resend = re-POST login)
   - [x] 18-01-PLAN.md — Theme-mode foundation (D-03): createAppTheme(direction, mode) + light "ivory paper" tokens + FOUC-safe ThemeModeProvider/useThemeMode + ThemeModeToggle + LocaleProvider/App wiring + settings:theme* i18n [Wave 1]
   - [x] 18-02-PLAN.md — Auth client + shell i18n: allauthClient FIX-01 reason branch (verify_email-specific) + allauthVerifyEmail (no backend change) + all common/auth shell keys en/fa [Wave 1]
-  - [ ] 18-03-PLAN.md — LoginPage FIX-01 (warning Alert + inline Resend re-call, disabled/toast) + SignupPage almanac reskin [Wave 2]
-  - [ ] 18-04-PLAN.md — VerifyEmailPage (public /verify-email/:key landing, POST-on-mount states) + NotFoundPage almanac 404 [Wave 2]
-  - [ ] 18-05-PLAN.md — Settings Theme section (Light/Dark/System toggle, immediate-apply outside RHF) + almanac reskin [Wave 2]
+  - [x] 18-03-PLAN.md — LoginPage FIX-01 (warning Alert + inline Resend re-call, disabled/toast) + SignupPage almanac reskin [Wave 2]
+  - [x] 18-04-PLAN.md — VerifyEmailPage (public /verify-email/:key landing, POST-on-mount states) + NotFoundPage almanac 404 [Wave 2]
+  - [x] 18-05-PLAN.md — Settings Theme section (Light/Dark/System toggle, immediate-apply outside RHF) + almanac reskin [Wave 2]
   - [ ] 18-06-PLAN.md — Nav rail + mobile drawer (D-01: active-lit gold, gamification-gated, RTL logical-start) + slimmed AppBar + Router shell layout + /verify-email/:key + catch-all 404 routes [Wave 3]
   - [ ] 18-07-PLAN.md — UIQA-01 two-theme audit + consolidated EN+FA/RTL HUMAN-UAT (absorbs Phases 13–17 + v1.0 P2/P10/P11/P12 + FIX-01 live round-trip; OPS-01 non-gating D-05) [Wave 4]
 

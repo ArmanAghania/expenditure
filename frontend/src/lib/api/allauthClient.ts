@@ -67,7 +67,9 @@ async function postJson(path: string, body: unknown): Promise<Response> {
   });
 }
 
-export type LoginResult = { ok: true } | { ok: false; reason: "invalid-credentials" | "network" };
+export type LoginResult =
+  | { ok: true }
+  | { ok: false; reason: "unverified-email" | "invalid-credentials" | "network" };
 
 export async function allauthLogin(email: string, password: string): Promise<LoginResult> {
   // Full endpoint posted to: /_allauth/browser/v1/auth/login
@@ -75,11 +77,32 @@ export async function allauthLogin(email: string, password: string): Promise<Log
     const res = await postJson("/auth/login", { email, password });
     const data = await res.json().catch(() => null);
     // Success = HTTP 200 AND meta.is_authenticated === true (allauth's
-    // AuthenticationResponse). Wrong password, unverified email, or any
-    // pending stage all report is_authenticated: false -- UI-SPEC defines a
-    // single generic auth-failure message, so this function does not
-    // distinguish those cases further.
+    // AuthenticationResponse).
     if (res.ok && data?.meta?.is_authenticated === true) return { ok: true };
+    // FIX-01: distinguish an unverified email (correct password, but the
+    // account is stuck in the verify_email pending stage) from wrong
+    // credentials. VERIFIED against django-allauth 65.18.0: an unverified
+    // login returns 401 with a `flows` array that INCLUDES
+    // { id: "verify_email", is_pending: true }. That array ALSO always
+    // carries {id:"login"} and {id:"signup"} for any unauthenticated
+    // response, so we MUST match the verify_email id specifically -- never
+    // flows.length > 0 (Pitfall 1). The envelope nesting is read
+    // tolerantly (data.data.flows vs data.flows) so we stay correct
+    // regardless of allauth's envelope shape.
+    //
+    // Resend = simply re-call allauthLogin(email, password): allauth
+    // auto-sends the verification email at login. There is NO backend
+    // change here, no non-existent "supports resend" allauth setting flag
+    // (it is a no-op), and no separate code-only resend endpoint (409 for
+    // link-based verification).
+    const flows: unknown = Array.isArray(data?.data?.flows)
+      ? data.data.flows
+      : Array.isArray(data?.flows)
+        ? data.flows
+        : [];
+    if ((flows as { id?: string }[]).some((f) => f.id === "verify_email")) {
+      return { ok: false, reason: "unverified-email" };
+    }
     return { ok: false, reason: "invalid-credentials" };
   } catch {
     return { ok: false, reason: "network" };
@@ -106,5 +129,21 @@ export async function allauthSignup(email: string, password: string): Promise<Si
     return { ok: false, reason: "network" };
   } catch {
     return { ok: false, reason: "network" };
+  }
+}
+
+/**
+ * FIX-01 verify-email landing helper. Consumed by the new /verify-email/:key
+ * route. POSTs the emailed key to allauth's existing verify endpoint through
+ * the same CSRF-primed postJson (ensureCsrfCookie + X-CSRFToken) -- no second
+ * CSRF path, no backend change. res.ok maps straight to { ok }.
+ */
+export async function allauthVerifyEmail(key: string): Promise<{ ok: boolean }> {
+  // Full endpoint posted to: /_allauth/browser/v1/auth/email/verify
+  try {
+    const res = await postJson("/auth/email/verify", { key });
+    return { ok: res.ok };
+  } catch {
+    return { ok: false };
   }
 }

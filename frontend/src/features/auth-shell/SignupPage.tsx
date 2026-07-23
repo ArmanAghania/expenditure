@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Box, Card, CardContent, TextField, Button, Typography, Link, Alert } from "@mui/material";
+import { Box, Card, CardContent, TextField, Button, Link, Alert } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useNavigate } from "react-router";
 import { allauthSignup } from "../../lib/api/allauthClient";
+import { Masthead } from "../../components/almanac";
 
 export function SignupPage() {
   const { t } = useTranslation(["auth", "common"]);
@@ -39,7 +40,9 @@ export function SignupPage() {
     <Box sx={{ display: "flex", justifyContent: "center", pt: 8 }}>
       <Card sx={{ maxWidth: 440, width: "100%" }}>
         <CardContent>
-          <Typography variant="h4" gutterBottom>{t("auth:signupHeading")}</Typography>
+          <Box sx={{ mb: 2 }}>
+            <Masthead title={t("auth:signupHeading")} />
+          </Box>
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           <Box component="form" onSubmit={onSubmit} noValidate>
             <TextField
@@ -56,9 +59,9 @@ export function SignupPage() {
               {t("auth:signupCta")}
             </Button>
           </Box>
-          <Typography sx={{ mt: 2 }}>
+          <Box sx={{ mt: 2 }}>
             <Link component={RouterLink} to="/login">{t("auth:signupToLoginLink")}</Link>
-          </Typography>
+          </Box>
         </CardContent>
       </Card>
     </Box>

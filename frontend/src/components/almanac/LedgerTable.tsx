@@ -75,11 +75,17 @@ export function LedgerTable({
 
   // Reveal rows in order (short fade+rise); the stagger guard snaps every row to its
   // final visible state under reduced motion, so the same rows show statically.
+  //
+  // Depend on the row COUNT, not the array identity. `rows` (buildRows(...)) is a fresh
+  // array reference on every render, so `dependencies: [rows]` re-ran useGSAP every render —
+  // reverting and restarting the `gsap.from` reveal each time — which left every `.ledger-row`
+  // stuck near opacity 0 (never allowed to finish animating to 1). The reveal only needs to
+  // replay when the number of rows changes.
   useGSAP(
     () => {
       stagger(".ledger-row");
     },
-    { scope, dependencies: [rows] },
+    { scope, dependencies: [rows.length] },
   );
 
   if (loading) {

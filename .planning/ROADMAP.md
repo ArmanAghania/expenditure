@@ -71,7 +71,7 @@ Definition of done: 51/51 v1 requirements Complete; milestone audit PASSED (6/6 
   - [x] 18-03-PLAN.md — LoginPage FIX-01 (warning Alert + inline Resend re-call, disabled/toast) + SignupPage almanac reskin [Wave 2]
   - [x] 18-04-PLAN.md — VerifyEmailPage (public /verify-email/:key landing, POST-on-mount states) + NotFoundPage almanac 404 [Wave 2]
   - [x] 18-05-PLAN.md — Settings Theme section (Light/Dark/System toggle, immediate-apply outside RHF) + almanac reskin [Wave 2]
-  - [ ] 18-06-PLAN.md — Nav rail + mobile drawer (D-01: active-lit gold, gamification-gated, RTL logical-start) + slimmed AppBar + Router shell layout + /verify-email/:key + catch-all 404 routes [Wave 3]
+  - [x] 18-06-PLAN.md — Nav rail + mobile drawer (D-01: active-lit gold, gamification-gated, RTL logical-start) + slimmed AppBar + Router shell layout + /verify-email/:key + catch-all 404 routes [Wave 3]
   - [ ] 18-07-PLAN.md — UIQA-01 two-theme audit + consolidated EN+FA/RTL HUMAN-UAT (absorbs Phases 13–17 + v1.0 P2/P10/P11/P12 + FIX-01 live round-trip; OPS-01 non-gating D-05) [Wave 4]
 
 **Guardrails:** keep MUI (theme, not re-platform); one new dep (`gsap`/`@gsap/react`); fonts self-hosted; Decimal/`formatMoney` + Persian-digit + RTL parity + reduced-motion on every surface; radial charts get a tabular/aria fallback; app stays shippable each phase.

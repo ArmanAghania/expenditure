@@ -73,8 +73,11 @@ export function createAppTheme(direction: "ltr" | "rtl", mode: "light" | "dark" 
         lineHeight: 1.2,
       },
       headlineFigure: {
+        // Responsive display figure: the lower clamp bound is small enough that a long
+        // money figure (grouped IRR + Persian digits) still fits a 360px viewport without
+        // forcing horizontal page scroll; it scales up to the same 4.4rem ceiling on desktop.
         fontFamily: serifFamily,
-        fontSize: "clamp(2.6rem, 7.5vw, 4.4rem)",
+        fontSize: "clamp(1.9rem, 7vw, 4.4rem)",
         fontWeight: 600,
         lineHeight: 1.05,
       },
@@ -167,6 +170,15 @@ export function createAppTheme(direction: "ltr" | "rtl", mode: "light" | "dark" 
       // Global rule for raw figure elements — same fallback stack + tabular + ligatures off.
       MuiCssBaseline: {
         styleOverrides: {
+          // Global no-horizontal-page-scroll guard (responsive foundation): the root/body
+          // never scrolls sideways on any screen at 360px. `clip` (not `hidden`) contains
+          // overflow WITHOUT establishing a scroll container, so page-level `position: sticky`
+          // still works. Any wide element (dense tables, charts) must scroll inside its OWN
+          // `overflow-x: auto` container, never push the page width.
+          "html, body, #root": {
+            overflowX: "clip",
+            maxWidth: "100%",
+          },
           ".figure": {
             fontFamily: figureFamily,
             fontVariantNumeric: "tabular-nums",

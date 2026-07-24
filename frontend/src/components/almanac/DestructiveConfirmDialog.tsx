@@ -6,6 +6,7 @@ import {
   DialogContentText,
   DialogTitle,
 } from "@mui/material";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 export type DestructiveConfirmDialogProps = {
   /** Controls visibility — parent owns open state. */
@@ -45,8 +46,9 @@ export function DestructiveConfirmDialog({
   onConfirm,
   onClose,
 }: DestructiveConfirmDialogProps) {
+  const dialogProps = useResponsiveDialogProps();
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth {...dialogProps}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <DialogContentText>{body}</DialogContentText>

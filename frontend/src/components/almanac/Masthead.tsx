@@ -37,13 +37,16 @@ export function Masthead({ title, eyebrow, dateline, action }: MastheadProps) {
       <Box
         sx={{
           display: "flex",
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
+          // Responsive: on xs the title + action stack (action drops below the title, so a
+          // wide primary Button never clips off the viewport edge); md+ keeps the original
+          // side-by-side space-between row unchanged.
+          flexDirection: { xs: "column", md: "row" },
+          justifyContent: { md: "space-between" },
+          alignItems: { xs: "stretch", md: "flex-start" },
           gap: 2,
         }}
       >
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           {eyebrow && (
             <Typography
               variant="microLabel"

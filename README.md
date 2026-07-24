@@ -14,6 +14,12 @@ Track accounts, cheques, installments, and assets, and get one trustworthy answe
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker_Compose-ready-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 
+<br/>
+
+![Expenditure — the almanac dashboard](docs/screenshots/dashboard.jpg)
+
+<sub>The "Ledger Almanac" dashboard — net-worth headline, movers, and composition (demo data).</sub>
+
 </div>
 
 ---
@@ -28,6 +34,18 @@ Two guarantees run through the entire codebase:
 - **Dates are stored once, shown either way.** The database stores Gregorian dates only; Jalali conversion happens strictly at the API/UI boundary (`jdatetime` on the server, `react-multi-date-picker` on the client), so there is a single source of truth and full RTL + Persian-digit parity on every surface.
 
 The current UI is the **"Ledger Almanac"** design system — a Persian financial-almanac identity (illuminated-manuscript palette, serif figures, dense ledger tables, a signature radial **YearWheel**, and a restrained GSAP motion layer) with **light + dark themes**, honored `prefers-reduced-motion`, and WCAG-AA contrast.
+
+## Screenshots
+
+<div align="center">
+
+**Net-worth composition & the Jalali YearWheel** — every asset class (accounts, currency, gold, crypto, TSE, manual assets) plus cheque receivables/liabilities, with income/spend charted around the financial year.
+
+![Net-worth composition and the Jalali YearWheel](docs/screenshots/net-worth-composition.jpg)
+
+<sub>Right-to-left layout, Persian digits, gold-assay figures, and an accessible tabular fallback for the radial chart. Amounts shown are seeded demo data.</sub>
+
+</div>
 
 ## Features
 

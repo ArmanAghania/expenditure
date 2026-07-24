@@ -23,6 +23,7 @@ import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { dateObjectToApi } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 // UpdateValuationDialog (UI-SPEC §3c, D-11 -- manual assets only). APPENDS a new
 // dated ValuationSnapshot via useUpdateValuation (POST /api/assets/{id}/valuations/)
@@ -57,6 +58,7 @@ export function UpdateValuationDialog({
   onError,
 }: UpdateValuationDialogProps) {
   const { t } = useTranslation(["assets", "transactions", "accounts", "settings", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const { locale } = useLocale();
   const { data: settings } = useUserSettingsQuery();
   const defaultCurrency = (settings?.default_currency ?? "IRR") as CurrencyCode;
@@ -130,7 +132,7 @@ export function UpdateValuationDialog({
   });
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{t("assets:updateValuation")}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>

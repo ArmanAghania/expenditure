@@ -155,7 +155,7 @@ export function YearWheel({ income, spend, currentMonth, currency = "IRR" }: Yea
   );
 
   return (
-    <Box ref={scope} sx={{ position: "relative", display: "inline-block" }}>
+    <Box ref={scope} sx={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
       <Button
         variant="outlined"
         size="small"

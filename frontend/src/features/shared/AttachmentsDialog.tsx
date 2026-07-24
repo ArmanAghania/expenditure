@@ -16,6 +16,7 @@ import { type Attachment, type AttachmentTarget } from "../../lib/api/useAttachm
 import { AttachmentGallery } from "./AttachmentGallery";
 import { AttachmentUploader } from "./AttachmentUploader";
 import { DeleteAttachmentConfirm } from "./DeleteAttachmentConfirm";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 type Props = {
   open: boolean;
@@ -36,6 +37,7 @@ type Toast = { open: boolean; message: string; severity: "success" | "error" };
 // when the dialog closes. Delete feedback is a no-reversal Snackbar (D-12).
 export function AttachmentsDialog({ open, onClose, target, subtitle }: Props) {
   const { t } = useTranslation(["attachments", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const [pendingDelete, setPendingDelete] = useState<Attachment | null>(null);
   const [toast, setToast] = useState<Toast>({ open: false, message: "", severity: "success" });
 
@@ -45,7 +47,7 @@ export function AttachmentsDialog({ open, onClose, target, subtitle }: Props) {
 
   return (
     <>
-      <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+      <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" {...dialogProps}>
         <DialogTitle>{t("attachments:dialogTitle")}</DialogTitle>
         <DialogContent>
           {subtitle && (

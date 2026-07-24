@@ -233,7 +233,9 @@ export function ChequesPage() {
           borderBottom: `1px solid ${theme.palette.leaf.main}`,
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+        {/* Row stays a single non-wrapping line so its columns align with the header;
+            the whole ledger scrolls horizontally within its card on a narrow viewport. */}
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
           <Typography
             variant="body2"
             component="div"
@@ -405,7 +407,11 @@ export function ChequesPage() {
       );
     }
     return (
-      <Box ref={scope} sx={{ mt: 2 }}>
+      // Dense ledger scrolls HORIZONTALLY within its own container on a narrow viewport
+      // (locked decision): the columns keep their widths and scroll sideways, the page
+      // body never scrolls. minWidth floors the fixed columns so they never crush.
+      <Box ref={scope} sx={{ mt: 2, overflowX: "auto" }}>
+      <Box sx={{ minWidth: 760 }}>
         {/* microLabel header row -- figure column (amount) stays logical-end aligned. */}
         <Box
           sx={{
@@ -454,6 +460,7 @@ export function ChequesPage() {
         </Box>
 
         {filtered.map(renderRow)}
+      </Box>
       </Box>
     );
   })();

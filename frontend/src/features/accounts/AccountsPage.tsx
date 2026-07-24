@@ -24,6 +24,7 @@ import { addDecimals } from "../../lib/money/decimalMath";
 import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { useLocale } from "../locale/LocaleProvider";
 import { Masthead, StatFigure, LedgerTable, type LedgerEntry } from "../../components/almanac";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 import { prefersReducedMotion } from "../../motion";
 
 type AccountFormValues = {
@@ -41,6 +42,7 @@ export function AccountsPage() {
   // Call-time reduced-motion read (hard guard): suppresses the total-balance hero's
   // count-up so a reduced-motion user sees the exact final figure immediately.
   const reducedMotion = prefersReducedMotion();
+  const dialogProps = useResponsiveDialogProps();
   const { data: accounts = [], isLoading, isError } = useAccountsQuery();
   const createAccount = useCreateAccount();
   const updateAccount = useUpdateAccount();
@@ -252,7 +254,7 @@ export function AccountsPage() {
   })();
 
   const dialog = (
-    <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="xs">
+    <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{isEditMode ? t("accounts:editDialogTitle") : t("accounts:addDialogTitle")}</DialogTitle>
       <DialogContent>
         <Controller

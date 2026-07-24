@@ -457,7 +457,11 @@ export function TransactionsPage() {
   } else {
     listArea = (
       <>
-        <Box sx={{ mt: 1 }}>
+        {/* Dense ledger scrolls HORIZONTALLY within its own container on a narrow
+            viewport (locked decision): columns keep their widths and scroll sideways,
+            the page body never scrolls. minWidth sums the fixed columns + gaps. */}
+        <Box sx={{ mt: 1, overflowX: "auto" }}>
+        <Box sx={{ minWidth: 720 }}>
           {/* Header row -- microLabel columns on a leaf hairline (the dense
               screen-local ledger grammar; PredictedVsActualCard precedent). */}
           <Box
@@ -489,6 +493,7 @@ export function TransactionsPage() {
             </Typography>
           </Box>
           {rows.map(renderRow)}
+        </Box>
         </Box>
         {listQuery.isFetchingNextPage ? (
           <Box sx={{ display: "flex", justifyContent: "center", my: 2 }}>

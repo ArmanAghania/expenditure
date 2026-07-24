@@ -634,7 +634,11 @@ export function AssetsPage() {
             emphasis="neutral"
           />
         </Box>
-        <Box data-testid="assets-ledger" sx={{ mt: 2 }}>
+        {/* Dense ledger scrolls HORIZONTALLY within its own container on a narrow
+            viewport (locked decision): columns keep their widths and scroll sideways,
+            the page body never scrolls. minWidth floors the fixed + flex columns. */}
+        <Box data-testid="assets-ledger" sx={{ mt: 2, overflowX: "auto" }}>
+        <Box sx={{ minWidth: 820 }}>
           {tableHeader}
           {assets.map(renderRow)}
           {/* The one gold moment: the total sits above a gold border-top (D-04). */}
@@ -670,6 +674,7 @@ export function AssetsPage() {
             </Typography>
             <Box sx={ACTIONS_COL} />
           </Box>
+        </Box>
         </Box>
       </>
     );

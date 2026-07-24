@@ -41,6 +41,7 @@ import {
 import { AttachmentGallery } from "../shared/AttachmentGallery";
 import { DeleteAttachmentConfirm } from "../shared/DeleteAttachmentConfirm";
 import { type Attachment, type AttachmentTarget } from "../../lib/api/useAttachments";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 // Add / Edit cheque dialog (UI-SPEC §3b). Reuses AddTransactionDialog's
 // conventions verbatim (RHF + dirty-gating, currency-aware unsigned amount
@@ -94,6 +95,7 @@ export function AddChequeDialog({
   onError,
 }: AddChequeDialogProps) {
   const { t } = useTranslation(["cheques", "transactions", "accounts", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const { locale } = useLocale();
   const { data: settings } = useUserSettingsQuery();
   const calendarPref: CalendarPref =
@@ -270,7 +272,7 @@ export function AddChequeDialog({
 
   return (
     <>
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{isEditMode ? t("cheques:editTitle") : t("cheques:addCheque")}</DialogTitle>
       <DialogContent>
         {/* DOM order Issued/Received -- logical order flips with direction

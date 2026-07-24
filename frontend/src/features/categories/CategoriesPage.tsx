@@ -24,6 +24,7 @@ import {
   DestructiveConfirmDialog,
   type LedgerEntry,
 } from "../../components/almanac";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 type CategoryFormValues = {
   name: string;
@@ -60,6 +61,7 @@ export function CategoriesPage() {
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
+  const dialogProps = useResponsiveDialogProps();
 
   const [dialogState, setDialogState] = useState<DialogState>({
     open: false,
@@ -196,7 +198,7 @@ export function CategoriesPage() {
         borderRadius: 1,
       }}
     >
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1, mb: 2 }}>
         <Typography variant="h6" component="h2">
           {t(headingKey)}
         </Typography>
@@ -216,7 +218,7 @@ export function CategoriesPage() {
   );
 
   const dialog = (
-    <Dialog open={dialogState.open} onClose={closeDialog} fullWidth maxWidth="xs">
+    <Dialog open={dialogState.open} onClose={closeDialog} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{dialogTitle()}</DialogTitle>
       <DialogContent>
         <Controller

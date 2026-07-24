@@ -19,6 +19,7 @@ import {
   type IncomeSource,
 } from "../../lib/api/useIncomeSources";
 import { Masthead, LedgerTable, type LedgerEntry } from "../../components/almanac";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 type IncomeSourceFormValues = {
   name: string;
@@ -38,6 +39,7 @@ export function IncomeSourcesPage() {
   const updateSource = useUpdateIncomeSource();
   const archiveSource = useArchiveIncomeSource();
   const unarchiveSource = useUnarchiveIncomeSource();
+  const dialogProps = useResponsiveDialogProps();
 
   const [showArchived, setShowArchived] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -172,7 +174,7 @@ export function IncomeSourcesPage() {
   const columns = [{ label: t("transactions:incomeSourceColName") }];
 
   const dialog = (
-    <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="xs">
+    <Dialog open={dialogOpen} onClose={closeDialog} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>
         {isEditMode ? t("transactions:editIncomeSourceTitle") : t("transactions:addIncomeSourceCta")}
       </DialogTitle>

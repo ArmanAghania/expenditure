@@ -13,6 +13,7 @@ import {
   type Attachment,
   type AttachmentTarget,
 } from "../../lib/api/useAttachments";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 type Props = {
   open: boolean;
@@ -40,6 +41,7 @@ export function DeleteAttachmentConfirm({
   onError,
 }: Props) {
   const { t } = useTranslation(["attachments", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const del = useDeleteAttachment();
   const [busy, setBusy] = useState(false);
 
@@ -57,7 +59,7 @@ export function DeleteAttachmentConfirm({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth {...dialogProps}>
       <DialogTitle>{t("attachments:deleteConfirmTitle")}</DialogTitle>
       <DialogContent>
         <DialogContentText>{t("attachments:deleteConfirmBody")}</DialogContentText>

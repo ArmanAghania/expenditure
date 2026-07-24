@@ -32,6 +32,7 @@ import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { dateObjectToApi, apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 // Add/Edit recurring item dialog (UI-SPEC §4c). ONE dialog covers create + edit
 // for both kinds (Bill / Installment) and mirrors AddTransactionDialog's field
@@ -83,6 +84,7 @@ export function AddRecurringDialog({
   onError,
 }: AddRecurringDialogProps) {
   const { t } = useTranslation(["recurring", "transactions", "accounts", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const { locale } = useLocale();
   const { data: settings } = useUserSettingsQuery();
   const calendarPref: CalendarPref =
@@ -240,7 +242,7 @@ export function AddRecurringDialog({
   const title = isEditMode ? t("recurring:editTitle") : t("recurring:addRecurring");
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         {/* Kind drives the installment-count field; locked in edit mode. */}

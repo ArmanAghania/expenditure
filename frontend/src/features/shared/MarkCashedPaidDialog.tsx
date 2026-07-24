@@ -29,6 +29,7 @@ import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { dateObjectToApi, apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 // D-02 / D-12: the shared mark-cashed / mark-paid confirmation dialog. It
 // REUSES AddTransactionDialog's field conventions (RHF, currency-aware unsigned
@@ -90,6 +91,7 @@ export function MarkCashedPaidDialog({
   onError,
 }: MarkCashedPaidDialogProps) {
   const { t } = useTranslation(["cheques", "recurring", "transactions", "accounts", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const { locale } = useLocale();
   const { data: settings } = useUserSettingsQuery();
   const calendarPref: CalendarPref =
@@ -286,7 +288,7 @@ export function MarkCashedPaidDialog({
   });
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>

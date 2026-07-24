@@ -31,6 +31,7 @@ import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { dateObjectToApi, apiToDateObject } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 // AddEditGoalDialog (GOAL-01/02, UI-SPEC §2b) -- ONE add/edit dialog mirroring
 // AddAssetDialog's conventions: RHF + react-multi-date-picker + toEnglishDigits +
@@ -78,6 +79,7 @@ export function AddEditGoalDialog({
   onError,
 }: AddEditGoalDialogProps) {
   const { t } = useTranslation(["goals", "transactions", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const { locale } = useLocale();
   const { data: settings } = useUserSettingsQuery();
   const defaultCurrency = (settings?.default_currency ?? "IRR") as CurrencyCode;
@@ -179,7 +181,7 @@ export function AddEditGoalDialog({
   });
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{isEditMode ? t("goals:edit") : t("goals:add")}</DialogTitle>
       <DialogContent>
         {/* Name -- required. */}

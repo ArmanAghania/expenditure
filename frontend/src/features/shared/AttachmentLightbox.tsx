@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { useLocale } from "../locale/LocaleProvider";
 import { toPersianDigits } from "../../lib/date/persianDigits";
 import type { Attachment } from "../../lib/api/useAttachments";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 type Props = {
   open: boolean;
@@ -37,6 +38,7 @@ type Props = {
 // loadError), rather than being treated as a durable link.
 export function AttachmentLightbox({ open, images, index, onIndexChange, onClose }: Props) {
   const { t } = useTranslation(["attachments", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const { locale } = useLocale();
   const theme = useTheme();
   const rtl = theme.direction === "rtl";
@@ -77,6 +79,7 @@ export function AttachmentLightbox({ open, images, index, onIndexChange, onClose
       open={open}
       onClose={onClose}
       onKeyDown={onKeyDown}
+      {...dialogProps}
       fullScreen
       slots={{ backdrop: Backdrop }}
       slotProps={{

@@ -42,6 +42,7 @@ import {
 import { AttachmentGallery } from "../shared/AttachmentGallery";
 import { DeleteAttachmentConfirm } from "../shared/DeleteAttachmentConfirm";
 import { type Attachment, type AttachmentTarget } from "../../lib/api/useAttachments";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 // D-08: ONE dialog covers create + edit for all three transaction kinds. The
 // type toggle adapts the visible fields per the UI-SPEC §2e field matrix:
@@ -104,6 +105,7 @@ export function AddTransactionDialog({
   onError,
 }: AddTransactionDialogProps) {
   const { t } = useTranslation(["transactions", "accounts", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const { locale } = useLocale();
   const { data: settings } = useUserSettingsQuery();
   // Same source as SettingsPage: the persisted UserSettings.calendar_pref;
@@ -370,7 +372,7 @@ export function AddTransactionDialog({
 
   return (
     <>
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         {/* DOM order Expense/Income/Transfer -- logical order flips with

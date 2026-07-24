@@ -34,6 +34,7 @@ import { toEnglishDigits } from "../../lib/date/persianDigits";
 import { dateObjectToApi } from "../../lib/date/apiDate";
 import { useCalendarConfig, type CalendarPref } from "../../lib/date/dateAdapter";
 import { useLocale } from "../locale/LocaleProvider";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 // AddAssetDialog (UI-SPEC §2/§3a/§3b) -- ONE type-adaptive add/edit dialog. The
 // kind selector is a GROUPED Select (Live-priced: Currency/Gold/Crypto/Stocks ·
@@ -168,6 +169,7 @@ export function AddAssetDialog({
   onError,
 }: AddAssetDialogProps) {
   const { t } = useTranslation(["assets", "transactions", "accounts", "settings", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const { locale } = useLocale();
   const { data: settings } = useUserSettingsQuery();
   const calendarPref: CalendarPref =
@@ -397,7 +399,7 @@ export function AddAssetDialog({
   });
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{isEditMode ? t("assets:editAsset") : t("assets:addAsset")}</DialogTitle>
       <DialogContent>
         {/* Kind selector -- a GROUPED Select (Live-priced / Manual) since seven

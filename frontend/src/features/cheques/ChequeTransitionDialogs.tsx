@@ -8,6 +8,7 @@ import {
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useBounceCheque, useCancelCheque, type Cheque } from "../../lib/api/useCheques";
+import { useResponsiveDialogProps } from "../../lib/ui/useResponsiveDialogProps";
 
 // Bounce / Cancel confirmation dialog (UI-SPEC §3c). Bounce and Cancel are
 // TERMINAL FSM transitions with no reverse edge and no undo endpoint, so they
@@ -40,6 +41,7 @@ export function ChequeTransitionDialog({
   onError,
 }: ChequeTransitionDialogProps) {
   const { t } = useTranslation(["cheques", "accounts", "common"]);
+  const dialogProps = useResponsiveDialogProps();
   const bounceCheque = useBounceCheque();
   const cancelCheque = useCancelCheque();
 
@@ -81,7 +83,7 @@ export function ChequeTransitionDialog({
   const isPending = bounceCheque.isPending || cancelCheque.isPending;
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" {...dialogProps}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <DialogContentText>{body}</DialogContentText>

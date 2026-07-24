@@ -152,13 +152,17 @@ function RecurringAccordion({
           sx={{
             display: "flex",
             alignItems: "center",
+            // On a phone (<sm) the amount + action cluster wraps below the item instead
+            // of pushing a button off-screen; at sm+ (where the cadence/next columns
+            // appear) it stays one line.
+            flexWrap: { xs: "wrap", sm: "nowrap" },
             gap: 2,
             width: "100%",
             minWidth: 0,
           }}
         >
           {/* item cell -- kind badge + name + LIGHTER status chips. */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1, minWidth: 0 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: 1, minWidth: { xs: "100%", sm: 0 } }}>
             <Chip
               icon={<EventRepeatIcon />}
               variant="outlined"
@@ -324,7 +328,9 @@ export function RecurringPage() {
   const tableHeader = (
     <Box
       sx={{
-        display: "flex",
+        // Hidden on phones (<sm), where each accordion summary reflows (item on its own
+        // line, amount + actions wrapping below); the column header is meaningless stacked.
+        display: { xs: "none", sm: "flex" },
         alignItems: "center",
         gap: 2,
         px: 2,

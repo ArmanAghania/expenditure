@@ -49,13 +49,6 @@ export type LedgerTableProps = {
   emptyHeading?: string;
   /** Empty-state body (caller supplies i18n copy). */
   emptyBody?: string;
-  /**
-   * Optional min-width (px) applied to the inner column region so a dense multi-column
-   * ledger keeps its columns legible and SCROLLS HORIZONTALLY inside its own container on
-   * a narrow (mobile) viewport instead of crushing the columns — the page body never
-   * scrolls sideways. Simple name-only ledgers omit it (natural flex fit, no scroll).
-   */
-  minWidth?: number;
 };
 
 /**
@@ -76,7 +69,6 @@ export function LedgerTable({
   loadingLabel,
   emptyHeading,
   emptyBody,
-  minWidth,
 }: LedgerTableProps) {
   const theme = useTheme();
   const scope = useRef<HTMLDivElement>(null);
@@ -126,15 +118,12 @@ export function LedgerTable({
   }
 
   return (
-    // Horizontal-scroll container (responsive foundation): when `minWidth` is set the dense
-    // column region scrolls sideways WITHIN this card on a narrow viewport (`overflow-x: auto`);
-    // the page body stays put. Simple ledgers pass no minWidth and never scroll.
-    <Box ref={scope} sx={{ overflowX: "auto", minWidth: 0 }}>
-      <Box sx={{ minWidth: minWidth ? `${minWidth}px` : undefined }}>
-      {/* Header row — microLabel; figure columns stay logical-end aligned. */}
+    <Box ref={scope} sx={{ minWidth: 0 }}>
+      {/* Header row — microLabel; figure columns stay logical-end aligned. Hidden on xs,
+          where each row REFLOWS into a stacked block that carries no column headers. */}
       <Box
         sx={{
-          display: "flex",
+          display: { xs: "none", sm: "flex" },
           alignItems: "center",
           gap: 2,
           pb: 0.5,
@@ -187,7 +176,6 @@ export function LedgerTable({
           sx={{ borderTop: `1px solid ${theme.palette.gold.main}`, borderBottom: "none" }}
         />
       )}
-      </Box>
     </Box>
   );
 }

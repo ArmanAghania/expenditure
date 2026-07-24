@@ -13,6 +13,7 @@ import {
   Tabs,
   Tooltip,
   Typography,
+  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -101,6 +102,9 @@ export function ChequesPage() {
   const { t } = useTranslation(["cheques", "dashboard", "transactions", "accounts", "common"]);
   const { locale } = useLocale();
   const theme = useTheme();
+  // Below md the dense ledger REFLOWS into stacked blocks so the 3 transition buttons
+  // + edit/delete never scroll off-screen.
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { data: settings } = useUserSettingsQuery();
   const calendarPref: CalendarPref =
     settings?.calendar_pref ?? (locale === "fa" ? "jalali" : "gregorian");
@@ -224,6 +228,89 @@ export function ChequesPage() {
     const isPending = cheque.status === "pending";
     const isBounced = cheque.status === "bounced";
     const meta = metaLine(cheque);
+    const actionsNode = (
+      <>
+        {isPending && (
+          <>
+            <Button variant="outlined" size="small" onClick={() => setCashTarget(cheque)}>
+              {t("cheques:transitionCash")}
+            </Button>
+            <Button color="inherit" size="small" onClick={() => setTransition({ kind: "bounce", cheque })}>
+              {t("cheques:transitionBounce")}
+            </Button>
+            <Button color="inherit" size="small" onClick={() => setTransition({ kind: "cancel", cheque })}>
+              {t("cheques:transitionCancel")}
+            </Button>
+          </>
+        )}
+        <AttachmentIndicator
+          target={{ type: "cheque", id: cheque.id }}
+          summary={cheque.attachments ?? []}
+          subtitle={counterpartyText(cheque)}
+        />
+        <Tooltip title={t("transactions:editTooltip")}>
+          <IconButton
+            aria-label={t("transactions:editTooltip")}
+            sx={{ width: 44, height: 44 }}
+            onClick={() => openEditDialog(cheque)}
+          >
+            <EditIcon />
+          </IconButton>
+        </Tooltip>
+        {isPending && (
+          <Tooltip title={t("transactions:deleteTooltip")}>
+            <IconButton
+              aria-label={t("transactions:deleteTooltip")}
+              sx={{ width: 44, height: 44 }}
+              onClick={() => handleDelete(cheque)}
+            >
+              <DeleteOutlinedIcon />
+            </IconButton>
+          </Tooltip>
+        )}
+      </>
+    );
+
+    // Mobile (<md): stacked block — counterparty + amount on line 1, direction/due/status
+    // on line 2, then all actions wrap on their own line. No cell or button off-screen.
+    if (isMobile) {
+      return (
+        <Box
+          key={cheque.id}
+          className="ledger-row"
+          sx={{ py: 1.5, borderBottom: `1px solid ${theme.palette.leaf.main}`, display: "flex", flexDirection: "column", gap: 0.5 }}
+        >
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 1 }}>
+            <Typography variant="body1" component="div" noWrap sx={{ minWidth: 0, textAlign: "start", color: theme.palette.text.primary }}>
+              {counterpartyText(cheque)}
+            </Typography>
+            <Typography className="figure" component="div" sx={{ flexShrink: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: theme.palette.text.primary }}>
+              <bdi>{formatMoney(cheque.amount, cheque.currency, locale)}</bdi>
+            </Typography>
+          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+            <Typography variant="body2" component="div" sx={{ color: theme.palette.text.secondary }}>
+              {t(cheque.direction === "issued" ? "cheques:directionIssued" : "cheques:directionReceived")}
+            </Typography>
+            <Typography variant="body2" component="div" sx={{ color: theme.palette.text.secondary }}>
+              <bdi>{dueDateText(cheque)}</bdi>
+            </Typography>
+            <Stamp label={statusLabel(cheque)} tone={stampTone(cheque)} />
+          </Box>
+          {meta && (
+            <Typography variant="body2" component="div" noWrap sx={{ color: theme.palette.text.secondary }}>
+              {meta}
+            </Typography>
+          )}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>{actionsNode}</Box>
+          {isBounced && (
+            <Typography variant="body2" color="error.main">
+              {t("cheques:bouncedFollowUp")}
+            </Typography>
+          )}
+        </Box>
+      );
+    }
     return (
       <Box
         key={cheque.id}
@@ -302,60 +389,7 @@ export function ChequesPage() {
               flexWrap: "wrap",
             }}
           >
-            {isPending && (
-              <>
-                <Button variant="outlined" size="small" onClick={() => setCashTarget(cheque)}>
-                  {t("cheques:transitionCash")}
-                </Button>
-                <Button
-                  color="inherit"
-                  size="small"
-                  onClick={() => setTransition({ kind: "bounce", cheque })}
-                >
-                  {t("cheques:transitionBounce")}
-                </Button>
-                <Button
-                  color="inherit"
-                  size="small"
-                  onClick={() => setTransition({ kind: "cancel", cheque })}
-                >
-                  {t("cheques:transitionCancel")}
-                </Button>
-              </>
-            )}
-            {/* D-09: post-hoc attach entry point from the row's embedded
-                attachments summary (07-04) -- opens the AttachmentsDialog. */}
-            <AttachmentIndicator
-              target={{ type: "cheque", id: cheque.id }}
-              summary={cheque.attachments ?? []}
-              subtitle={counterpartyText(cheque)}
-            />
-            <Tooltip title={t("transactions:editTooltip")}>
-              <IconButton
-                aria-label={t("transactions:editTooltip")}
-                sx={{ width: 44, height: 44 }}
-                onClick={() => openEditDialog(cheque)}
-              >
-                <EditIcon />
-              </IconButton>
-            </Tooltip>
-            {/* WR-04: delete ONLY pending cheques. A cashed/bounced/cancelled
-                cheque has (or had) a real ledger Transaction; deleting it and
-                re-creating via Undo would spawn a fresh pending cheque the user
-                could cash again, double-booking the entry. The server also
-                rejects a non-pending delete with 409. Reversible + Undo -- a
-                neutral trash + Snackbar, never a hard garnet confirm. */}
-            {isPending && (
-              <Tooltip title={t("transactions:deleteTooltip")}>
-                <IconButton
-                  aria-label={t("transactions:deleteTooltip")}
-                  sx={{ width: 44, height: 44 }}
-                  onClick={() => handleDelete(cheque)}
-                >
-                  <DeleteOutlinedIcon />
-                </IconButton>
-              </Tooltip>
-            )}
+            {actionsNode}
           </Box>
         </Box>
 
@@ -407,15 +441,11 @@ export function ChequesPage() {
       );
     }
     return (
-      // Dense ledger scrolls HORIZONTALLY within its own container on a narrow viewport
-      // (locked decision): the columns keep their widths and scroll sideways, the page
-      // body never scrolls. minWidth floors the fixed columns so they never crush.
-      <Box ref={scope} sx={{ mt: 2, overflowX: "auto" }}>
-      <Box sx={{ minWidth: 760 }}>
-        {/* microLabel header row -- figure column (amount) stays logical-end aligned. */}
+      <Box ref={scope} sx={{ mt: 2 }}>
+        {/* microLabel header row -- hidden on mobile, where rows stack into blocks. */}
         <Box
           sx={{
-            display: "flex",
+            display: { xs: "none", md: "flex" },
             alignItems: "center",
             gap: 2,
             pb: 0.5,
@@ -460,7 +490,6 @@ export function ChequesPage() {
         </Box>
 
         {filtered.map(renderRow)}
-      </Box>
       </Box>
     );
   })();

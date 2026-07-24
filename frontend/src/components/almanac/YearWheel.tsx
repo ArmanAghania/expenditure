@@ -155,7 +155,7 @@ export function YearWheel({ income, spend, currentMonth, currency = "IRR" }: Yea
   );
 
   return (
-    <Box ref={scope} sx={{ position: "relative", display: "inline-block", maxWidth: "100%" }}>
+    <Box ref={scope} sx={{ position: "relative", width: "100%", maxWidth: SIZE }}>
       <Button
         variant="outlined"
         size="small"
@@ -293,6 +293,10 @@ export function YearWheel({ income, spend, currentMonth, currency = "IRR" }: Yea
       <Box
         component="div"
         data-testid="yw-table-container"
+        // In table view the 4-column data table is contained in its own horizontally
+        // scrollable box so a wide table never pushes the page. While the wheel shows,
+        // CLIP_STYLE (inline style) supersedes and visually hides it.
+        sx={{ overflowX: "auto", maxWidth: "100%" }}
         style={view === "wheel" ? CLIP_STYLE : undefined}
       >
         <table style={{ borderCollapse: "collapse", width: "100%" }}>

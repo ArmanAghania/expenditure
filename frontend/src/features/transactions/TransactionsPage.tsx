@@ -10,6 +10,7 @@ import {
   Snackbar,
   Tooltip,
   Typography,
+  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -82,6 +83,8 @@ export function TransactionsPage() {
   const { t } = useTranslation(["transactions", "common"]);
   const { locale } = useLocale();
   const theme = useTheme();
+  // Below md the dense ledger REFLOWS into stacked blocks so no cell/button is off-screen.
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const scope = useRef<HTMLDivElement>(null);
   const { data: settings } = useUserSettingsQuery();
   // Same source as AddTransactionDialog: the persisted calendar_pref, with a
@@ -291,6 +294,91 @@ export function TransactionsPage() {
     if (row.note) noteParts.push(row.note);
     if (sourceName) noteParts.push(sourceName);
 
+    const amountColor = isIncome ? "success.main" : isTransfer ? "text.secondary" : "text.primary";
+    const amountNode = account ? (
+      <bdi>
+        {isIncome
+          ? `+${formatMoney(row.amount, account.currency, locale)}`
+          : formatMoney(row.amount, account.currency, locale)}
+      </bdi>
+    ) : null;
+    const actionsNode = (
+      <>
+        <AttachmentIndicator
+          target={{ type: "transaction", id: row.id }}
+          summary={row.attachments ?? []}
+          subtitle={primary}
+        />
+        <Tooltip title={t("transactions:editTooltip")}>
+          <IconButton
+            aria-label={t("transactions:editTooltip")}
+            sx={{ width: 44, height: 44 }}
+            onClick={() => handleEdit(row)}
+          >
+            <EditIcon />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title={t("transactions:deleteTooltip")}>
+          <IconButton
+            aria-label={t("transactions:deleteTooltip")}
+            sx={{ width: 44, height: 44 }}
+            onClick={() => handleDelete(row)}
+          >
+            <DeleteOutlinedIcon />
+          </IconButton>
+        </Tooltip>
+      </>
+    );
+
+    // Mobile (<md): a stacked block — category + amount on line 1, date/kind/account/note
+    // on line 2, and every action on its own line 3. Nothing scrolls, nothing clips.
+    if (isMobile) {
+      return (
+        <Box
+          key={row.id}
+          className="ledger-row"
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 0.5,
+            py: 1.5,
+            borderBottom: `1px solid ${theme.palette.leaf.main}`,
+          }}
+        >
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 1 }}>
+            <Typography variant="body1" component="div" sx={{ minWidth: 0, textAlign: "start" }} noWrap>
+              {primary}
+            </Typography>
+            <Typography
+              className="figure"
+              component="div"
+              variant="body1"
+              sx={{ flexShrink: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: amountColor }}
+            >
+              {amountNode}
+            </Typography>
+          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", minWidth: 0 }}>
+            <Typography variant="body2" component="div" sx={{ color: "text.secondary" }} noWrap>
+              {dateText}
+            </Typography>
+            {isTransfer && (
+              <SwapHorizIcon fontSize="small" sx={{ color: "text.secondary" }} aria-label={t("transactions:transferBadgeLabel")} />
+            )}
+            {filters.account === undefined && account && (
+              <Chip data-testid="account-chip" label={<bdi>{account.name}</bdi>} variant="outlined" size="small" />
+            )}
+            {noteParts.length > 0 && (
+              <Typography variant="body2" component="div" sx={{ color: "text.secondary", minWidth: 0 }} noWrap>
+                {noteParts.join(" · ")}
+              </Typography>
+            )}
+          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>{actionsNode}</Box>
+        </Box>
+      );
+    }
+
     return (
       <Box
         key={row.id}
@@ -457,16 +545,12 @@ export function TransactionsPage() {
   } else {
     listArea = (
       <>
-        {/* Dense ledger scrolls HORIZONTALLY within its own container on a narrow
-            viewport (locked decision): columns keep their widths and scroll sideways,
-            the page body never scrolls. minWidth sums the fixed columns + gaps. */}
-        <Box sx={{ mt: 1, overflowX: "auto" }}>
-        <Box sx={{ minWidth: 720 }}>
+        <Box sx={{ mt: 1 }}>
           {/* Header row -- microLabel columns on a leaf hairline (the dense
-              screen-local ledger grammar; PredictedVsActualCard precedent). */}
+              screen-local ledger grammar). Hidden on mobile, where rows stack. */}
           <Box
             sx={{
-              display: "flex",
+              display: { xs: "none", md: "flex" },
               alignItems: "center",
               gap: 2,
               pb: 0.5,
@@ -493,7 +577,6 @@ export function TransactionsPage() {
             </Typography>
           </Box>
           {rows.map(renderRow)}
-        </Box>
         </Box>
         {listQuery.isFetchingNextPage ? (
           <Box sx={{ display: "flex", justifyContent: "center", my: 2 }}>

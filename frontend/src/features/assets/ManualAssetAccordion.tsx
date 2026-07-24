@@ -140,7 +140,7 @@ export function ManualAssetAccordion({
           {/* Logical end: NEUTRAL current value + optional stale badge + the
               primary Update-valuation action + neutral Edit/Delete. Each action
               stops propagation so it never toggles the accordion. */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0, flexWrap: "wrap" }}>
             <Typography variant="body1" color="text.primary">
               {valueText}
             </Typography>

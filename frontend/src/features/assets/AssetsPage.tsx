@@ -12,6 +12,7 @@ import {
   ToggleButtonGroup,
   Tooltip,
   Typography,
+  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -127,6 +128,8 @@ export function AssetsPage() {
   const { t } = useTranslation(["assets", "transactions", "cheques", "common"]);
   const { locale } = useLocale();
   const theme = useTheme();
+  // Below md the dense asset ledger REFLOWS into stacked blocks so edit/delete never clip.
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const scope = useRef<HTMLDivElement>(null);
   const { data: settings } = useUserSettingsQuery();
   const defaultCurrency = (settings?.default_currency ?? "IRR") as CurrencyCode;
@@ -407,6 +410,70 @@ export function AssetsPage() {
     // every other kind stays neutral ivory (the exact LedgerBand r.key === "gold"
     // pattern -> the LedgerRow tint).
     const emphasis: "gold" | "neutral" = asset.kind === "gold" ? "gold" : "neutral";
+    const actionsNode = (
+      <>
+        <Tooltip title={t("transactions:editTooltip")}>
+          <IconButton
+            aria-label={t("transactions:editTooltip")}
+            sx={{ width: 44, height: 44 }}
+            onClick={() => openEditDialog(asset)}
+          >
+            <EditIcon />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title={t("transactions:deleteTooltip")}>
+          <IconButton
+            aria-label={t("transactions:deleteTooltip")}
+            sx={{ width: 44, height: 44 }}
+            onClick={() => handleDelete(asset)}
+          >
+            <DeleteOutlinedIcon />
+          </IconButton>
+        </Tooltip>
+      </>
+    );
+
+    // Mobile (<md): stacked block — name + value on line 1, kind/symbol/stale on line 2,
+    // quantity + gain/loss on line 3, actions on line 4. Nothing off-screen.
+    if (isMobile) {
+      return (
+        <Box
+          key={asset.id}
+          className="ledger-row"
+          sx={{ py: 1.5, borderBottom: `1px solid ${theme.palette.leaf.main}`, display: "flex", flexDirection: "column", gap: 0.5 }}
+        >
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 1 }}>
+            <Typography variant="body1" component="div" noWrap sx={{ minWidth: 0, textAlign: "start", color: "text.primary" }}>
+              {primaryLabel(asset)}
+            </Typography>
+            <Typography
+              className="figure"
+              component="div"
+              data-testid={`asset-value-${asset.id}`}
+              style={{ color: emphasis === "gold" ? theme.palette.gold.main : theme.palette.text.primary }}
+              sx={{ flexShrink: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}
+            >
+              <bdi>{valueText(asset)}</bdi>
+            </Typography>
+          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+            <Chip variant="outlined" size="small" icon={<Glyph fontSize="small" />} label={badgeLabel} />
+            <Typography variant="body2" component="div" sx={{ color: "text.secondary" }}>
+              <bdi>{asset.symbol}</bdi>
+            </Typography>
+            <StalePriceBadge lastSuccessfulFetchAt={asset.last_successful_fetch_at} isStale={asset.is_stale} />
+          </Box>
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+            <Typography variant="body2" component="div" sx={{ color: "text.secondary", minWidth: 0 }}>
+              {secondaryLine(asset)}
+            </Typography>
+            {renderGainLoss(asset)}
+          </Box>
+          <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>{actionsNode}</Box>
+        </Box>
+      );
+    }
+
     return (
       <Box
         key={asset.id}
@@ -483,24 +550,7 @@ export function AssetsPage() {
         </Box>
         {/* actions -- neutral trash (currency delete is reversible + Undo). */}
         <Box sx={{ ...ACTIONS_COL, display: "flex", justifyContent: "flex-end" }}>
-          <Tooltip title={t("transactions:editTooltip")}>
-            <IconButton
-              aria-label={t("transactions:editTooltip")}
-              sx={{ width: 44, height: 44 }}
-              onClick={() => openEditDialog(asset)}
-            >
-              <EditIcon />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title={t("transactions:deleteTooltip")}>
-            <IconButton
-              aria-label={t("transactions:deleteTooltip")}
-              sx={{ width: 44, height: 44 }}
-              onClick={() => handleDelete(asset)}
-            >
-              <DeleteOutlinedIcon />
-            </IconButton>
-          </Tooltip>
+          {actionsNode}
         </Box>
       </Box>
     );
@@ -533,7 +583,7 @@ export function AssetsPage() {
   const tableHeader = (
     <Box
       sx={{
-        display: "flex",
+        display: { xs: "none", md: "flex" },
         alignItems: "center",
         gap: 2,
         pb: 0.5,
@@ -634,11 +684,7 @@ export function AssetsPage() {
             emphasis="neutral"
           />
         </Box>
-        {/* Dense ledger scrolls HORIZONTALLY within its own container on a narrow
-            viewport (locked decision): columns keep their widths and scroll sideways,
-            the page body never scrolls. minWidth floors the fixed + flex columns. */}
-        <Box data-testid="assets-ledger" sx={{ mt: 2, overflowX: "auto" }}>
-        <Box sx={{ minWidth: 820 }}>
+        <Box data-testid="assets-ledger" sx={{ mt: 2 }}>
           {tableHeader}
           {assets.map(renderRow)}
           {/* The one gold moment: the total sits above a gold border-top (D-04). */}
@@ -672,9 +718,8 @@ export function AssetsPage() {
             >
               <bdi>{formatMoney(total, defaultCurrency, locale)}</bdi>
             </Typography>
-            <Box sx={ACTIONS_COL} />
+            <Box sx={{ ...ACTIONS_COL, display: { xs: "none", md: "block" } }} />
           </Box>
-        </Box>
         </Box>
       </>
     );

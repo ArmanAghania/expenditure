@@ -79,32 +79,41 @@ export function LedgerRow({
   const barFraction = miniBar ? Math.max(0, Math.min(1, miniBar.fraction)) : 0;
 
   return (
+    // Responsive row (mobile-stack foundation): at xs the row REFLOWS into a vertical
+    // stack — label(+meta) line, figure line, then the actions on their OWN line — so
+    // every per-row action button stays fully on-screen (no horizontal scroll, no
+    // off-screen buttons). At sm+ it is the original single-line columnar row, unchanged.
     <Box
       className={rootClass}
       sx={{
         display: "flex",
-        alignItems: "center",
-        gap: 2,
+        flexDirection: { xs: "column", sm: "row" },
+        alignItems: { xs: "stretch", sm: "center" },
+        gap: { xs: 1, sm: 2 },
         py: 1,
         // Hairline row rule — leaf, logical (bottom is direction-neutral).
         borderBottom: `1px solid ${theme.palette.leaf.main}`,
         ...sx,
       }}
     >
-      <Typography
-        variant={dense ? "body2" : "body1"}
-        component="div"
-        sx={{ flex: 1, minWidth: 0, textAlign: "start", color: theme.palette.text.primary }}
-      >
-        {label}
-      </Typography>
-      {/* Optional logical-START meta beside the label (currency chip / type tag / archived chip). */}
-      {meta !== undefined && (
-        <Box sx={{ ms: 1, display: "flex", alignItems: "center", flexShrink: 0 }}>{meta}</Box>
-      )}
-      {/* Figure column — rendered ONLY when a figure is supplied (D-01: absent → no money cell). */}
+      {/* Label + meta stay on one line together (logical start) at every breakpoint. */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flex: { sm: 1 }, minWidth: 0 }}>
+        <Typography
+          variant={dense ? "body2" : "body1"}
+          component="div"
+          sx={{ flex: 1, minWidth: 0, textAlign: "start", color: theme.palette.text.primary }}
+        >
+          {label}
+        </Typography>
+        {/* Optional logical-START meta beside the label (currency chip / type tag / archived chip). */}
+        {meta !== undefined && (
+          <Box sx={{ display: "flex", alignItems: "center", flexShrink: 0 }}>{meta}</Box>
+        )}
+      </Box>
+      {/* Figure column — rendered ONLY when a figure is supplied (D-01: absent → no money cell).
+          Aligns to the logical start on xs (stacked), logical end on sm+ (columnar). */}
       {figure !== undefined && (
-        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.5 }}>
+        <Box sx={{ display: "flex", flexDirection: "column", alignItems: { xs: "flex-start", sm: "flex-end" }, gap: 0.5, flexShrink: 0 }}>
           <Typography
             className="figure"
             component="div"
@@ -135,9 +144,12 @@ export function LedgerRow({
           )}
         </Box>
       )}
-      {/* Optional logical-END actions (Edit / Archive / Delete IconButtons, 44×44 from caller). */}
+      {/* Optional logical-END actions (Edit / Archive / Delete IconButtons, 44×44 from caller).
+          On xs they sit on their own full-width line and wrap, so no button is ever off-screen. */}
       {actions !== undefined && (
-        <Box sx={{ ms: 1, display: "flex", alignItems: "center", flexShrink: 0 }}>{actions}</Box>
+        <Box sx={{ display: "flex", alignItems: "center", flexShrink: 0, flexWrap: "wrap" }}>
+          {actions}
+        </Box>
       )}
     </Box>
   );

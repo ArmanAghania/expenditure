@@ -37,7 +37,7 @@ export function SignupPage() {
   };
 
   return (
-    <Box sx={{ display: "flex", justifyContent: "center", pt: 8 }}>
+    <Box sx={{ display: "flex", justifyContent: "center", pt: 8, px: 2 }}>
       <Card sx={{ maxWidth: 440, width: "100%" }}>
         <CardContent>
           <Box sx={{ mb: 2 }}>

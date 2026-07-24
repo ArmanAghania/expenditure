@@ -143,7 +143,7 @@ export function PredictedVsActualCard({
     <Card
       ref={scope}
       sx={{
-        p: 3,
+        p: { xs: 2, sm: 3 },
         mt: 3,
         bgcolor: "background.paper",
         border: "1px solid",
@@ -199,7 +199,11 @@ export function PredictedVsActualCard({
       {/* D-01 -- the screen-local 3-figure ledger table (predicted · actual · delta),
           reusing LedgerBand's grammar without forcing three figures through the
           single-figure LedgerTable primitive. */}
-      <Box data-testid="forecast-table" sx={{ mt: 2 }}>
+      {/* Dense 3-figure ledger scrolls HORIZONTALLY within the card on a narrow viewport
+          (locked decision): the columns keep their widths and scroll sideways, the page
+          body never scrolls. minWidth floors the fixed figure/delta columns + category. */}
+      <Box data-testid="forecast-table" sx={{ mt: 2, overflowX: "auto" }}>
+        <Box sx={{ minWidth: 560 }}>
         {/* Header row -- microLabel columns; figure columns stay logical-end aligned. */}
         <Box
           sx={{
@@ -317,6 +321,7 @@ export function PredictedVsActualCard({
           {figureCell(totalPredicted, true)}
           {figureCell(totalActual, true)}
           <Box sx={DELTA_COL} />
+        </Box>
         </Box>
       </Box>
     </Card>
